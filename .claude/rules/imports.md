@@ -1,3 +1,9 @@
+---
+paths:
+  - 'apps/**/*.{ts,tsx}'
+  - 'packages/**/*.{ts,tsx}'
+---
+
 # import 경로
 
 `apps/web`은 `@/` 별칭으로 `src`를 가리킨다. 설정은 `apps/web/tsconfig.json`의 `paths`와 `apps/web/vite.config.ts`의 `resolve.tsconfigPaths` 두 곳이다. Vite가 tsconfig의 `paths`를 읽으므로 별칭을 바꿀 때는 tsconfig만 고친다.
