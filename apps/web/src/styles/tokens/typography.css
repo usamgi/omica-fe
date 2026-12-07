@@ -8,6 +8,11 @@
   --text-display-word--letter-spacing: 0.04em;
   --text-display-word--font-weight: 800;
 
+  --text-heading-h1: 26px;
+  --text-heading-h1--line-height: 34px;
+  --text-heading-h1--letter-spacing: 0;
+  --text-heading-h1--font-weight: 800;
+
   --text-heading-h2: 20px;
   --text-heading-h2--line-height: 28px;
   --text-heading-h2--letter-spacing: 0;

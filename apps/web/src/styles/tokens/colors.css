@@ -118,4 +118,14 @@
   --color-white-opacity-700: rgb(255 255 255 / 75%);
   --color-white-opacity-800: rgb(255 255 255 / 85%);
   --color-white-opacity-900: rgb(255 255 255 / 95%);
+
+  --color-grey-opacity-100: rgb(89 92 98 / 15%);
+  --color-grey-opacity-200: rgb(89 92 98 / 25%);
+  --color-grey-opacity-300: rgb(54 56 61 / 35%);
+  --color-grey-opacity-400: rgb(54 56 61 / 45%);
+  --color-grey-opacity-500: rgb(42 44 49 / 55%);
+  --color-grey-opacity-600: rgb(42 44 49 / 65%);
+  --color-grey-opacity-700: rgb(42 44 49 / 75%);
+  --color-grey-opacity-800: rgb(33 36 41 / 85%);
+  --color-grey-opacity-900: rgb(33 36 41 / 95%);
 }
