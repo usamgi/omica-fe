@@ -1,0 +1,26 @@
+# 이슈를 만든 사람을 담당자로 지정한다. 만들 때 담당자를 이미 골랐으면 건드리지 않는다
+name: assign-author
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  assign:
+    name: 작성자 담당자 지정
+    # 레포 밖 사람이 만든 이슈는 담당자로 지정할 수 없어서 팀원이 만든 이슈만 처리한다
+    if: >-
+      github.event.issue.assignees[0] == null &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh issue edit "$NUMBER" --repo "$REPO" --add-assignee "$AUTHOR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          AUTHOR: ${{ github.event.issue.user.login }}
