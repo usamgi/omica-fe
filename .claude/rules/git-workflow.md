@@ -56,7 +56,7 @@ git log --oneline -- apps/web packages/shared
 
 ## 이슈와 칸반보드
 
-작업은 이슈에서 시작하고, 진행 상황은 칸반보드(https://github.com/orgs/usamgi/projects/1)에서 본다.
+작업은 이슈에서 시작하고, 진행 상황은 [칸반보드](https://github.com/orgs/usamgi/projects/1)에서 본다.
 
 - 이슈는 `.github/ISSUE_TEMPLATE`의 기능(`[기능]`), 버그(`[버그]`), 작업(`[작업]`) 템플릿으로 만든다. 빈 이슈는 막혀 있다.
 - 담당자를 고르지 않으면 만든 사람이 자동으로 지정된다(`.github/workflows/assign-author.yml`).
@@ -71,7 +71,7 @@ git log --oneline -- apps/web packages/shared
 - `pnpm pr`이 브랜치 이름의 번호로 본문에 `Closes #번호`를 넣는다. 그 이슈가 없거나 닫혔으면 멈추고, 담당자가 내가 아니면 경고한다.
 - 번호 없는 브랜치면 이슈 섹션 없이 PR을 만든다. 그러면 이슈가 닫히지 않고 보드에서도 옮겨지지 않으므로, 연결할 이슈가 있으면 PR 사이드바의 Development에서 고른다.
 - 머지는 Squash and Merge다. 리뷰어 1명 이상 승인과 CI 통과가 조건이고, 머지 후 기능 브랜치를 지운다.
-- Squash 커밋의 제목은 PR 제목, 본문은 PR 본문이 된다(레포 설정). PR 제목도 커밋 메시지 규칙을 따르고, 올린 뒤 제목과 본문이 이번 작업과 맞는지 확인한다.
+- Squash 커밋의 제목은 PR 제목이 되고 본문은 비운다(레포 설정). 이유는 PR에서 보므로, 커밋 제목 끝의 `(#번호)`로 찾아간다. PR 제목도 커밋 메시지 규칙을 따르고, 올린 뒤 제목과 본문이 이번 작업과 맞는지 확인한다.
 - 기능 브랜치의 커밋 본문은 선택이다. 대신 PR 본문의 "왜?"는 반드시 채운다.
 
 ## 검사 장치
