@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './styles/tokens/colors.css';
+@import './styles/tokens/typography.css';
 
 /* 공유 패키지에서 className 을 쓰게 되면 스캔 대상에 포함 */
 @source '../../../packages/shared/src';
