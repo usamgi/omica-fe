@@ -1,0 +1,40 @@
+name: 기능
+description: 새 화면이나 기능을 만든다
+title: '[기능] '
+labels: ['enhancement']
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 범위
+      options:
+        - app
+        - web
+        - 공통
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 무엇을 만드나요
+      description: 사용자가 무엇을 할 수 있게 되는지 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 할 일
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: design
+    attributes:
+      label: Figma 링크
+      placeholder: https://www.figma.com/design/...
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고
+      description: API 명세, 관련 이슈 등

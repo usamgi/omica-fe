@@ -1,0 +1,42 @@
+name: 버그
+description: 의도와 다르게 동작하는 것을 고친다
+title: '[버그] '
+labels: ['bug']
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 범위
+      options:
+        - app
+        - web
+        - 공통
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 방법
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 동작
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 동작
+      description: 스크린샷이나 에러 메시지를 함께 붙입니다.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 환경
+      placeholder: 'iOS 18 TestFlight 1.0.0 (3) / Android 15 APK / Chrome 140'
