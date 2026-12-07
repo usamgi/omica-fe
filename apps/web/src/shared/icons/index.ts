@@ -9,6 +9,8 @@ export { default as CloseIcon } from './CloseIcon';
 export { default as CopyIcon } from './CopyIcon';
 export { default as DownloadIcon } from './DownloadIcon';
 export { default as EditIcon } from './EditIcon';
+export { default as EyeClosedIcon } from './EyeClosedIcon';
+export { default as EyeIcon } from './EyeIcon';
 export { default as GroupsIcon } from './GroupsIcon';
 export { default as HomeIcon } from './HomeIcon';
 export { default as OmicaLogoIcon } from './OmicaLogoIcon';
