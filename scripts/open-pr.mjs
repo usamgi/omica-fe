@@ -54,6 +54,27 @@ function readRepo() {
   return match[1];
 }
 
+/** 브랜치 이름의 번호를 잘못 적어 남의 이슈를 닫지 않도록, PR을 만들기 전에 이슈를 확인합니다. */
+function checkIssue(repo, issue) {
+  const result = spawnSync(
+    'gh',
+    ['issue', 'view', String(issue), '--repo', repo, '--json', 'state,title,assignees'],
+    { encoding: 'utf8' },
+  );
+  if (result.error) fail('gh를 찾을 수 없다. brew install gh 뒤 gh auth login을 한다');
+  if (result.status !== 0) {
+    fail(`브랜치 이름의 #${issue} 이슈가 없다. 브랜치 이름의 번호를 확인한다`);
+  }
+  const { state, title, assignees } = JSON.parse(result.stdout);
+  if (state !== 'OPEN') fail(`#${issue} 이슈가 이미 닫혔다: ${title}`);
+
+  process.stderr.write(`[pr] 연결할 이슈: #${issue} ${title}\n`);
+  const me = gh(['api', 'user', '--jq', '.login']);
+  if (!assignees.some(({ login }) => login === me)) {
+    process.stderr.write(`[pr] 주의: #${issue}의 담당자가 내가 아니다. 번호가 맞는지 확인한다\n`);
+  }
+}
+
 function findOpenPr(repo, branch) {
   const [existing] = JSON.parse(
     gh([
@@ -117,6 +138,7 @@ const repo = readRepo();
 if (!baseBranch) fail('--base 뒤에 브랜치 이름을 적는다');
 const pr = buildPr(baseBranch);
 if (pr.reason) fail(pr.reason);
+if (pr.issue !== null) checkIssue(repo, pr.issue);
 
 const existing = findOpenPr(repo, pr.branch);
 const { title, description } = prepare(pr, existing?.title);
