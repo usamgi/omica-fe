@@ -1,0 +1,1 @@
+export { PhotoAuthor } from './PhotoAuthor';
