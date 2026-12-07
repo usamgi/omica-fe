@@ -56,7 +56,7 @@ git log --oneline -- apps/web packages/shared
 
 ## 이슈와 칸반보드
 
-작업은 이슈에서 시작하고, 진행 상황은 칸반보드(https://github.com/orgs/usamgi/projects/1)에서 본다.
+작업은 이슈에서 시작하고, 진행 상황은 [칸반보드](https://github.com/orgs/usamgi/projects/1)에서 본다.
 
 - 이슈는 `.github/ISSUE_TEMPLATE`의 기능(`[기능]`), 버그(`[버그]`), 작업(`[작업]`) 템플릿으로 만든다. 빈 이슈는 막혀 있다.
 - 담당자를 고르지 않으면 만든 사람이 자동으로 지정된다(`.github/workflows/assign-author.yml`).
