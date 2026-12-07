@@ -73,7 +73,7 @@ EOF
 
 ## 앱 정보
 
-- 앱 이름: 오늘의 미션 카메라 / 딥링크 스킴: `missioncam://`
-- 번들 ID: `kr.proto.missioncam` (iOS · Android)
+- 앱 이름: 오늘의 미션 카메라 / 딥링크 스킴: `omica://`
+- 번들 ID: `kr.usamgi.omica` (iOS · Android)
 - 네이티브 라이브러리 추가 시 `pnpm --filter mobile exec expo install <패키지>` 로 SDK 호환 버전을 설치한다.
 - iOS 배포는 `docs/ios-release.md`

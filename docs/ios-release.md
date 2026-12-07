@@ -5,7 +5,7 @@ EAS로 iOS 앱을 빌드해서 TestFlight에 올리고 App Store에 배포한다
 ## 처음 한 번
 
 1. [Apple Developer Program](https://developer.apple.com/programs/)에 가입한다. 유료이고, 승인까지 하루 이틀 걸릴 수 있다.
-2. [App Store Connect](https://appstoreconnect.apple.com) → **앱** → **+** → **신규 앱**으로 앱을 만든다. 번들 ID는 `kr.proto.missioncam`(`app.json`의 `ios.bundleIdentifier`)을 고른다. 목록에 없으면 첫 `eas build`가 Apple 계정에 등록해 준 뒤 다시 고른다.
+2. [App Store Connect](https://appstoreconnect.apple.com) → **앱** → **+** → **신규 앱**으로 앱을 만든다. 번들 ID는 `kr.usamgi.omica`(`app.json`의 `ios.bundleIdentifier`)을 고른다. 목록에 없으면 첫 `eas build`가 Apple 계정에 등록해 준 뒤 다시 고른다.
 3. 아래 값을 찾아 `apps/mobile/eas.json`의 `submit.production.ios`에 채운다.
 
 ```json
