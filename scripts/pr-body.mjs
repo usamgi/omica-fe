@@ -64,6 +64,24 @@ function taskGroups(subjects) {
 const branchMarker = (branch) => `<!-- pr-body: ${branch} -->`;
 
 /**
+ * 브랜치 이름 앞쪽의 이슈 번호를 읽습니다. `feat/5-login`과 `gh issue develop`이 만든 `5-로그인` 모두 5입니다.
+ * @returns 번호가 없으면 null
+ */
+export function issueFromBranch(branch) {
+  const match = branch.match(/^(?:[a-z]+\/)?(\d+)(?:-|$)/);
+  return match ? Number(match[1]) : null;
+}
+
+function issueSection(issue) {
+  if (issue === null) return '';
+  return `## 🔗 이슈
+
+Closes #${issue}
+
+`;
+}
+
+/**
  * @returns 만들 수 없으면 사유를 담은 `{ reason }`
  */
 export function buildPr(baseBranch = DEFAULT_BASE) {
@@ -79,15 +97,10 @@ export function buildPr(baseBranch = DEFAULT_BASE) {
   if (subjects.length === 0) return { reason: `${baseBranch} 이후 커밋이 없다` };
 
   const diff = git(['diff', `${base}..HEAD`]);
+  const issue = issueFromBranch(branch);
   const body = `# ${TITLE_PLACEHOLDER}
 
-## 🔗 이슈
-
-<!-- 머지하면 닫을 이슈 번호를 적는다. 여러 개면 줄마다 하나씩, 없으면 섹션째 지운다 -->
-
-Closes #
-
-## 📝 작업 내용
+${issueSection(issue)}## 📝 작업 내용
 
 ${taskGroups(subjects)}
 
@@ -109,6 +122,7 @@ ${branchMarker(branch)}
     title: subjects.length === 1 ? subjects[0] : null,
     body,
     branch,
+    issue,
     subjects,
     diff,
   };
