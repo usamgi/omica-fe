@@ -1,0 +1,14 @@
+@theme {
+  --shadow-100: 0 1px 2px #1034660d;
+  --shadow-200: 0 2px 4px #1034660f;
+  --shadow-300: 0 2px 8px #10346614;
+  --shadow-400: 0 4px 16px #1034661a;
+  --shadow-500: 0 8px 24px #1034661f;
+  --shadow-600: 0 12px 32px #10346624;
+  --shadow-700: 0 16px 48px #10346629;
+
+  --blur-100: 4px;
+  --blur-200: 6px;
+  --blur-300: 8px;
+  --blur-400: 10px;
+}
