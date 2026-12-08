@@ -11,11 +11,11 @@ import { SocialLoginButtons } from './SocialLoginButtons';
  */
 export function LoginPage() {
   return (
-    <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-      <h1 className="mt-2.5 flex shrink-0 justify-center">
+    <main className="flex h-full flex-col gap-9 bg-grey-50 pt-[calc(env(safe-area-inset-top)+0.625rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+      <h1 className="flex shrink-0 justify-center">
         <OmicaLogoIcon className="h-8 w-28.75" title="Omica" wordmarkClassName="fill-grey-900" />
       </h1>
-      <div className="flex min-h-0 flex-1 flex-col justify-center">
+      <div className="min-h-0 flex-1">
         <OnboardingCarousel />
       </div>
       <SocialLoginButtons showApple={isIosApp(navigator.userAgent)} />

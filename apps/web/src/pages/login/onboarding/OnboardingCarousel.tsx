@@ -54,7 +54,11 @@ export function OnboardingCarousel() {
   }
 
   return (
-    <section aria-roledescription="carousel" aria-label="서비스 소개">
+    <section
+      aria-roledescription="carousel"
+      aria-label="서비스 소개"
+      className="flex flex-col gap-6"
+    >
       <div
         ref={trackRef}
         onScroll={handleScroll}
@@ -71,9 +75,9 @@ export function OnboardingCarousel() {
             <div className="relative left-1/2 h-95 w-100.5 shrink-0 -translate-x-1/2">
               {slide.hero}
             </div>
-            <div className="w-full text-center">
+            <div className="flex w-full flex-col gap-2.75 text-center">
               <h2 className="text-heading-h1 text-grey-900">{slide.title}</h2>
-              <p className="mt-[11px] text-body-s-medium text-grey-500">{slide.description}</p>
+              <p className="text-body-s-medium text-grey-500">{slide.description}</p>
             </div>
           </div>
         ))}
@@ -93,7 +97,7 @@ interface PageIndicatorProps {
 /** 현재 슬라이드는 코랄 알약, 나머지는 회색 점 */
 function PageIndicator({ count, current }: PageIndicatorProps) {
   return (
-    <div aria-hidden className="mt-6 flex items-center justify-center gap-1.5">
+    <div aria-hidden className="flex items-center justify-center gap-1.5">
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
