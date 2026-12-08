@@ -19,6 +19,7 @@ export function SplashPage() {
 
   useEffect(() => {
     if (inApp) return;
+
     const timer = setTimeout(() => navigate('/login', { replace: true }), SPLASH_DURATION_MS);
     return () => clearTimeout(timer);
   }, [inApp, navigate]);
