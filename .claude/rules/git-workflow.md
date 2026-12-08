@@ -59,7 +59,8 @@ git log --oneline -- apps/web packages/shared
 작업은 이슈에서 시작하고, 진행 상황은 [칸반보드](https://github.com/orgs/usamgi/projects/1)에서 본다.
 
 - 이슈는 `.github/ISSUE_TEMPLATE`의 기능(`[기능]`), 버그(`[버그]`), 작업(`[작업]`) 템플릿으로 만든다. 빈 이슈는 막혀 있다.
-- 담당자를 고르지 않으면 만든 사람이 자동으로 지정된다(`.github/workflows/assign-author.yml`).
+- 담당자를 고르지 않으면 만든 사람이 자동으로 지정된다(`.github/workflows/assign-author.yml`). PR도 같다.
+- 종류 라벨은 자동으로 붙는다. 기능(`✨ 기능`)과 버그(`🐛 버그`)는 템플릿이, 작업은 고른 종류대로(`🔧 설정`, `♻️ 리팩터링`, `📝 문서`, `✅ 테스트`) `label-task` 워크플로가 붙인다. 범위(`🌐 web`, `📱 app`, `📦 shared`)와 `🚨 긴급`, `🚀 배포`는 손으로 붙인다. 라벨 목록은 GitHub의 Labels 화면에 있다. 종류 라벨의 이름을 바꾸면 템플릿과 `label-task` 워크플로도 함께 고친다.
 - 작업할 이슈 번호를 모르면 브랜치를 따기 전에 사용자에게 묻는다. 이슈 없이 해도 되는지는 사용자가 정한다.
 - 보드의 상태는 Backlog, Ready, In progress, In review, Done이다.
 - 이슈를 만들면 보드에 자동으로 올라간다. 이슈가 연결된 PR이 머지되거나 이슈가 닫히면 Done으로 옮겨진다.
@@ -68,7 +69,7 @@ git log --oneline -- apps/web packages/shared
 ## PR
 
 - `pnpm pr`이 push와 `develop` 대상 PR 생성을 한 번에 한다. 사용법은 `docs/pr-guide.md`에 있다.
-- `pnpm pr`이 브랜치 이름의 번호로 본문에 `Closes #번호`를 넣는다. 그 이슈가 없거나 닫혔으면 멈추고, 담당자가 내가 아니면 경고한다.
+- `pnpm pr`이 브랜치 이름의 번호로 본문에 `Closes #번호`를 넣는다. 그 이슈가 없거나 닫혔으면 멈추고, 담당자가 내가 아니면 경고한다. 이슈의 라벨도 PR에 붙인다.
 - 번호 없는 브랜치면 이슈 섹션 없이 PR을 만든다. 그러면 이슈가 닫히지 않고 보드에서도 옮겨지지 않으므로, 연결할 이슈가 있으면 PR 사이드바의 Development에서 고른다.
 - 머지는 Squash and Merge다. 리뷰어 1명 이상 승인과 CI 통과가 조건이고, 머지 후 기능 브랜치를 지운다.
 - Squash 커밋의 제목은 PR 제목이 되고 본문은 비운다(레포 설정). 이유는 PR에서 보므로, 커밋 제목 끝의 `(#번호)`로 찾아간다. PR 제목도 커밋 메시지 규칙을 따르고, 올린 뒤 제목과 본문이 이번 작업과 맞는지 확인한다.
