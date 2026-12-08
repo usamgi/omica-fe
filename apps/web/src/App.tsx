@@ -2,8 +2,11 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
+import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { SplashPage } from './pages/splash/SplashPage';
+import { TermDetailPage } from './pages/terms/TermDetailPage';
+import { TermsPage } from './pages/terms/TermsPage';
 import { TabLayout } from './shared/ui/tab-layout';
 import { Toast } from './shared/ui/toast';
 
@@ -15,6 +18,9 @@ export function App() {
           <Routes>
             <Route path="/" element={<SplashPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/terms/:termId" element={<TermDetailPage />} />
+            <Route path="/profile-setup" element={<ProfileSetupPage />} />
             <Route element={<TabLayout />}>
               <Route path="/home" element={<HomePage />} />
             </Route>

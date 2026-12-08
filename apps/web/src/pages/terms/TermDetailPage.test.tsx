@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { useTermsAgreementStore } from './terms-store';
+import { TermDetailPage } from './TermDetailPage';
+import { TermsPage } from './TermsPage';
+
+function renderAt(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/terms/:termId" element={<TermDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('TermDetailPage', () => {
+  beforeEach(() => {
+    useTermsAgreementStore.setState({ agreed: [] });
+  });
+
+  it('약관 이름을 제목으로 보여 준다', () => {
+    renderAt('/terms/privacy');
+
+    expect(screen.getByRole('heading', { name: '개인정보처리방침' })).toBeInTheDocument();
+  });
+
+  it('동의를 누르면 그 항목이 체크된 채로 약관 동의로 돌아간다', async () => {
+    renderAt('/terms/service');
+
+    await userEvent.click(screen.getByRole('button', { name: '동의' }));
+
+    expect(screen.getByRole('heading', { name: '서비스 이용 약관' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '서비스 이용약관에 동의 (필수)' })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: '개인정보 수집 및 이용에 동의 (필수)' }),
+    ).not.toBeChecked();
+  });
+
+  it('이미 체크한 항목에서 동의를 눌러도 체크가 풀리지 않는다', async () => {
+    useTermsAgreementStore.setState({ agreed: ['marketing'] });
+    renderAt('/terms/marketing');
+
+    await userEvent.click(screen.getByRole('button', { name: '동의' }));
+
+    expect(
+      screen.getByRole('checkbox', { name: '광고 및 마케팅 수신에 동의 (선택)' }),
+    ).toBeChecked();
+  });
+
+  it('뒤로 가기를 누르면 체크를 바꾸지 않고 약관 동의로 돌아간다', async () => {
+    renderAt('/terms/service');
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(
+      screen.getByRole('checkbox', { name: '서비스 이용약관에 동의 (필수)' }),
+    ).not.toBeChecked();
+  });
+
+  it('상세가 없는 항목이면 약관 동의로 보낸다', () => {
+    renderAt('/terms/age');
+
+    expect(
+      screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('없는 약관 주소면 약관 동의로 보낸다', () => {
+    renderAt('/terms/unknown');
+
+    expect(
+      screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' }),
+    ).toBeInTheDocument();
+  });
+});
