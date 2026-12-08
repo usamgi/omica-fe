@@ -1,10 +1,23 @@
-import { Toast } from '@/shared/ui/toast';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+
+import { HomePage } from './pages/home/HomePage';
+import { TabLayout } from './shared/ui/tab-layout';
+import { Toast } from './shared/ui/toast';
 
 export function App() {
   return (
-    <main className="flex min-h-dvh items-center justify-center">
-      <h1 className="text-heading-h2">오늘의 미션 카메라</h1>
-      <Toast />
-    </main>
+    <BrowserRouter>
+      <div className="relative mx-auto h-dvh max-w-100.5 transform-gpu overflow-hidden">
+        <div className="h-full overflow-y-auto">
+          <Routes>
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route element={<TabLayout />}>
+              <Route path="/home" element={<HomePage />} />
+            </Route>
+          </Routes>
+        </div>
+        <Toast />
+      </div>
+    </BrowserRouter>
   );
 }
