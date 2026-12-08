@@ -83,8 +83,15 @@ export function OnboardingCarousel() {
   );
 }
 
+interface PageIndicatorProps {
+  /** 슬라이드 수 */
+  count: number;
+  /** 지금 보이는 슬라이드의 순서. 0부터 센다 */
+  current: number;
+}
+
 /** 현재 슬라이드는 코랄 알약, 나머지는 회색 점 */
-function PageIndicator({ count, current }: { count: number; current: number }) {
+function PageIndicator({ count, current }: PageIndicatorProps) {
   return (
     <div aria-hidden className="mt-6 flex items-center justify-center gap-1.5">
       {Array.from({ length: count }, (_, i) => (
