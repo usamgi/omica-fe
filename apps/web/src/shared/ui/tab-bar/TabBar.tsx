@@ -45,7 +45,7 @@ export function TabBar({ active, onSelect }: TabBarProps) {
             className={`flex w-28.75 flex-col items-center rounded-full px-5 py-3 text-grey-900 ${isActive ? 'bg-grey-50' : ''}`}
           >
             {isActive ? <FillIcon /> : <LineIcon />}
-            <span className="text-label-tab">{label}</span>
+            <span className="text-[13px] leading-3.5 font-medium tracking-[-0.02em]">{label}</span>
           </button>
         );
       })}
