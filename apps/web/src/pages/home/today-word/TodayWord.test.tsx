@@ -1,0 +1,29 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { TodayWord } from './TodayWord';
+
+describe('TodayWord', () => {
+  it('접기를 누르면 단어 칩으로 바뀌고, 칩을 누르면 다시 펼쳐진다', async () => {
+    render(<TodayWord mission={{ word: '하늘' }} />);
+    expect(screen.queryByRole('button', { name: '오늘의 단어 하늘' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '접기' }));
+
+    const chip = screen.getByRole('button', { name: '오늘의 단어 하늘' });
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(chip).toHaveFocus();
+    expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
+
+    await userEvent.click(chip);
+
+    expect(screen.getByRole('button', { name: '접기' })).toHaveFocus();
+  });
+
+  it('단어가 없으면 안내 문구를 보여 준다', () => {
+    render(<TodayWord mission={null} />);
+
+    expect(screen.getByText('오늘의 단어가 아직 없어요')).toBeInTheDocument();
+  });
+});
