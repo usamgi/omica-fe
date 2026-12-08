@@ -1,0 +1,81 @@
+# PR의 리뷰 요청, 리뷰 완료, 머지를 디스코드 web 채널로 알린다
+# 웹훅 주소는 Secret DISCORD_WEBHOOK_URL, 멘션할 디스코드 아이디는 Variable DISCORD_USER_IDS에 둔다
+# DISCORD_USER_IDS는 GitHub 아이디와 디스코드 아이디의 JSON이다. 예: {"yunyoung0531": "123456789012345678"}
+name: discord-notify
+
+on:
+  pull_request:
+    types: [review_requested, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: 디스코드 알림
+    # 머지 없이 닫힌 PR, 본문 없는 코멘트 리뷰(줄 코멘트 하나), 작성자가 자기 PR에 남긴 리뷰는 알리지 않는다
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action == 'review_requested') ||
+      (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged) ||
+      (github.event_name == 'pull_request_review' &&
+        github.event.review.user.login != github.event.pull_request.user.login &&
+        (github.event.review.state != 'commented' || github.event.review.body))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # PR 제목 같은 값은 명령에 끼우지 않고 환경 변수로 받아 jq로 JSON을 만든다
+      - name: 메시지 보내기
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          USER_IDS: ${{ vars.DISCORD_USER_IDS }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          SENDER: ${{ github.event.sender.login }}
+          REVIEWER: ${{ github.event.requested_reviewer.login }}
+          REVIEW_TEAM: ${{ github.event.requested_team.name }}
+          REVIEW_USER: ${{ github.event.review.user.login }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          REVIEW_URL: ${{ github.event.review.html_url }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 건너뛴다"
+            exit 0
+          fi
+
+          ids="${USER_IDS:-}"
+          if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$ids"; then
+            ids='{}'
+          fi
+
+          mention() {
+            local id
+            id=$(jq -r --arg login "$1" '.[$login] // empty' <<<"$ids")
+            if [ -n "$id" ]; then echo "<@$id>"; else echo "$1"; fi
+          }
+
+          link="[#$PR_NUMBER $PR_TITLE]($PR_URL)"
+
+          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" = "review_requested" ]; then
+            if [ -n "$REVIEWER" ]; then target=$(mention "$REVIEWER"); else target="${REVIEW_TEAM} 팀"; fi
+            text="👀 **리뷰 요청**"$'\n'"$target ${SENDER}님이 리뷰를 요청했어요"$'\n'"$link"
+          elif [ "$EVENT" = "pull_request" ]; then
+            text="🎉 **머지**"$'\n'"$link"$'\n'"${PR_BASE}에 들어갔어요"
+          else
+            case "$REVIEW_STATE" in
+              approved) title="✅ **승인**" ;;
+              changes_requested) title="🔁 **수정 요청**" ;;
+              *) title="💬 **코멘트**" ;;
+            esac
+            text="$title"$'\n'"$(mention "$PR_AUTHOR") ${REVIEW_USER}님이 리뷰를 남겼어요"$'\n'"[#$PR_NUMBER $PR_TITLE]($REVIEW_URL)"
+          fi
+
+          # flags 4는 링크 미리보기를 끈다. 멘션은 사람만 울린다
+          jq -n --arg content "$text" \
+            '{content: $content, flags: 4, allowed_mentions: {parse: ["users"]}}' |
+            curl -fsS -H 'Content-Type: application/json' --data @- "$WEBHOOK_URL"
