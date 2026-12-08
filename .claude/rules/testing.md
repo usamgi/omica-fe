@@ -3,6 +3,7 @@ paths:
   - '**/*.test.ts'
   - '**/*.test.tsx'
   - '**/vitest.config.*'
+  - '**/vitest.setup.*'
 ---
 
 # 테스트
@@ -18,11 +19,11 @@ paths:
 
 ## 워크스페이스별 범위
 
-| 워크스페이스      | 테스트하는 것                                   | 테스트하지 않는 것                                       |
-| ----------------- | ----------------------------------------------- | -------------------------------------------------------- |
-| `packages/shared` | 변환, 계산, 검증 같은 순수 함수                 | 없음. 공통 로직은 여기서 가장 촘촘하게 덮는다.           |
-| `apps/mobile`     | react-native를 import하지 않는 훅의 로직과 유틸 | 화면과 컴포넌트. Vitest가 react-native를 돌리지 못한다.  |
-| `apps/web`        | 순수 로직                                       | 컴포넌트. Testing Library를 들이기 전까지는 쓰지 않는다. |
+| 워크스페이스      | 테스트하는 것                                   | 테스트하지 않는 것                                      |
+| ----------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| `packages/shared` | 변환, 계산, 검증 같은 순수 함수                 | 없음. 공통 로직은 여기서 가장 촘촘하게 덮는다.          |
+| `apps/mobile`     | react-native를 import하지 않는 훅의 로직과 유틸 | 화면과 컴포넌트. Vitest가 react-native를 돌리지 못한다. |
+| `apps/web`        | 순수 로직, 컴포넌트의 동작                      | 렌더만 확인하는 것                                      |
 
 앱에서 테스트할 로직이 react-native와 섞여 있으면 순수 함수로 떼어 낸 뒤 그 함수를 테스트한다. 떼어 낼 수 없는 화면 동작은 기기에서 확인하고 확인 방법을 PR에 적는다.
 
@@ -32,9 +33,9 @@ paths:
 - 라이브러리 자체(React Query, react-hook-form, Expo API)를 테스트하지 않는다. 우리 코드가 그것을 쓰는 방식만 본다.
 - happy path만 덮지 않는다. 빈 값, 경계값, 실패 경로를 함께 덮는다.
 
-## 웹 컴포넌트 테스트를 들일 때
+## 웹 컴포넌트 테스트
 
-`apps/web`에 `@testing-library/react`와 jsdom을 설치하기로 정하면 이 절을 따른다. 설치는 사용자가 정한다.
+`apps/web`은 Testing Library와 jsdom으로 컴포넌트를 테스트한다. 설정은 `apps/web/vite.config.ts`의 `test`와 `apps/web/vitest.setup.ts`에 있다. Vitest의 globals를 켜지 않았으므로 화면 정리(`cleanup`)는 `vitest.setup.ts`가 테스트마다 한다.
 
 - 요소는 사용자 관점으로 찾는다. `getByRole`과 접근 가능한 이름을 먼저 쓰고, `data-testid`는 다른 방법이 없을 때만 쓴다.
 - 클릭과 입력은 `fireEvent`가 아니라 `userEvent`로 한다.
