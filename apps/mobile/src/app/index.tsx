@@ -1,6 +1,6 @@
 import { APP_USER_AGENT } from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 function readWebUrl() {
