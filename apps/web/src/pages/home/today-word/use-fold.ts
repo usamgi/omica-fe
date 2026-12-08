@@ -8,11 +8,12 @@ import { canPlayFoldMotion, playChipPop, playFold, playUnfold } from './fold-mot
  *
  * @remarks
  * 돌려받은 ref 다섯을 카드, 카드 내용, 단어 칩, 시간 칩, 접기 버튼에 붙여야 모션이 돕니다. 모션이 도는 동안 다시 부르면 무시합니다. 접으면 단어 칩으로, 펼치면 접기 버튼으로 포커스를 옮깁니다.
+ * @param isInitiallyFolded 처음 그릴 때 접힌 채로 시작할지. 처음 한 번만 읽습니다.
  * @returns 접힘 여부 `isFolded`, 접는 `fold`, 펼치는 `unfold`, 요소에 붙일 ref 다섯
  * @internal
  */
-export function useFold() {
-  const [isFolded, setIsFolded] = useState(false);
+export function useFold(isInitiallyFolded = false) {
+  const [isFolded, setIsFolded] = useState(isInitiallyFolded);
   const cardRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLButtonElement>(null);

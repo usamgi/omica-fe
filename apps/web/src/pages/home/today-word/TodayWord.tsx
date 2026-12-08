@@ -9,19 +9,24 @@ import { useFold } from './use-fold';
 interface TodayWordProps {
   /** 오늘의 단어. 아직 없으면 `null`이고 안내 문구를 보여 줍니다. */
   mission: TodayMission | null;
+  /**
+   * @description 접힌 채로 시작할지. 처음 그릴 때 한 번만 읽습니다.
+   * @default false
+   */
+  isInitiallyFolded?: boolean;
 }
 
 /**
- * @description 오늘의 단어와 자정까지 남은 시간을 보여 주는 카드.
+ * @description 오늘의 단어와 자정까지 남은 시간을 보여 주는 카드
  *
  * @remarks
- * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 펼친 모습으로 시작합니다.
+ * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다.
  * @internal
  * @name TodayWord
  */
-export function TodayWord({ mission }: TodayWordProps) {
+export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps) {
   const { isFolded, fold, unfold, cardRef, contentRef, chipRef, timeChipRef, foldButtonRef } =
-    useFold();
+    useFold(isInitiallyFolded);
   const timeText = `${useCountdown()} 남음`;
 
   if (!mission) {
