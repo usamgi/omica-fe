@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { FriendsHero, MyPhotoHero, WordHero } from './heroes';
+import { nextSlideIndex, slideIndexFromScroll } from './slide-index';
+
+/** 시안 명세: 4초마다 다음 슬라이드로 넘어간다 */
+export const AUTO_SLIDE_MS = 4000;
+
+const SLIDES: { hero: ReactNode; title: string; description: string }[] = [
+  {
+    hero: <WordHero />,
+    title: '매일 새로운 미션',
+    description: '매일 오늘의 단어가 하나 주어져요',
+  },
+  {
+    hero: <MyPhotoHero />,
+    title: '나만의 시선으로',
+    description: '그 단어를 내 시선으로 찍어 올려요',
+  },
+  {
+    hero: <FriendsHero />,
+    title: '친구들의 하루를 확인',
+    description: '내가 올리면 친구들의 사진이 열려요',
+  },
+];
+
+/**
+ * @description 로그인 화면의 서비스 소개 슬라이드
+ *
+ * @remarks
+ * 좌우 스와이프는 브라우저의 가로 스크롤과 scroll-snap에 맡긴다. 슬라이드가 바뀌면 자동 넘김 시간을 다시 잰다.
+ * @name OnboardingCarousel
+ */
+export function OnboardingCarousel() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const track = trackRef.current;
+      if (!track) return;
+
+      const next = nextSlideIndex(index, SLIDES.length);
+      track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' });
+    }, AUTO_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [index]);
+
+  function handleScroll() {
+    const track = trackRef.current;
+    if (!track) return;
+
+    setIndex(slideIndexFromScroll(track.scrollLeft, track.clientWidth, SLIDES.length));
+  }
+
+  return (
+    <section aria-roledescription="carousel" aria-label="서비스 소개">
+      <div
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+      >
+        {SLIDES.map((slide, i) => (
+          <div
+            key={slide.title}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} / ${SLIDES.length}`}
+            className="flex w-full shrink-0 snap-center flex-col items-center gap-6 overflow-hidden"
+          >
+            <div className="relative left-1/2 h-95 w-100.5 shrink-0 -translate-x-1/2">
+              {slide.hero}
+            </div>
+            <div className="w-full text-center">
+              <h2 className="text-heading-h1 text-grey-900">{slide.title}</h2>
+              <p className="mt-[11px] text-body-s-medium text-grey-500">{slide.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <PageIndicator count={SLIDES.length} current={index} />
+    </section>
+  );
+}
+
+/** 현재 슬라이드는 코랄 알약, 나머지는 회색 점 */
+function PageIndicator({ count, current }: { count: number; current: number }) {
+  return (
+    <div aria-hidden className="mt-6 flex items-center justify-center gap-1.5">
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 rounded-full transition-all duration-300 ${i === current ? 'w-5 bg-salmon-600' : 'w-1.5 bg-grey-200'}`}
+        />
+      ))}
+    </div>
+  );
+}
