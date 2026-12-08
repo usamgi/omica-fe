@@ -1,0 +1,33 @@
+# 작업 템플릿에서 고른 종류대로 라벨을 붙인다. 기능과 버그는 템플릿이 직접 붙인다
+name: label-task
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    name: 작업 종류 라벨
+    if: startsWith(github.event.issue.title, '[작업]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          # 이슈 폼은 "### 종류" 다음 빈 줄 뒤에 고른 값을 적는다
+          kind=$(printf '%s\n' "$BODY" | awk '/^### 종류/ { getline; getline; print; exit }' | tr -d '\r')
+          case "$kind" in
+            chore*) label='🔧 설정' ;;
+            refactor*) label='♻️ 리팩터링' ;;
+            docs*) label='📝 문서' ;;
+            test*) label='✅ 테스트' ;;
+            *) exit 0 ;;
+          esac
+          gh issue edit "$NUMBER" --repo "$REPO" --add-label "$label"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
