@@ -54,18 +54,22 @@ function readRepo() {
   return match[1];
 }
 
-/** 브랜치 이름의 번호를 잘못 적어 남의 이슈를 닫지 않도록, PR을 만들기 전에 이슈를 확인합니다. */
+/**
+ * 브랜치 이름의 번호를 잘못 적어 남의 이슈를 닫지 않도록, PR을 만들기 전에 이슈를 확인합니다.
+ *
+ * @returns 이슈에 붙은 라벨 이름. PR에 같은 라벨을 붙이는 데 씁니다.
+ */
 function checkIssue(repo, issue) {
   const result = spawnSync(
     'gh',
-    ['issue', 'view', String(issue), '--repo', repo, '--json', 'state,title,assignees'],
+    ['issue', 'view', String(issue), '--repo', repo, '--json', 'state,title,assignees,labels'],
     { encoding: 'utf8' },
   );
   if (result.error) fail('gh를 찾을 수 없다. brew install gh 뒤 gh auth login을 한다');
   if (result.status !== 0) {
     fail(`브랜치 이름의 #${issue} 이슈가 없다. 브랜치 이름의 번호를 확인한다`);
   }
-  const { state, title, assignees } = JSON.parse(result.stdout);
+  const { state, title, assignees, labels } = JSON.parse(result.stdout);
   if (state !== 'OPEN') fail(`#${issue} 이슈가 이미 닫혔다: ${title}`);
 
   process.stderr.write(`[pr] 연결할 이슈: #${issue} ${title}\n`);
@@ -73,6 +77,8 @@ function checkIssue(repo, issue) {
   if (!assignees.some(({ login }) => login === me)) {
     process.stderr.write(`[pr] 주의: #${issue}의 담당자가 내가 아니다. 번호가 맞는지 확인한다\n`);
   }
+
+  return labels.map(({ name }) => name);
 }
 
 function findOpenPr(repo, branch) {
@@ -138,11 +144,12 @@ const repo = readRepo();
 if (!baseBranch) fail('--base 뒤에 브랜치 이름을 적는다');
 const pr = buildPr(baseBranch);
 if (pr.reason) fail(pr.reason);
-if (pr.issue !== null) checkIssue(repo, pr.issue);
+const labels = pr.issue === null ? [] : checkIssue(repo, pr.issue);
 
 const existing = findOpenPr(repo, pr.branch);
 const { title, description } = prepare(pr, existing?.title);
 process.stderr.write(`[pr] 제목: ${title}\n[pr] 본문: ${BODY_PATH}\n`);
+if (labels.length > 0) process.stderr.write(`[pr] 라벨: ${labels.join(', ')}\n`);
 
 if (description.length > MAX_BODY_CHARS) {
   fail(`본문이 ${description.length}자로 한도(${MAX_BODY_CHARS})를 넘는다. ${BODY_PATH}를 줄인다`);
@@ -162,7 +169,18 @@ try {
 
 if (existing) {
   gh(
-    ['pr', 'edit', String(existing.number), '--repo', repo, '--title', title, '--body-file', '-'],
+    [
+      'pr',
+      'edit',
+      String(existing.number),
+      '--repo',
+      repo,
+      '--title',
+      title,
+      '--body-file',
+      '-',
+      ...labels.flatMap((label) => ['--add-label', label]),
+    ],
     description,
   );
   process.stderr.write(`[pr] 열려 있던 PR을 갱신했다: ${existing.url}\n`);
@@ -181,6 +199,7 @@ if (existing) {
       title,
       '--body-file',
       '-',
+      ...labels.flatMap((label) => ['--label', label]),
     ],
     description,
   );
