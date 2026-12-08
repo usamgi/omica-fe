@@ -54,6 +54,36 @@ describe('BOARD_SLOTS', () => {
     }
   });
 
+  it('프로토타입과 같이 첫 고리는 왼쪽 아래에서 시작해 반시계로 돈다', () => {
+    const firstRing = BOARD_SLOTS.filter((slot) => slot.ring === 1).map(({ x, y }) => [
+      x - CENTER_X,
+      y - CENTER_Y,
+    ]);
+
+    expect(firstRing).toEqual([
+      [-158, 104],
+      [0, 208],
+      [158, 104],
+      [158, -104],
+      [0, -208],
+      [-158, -104],
+    ]);
+  });
+
+  it('프로토타입과 같이 바깥 고리는 앞 고리의 마지막 칸 옆에서 시작한다', () => {
+    const firstOf = (ring: number) => BOARD_SLOTS.find((slot) => slot.ring === ring);
+    const starts = [2, 3, 4].map((ring) => {
+      const slot = firstOf(ring);
+      return slot ? [slot.x - CENTER_X, slot.y - CENTER_Y] : null;
+    });
+
+    expect(starts).toEqual([
+      [-316, -208],
+      [-474, -104],
+      [-632, 0],
+    ]);
+  });
+
   it('친구 초대 자리는 내 칸 바로 위다', () => {
     expect(INVITE_SLOT).toMatchObject({ ring: 1, x: CENTER_X, y: CENTER_Y - ROW_STEP });
   });
