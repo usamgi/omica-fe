@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 
 import { HomePage } from './pages/home/HomePage';
+import { ProfilePage } from './pages/profile/ProfilePage';
 import { TabLayout } from './shared/ui/tab-layout';
 import { Toast } from './shared/ui/toast';
 
@@ -14,6 +15,7 @@ export function App() {
             <Route element={<TabLayout />}>
               <Route path="/home" element={<HomePage />} />
             </Route>
+            <Route path="/profile" element={<ProfilePage />} />
           </Routes>
         </div>
         <Toast />
