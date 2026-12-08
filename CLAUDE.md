@@ -49,7 +49,7 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 
 ## 디자인
 
-- Figma: https://www.figma.com/design/5sdA2yIxkdiFfjh88rkUPI/%EC%9A%B03%EA%B8%B0?node-id=448-36711&t=XQZIFUVd4CEJMW20-0
+- Figma: https://www.figma.com/design/5sdA2yIxkdiFfjh88rkUPI/%EC%9A%B03%EA%B8%B0?node-id=946-4361&t=YIbSrTjQk7jx8w6J-4
 - UI 구현·수정 시 위 시안을 기준으로 한다. 공통 컴포넌트와 시안이 다르면 임의로 맞추지 말고 묻는다.
 
 ## 환경변수
