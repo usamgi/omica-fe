@@ -49,7 +49,7 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 
 ## 디자인
 
-- Figma: https://www.figma.com/design/5sdA2yIxkdiFfjh88rkUPI/%EC%9A%B03%EA%B8%B0?node-id=448-36711&t=XQZIFUVd4CEJMW20-0
+- Figma: https://www.figma.com/design/5sdA2yIxkdiFfjh88rkUPI/%EC%9A%B03%EA%B8%B0?node-id=946-4361&t=YIbSrTjQk7jx8w6J-4
 - UI 구현·수정 시 위 시안을 기준으로 한다. 공통 컴포넌트와 시안이 다르면 임의로 맞추지 말고 묻는다.
 
 ## 환경변수
@@ -59,6 +59,7 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 ## Git
 
 - 브랜치: Git-flow. `main`(배포), `develop`(개발), 기능 브랜치는 `develop`에서 `타입/이슈번호-작업이름`으로 딴다(`feat/1-webview`). 이슈 없는 작업만 번호 없이 딴다(`chore/eslint`). `main`은 PR로만 받는다. hotfix도 `hotfix/작업이름` 브랜치에서 PR로 올린다
+- 최신화: PR을 열기 전과 머지하기 전에 `git fetch` 뒤 기능 브랜치가 최신 `origin/develop`을 포함하는지 확인한다(`git log HEAD..origin/develop`이 비어 있어야 한다). 뒤처졌으면 `git rebase origin/develop`으로 맞추고, `pnpm typecheck`, `pnpm lint`, `pnpm test`를 다시 통과시킨 뒤 `git push --force-with-lease`로 올린다
 - 머지: 기능 브랜치 → `develop`은 PR로 Squash and Merge. 리뷰어 1명 이상 승인, CI 통과. 머지 후 기능 브랜치를 지운다
 - 커밋: Conventional Commits에 한글 제목. type은 feat, fix, docs, refactor, style, chore, test. scope 괄호는 쓰지 않는다(`feat: 앱 카메라 화면 추가`). 제목은 `추가`, `수정`, `연동`처럼 명사형으로 끝내고 마침표를 찍지 않는다. 영문과 코드 뒤 조사는 붙여 쓴다(`README를`). commitlint가 `commit-msg` 훅과 CI에서 검사한다
 - 이슈: GitHub Issues의 기능·버그·작업 템플릿을 쓴다. 각자 자기 작업을 등록하고, 담당자를 고르지 않으면 만든 사람이 자동으로 지정된다(`assign-author` 워크플로). 작업은 이슈를 먼저 만들고 시작한다. `pnpm pr`이 브랜치 이름의 번호로 PR 본문에 `Closes #번호`를 넣어 이슈를 연결한다. 이슈는 [칸반보드](https://github.com/orgs/usamgi/projects/1)에 자동으로 올라가고 PR이 머지되면 Done으로 옮겨진다. 세부는 `.claude/rules/git-workflow.md`
