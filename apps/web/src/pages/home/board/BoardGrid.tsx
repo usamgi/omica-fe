@@ -44,7 +44,7 @@ function buildGridLines() {
 
 const GRID_LINES = buildGridLines();
 
-/** 판 뒤의 옅은 격자선입니다. 세로선은 열 사이, 가로선은 칸 사이 간격의 가운데에 있습니다. */
+/** 프레임 보드 뒤의 옅은 격자선입니다. 세로선은 열 사이, 가로선은 칸 사이 간격의 가운데에 있습니다. */
 export function BoardGrid() {
   return (
     <svg

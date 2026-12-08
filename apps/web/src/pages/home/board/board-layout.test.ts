@@ -17,7 +17,7 @@ import {
 const NEIGHBOR_DISTANCE = ROW_STEP;
 
 describe('BOARD_SLOTS', () => {
-  it('시안의 판 크기와 내 칸 자리를 따른다', () => {
+  it('시안의 프레임 보드 크기와 내 칸 자리를 따른다', () => {
     expect([BOARD_WIDTH, BOARD_HEIGHT]).toEqual([1414, 1864]);
     expect(BOARD_SLOTS[0]).toMatchObject({ ring: 0, x: 632, y: 832 });
   });
@@ -31,7 +31,7 @@ describe('BOARD_SLOTS', () => {
     expect(perRing).toEqual([1, 6, 12, 18, 24]);
   });
 
-  it('칸끼리 겹치지 않고 모두 판 안에 있다', () => {
+  it('칸끼리 겹치지 않고 모두 프레임 보드 안에 있다', () => {
     const positions = new Set(BOARD_SLOTS.map(({ x, y }) => `${x},${y}`));
 
     expect(positions.size).toBe(61);

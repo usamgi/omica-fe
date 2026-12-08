@@ -69,7 +69,7 @@ const friendPhotos: BoardPhoto[] = FRIENDS.map(([authorName, photoUrl], index) =
 
 const myPhoto: BoardPhoto = { id: 'me', authorName: '나', photoUrl: me };
 
-/** 개발 중에 주소의 `?mock=`으로 고르는 판 상태입니다. */
+/** 개발 중에 주소의 `?mock=`으로 고르는 프레임 보드 상태입니다. */
 export const MOCK_BOARDS = {
   before: { myPhoto: null, friendPhotos, friendCount: friendPhotos.length },
   after: { myPhoto, friendPhotos, friendCount: friendPhotos.length },
@@ -80,7 +80,7 @@ export const MOCK_BOARDS = {
 type MockBoardKey = keyof typeof MOCK_BOARDS;
 
 /**
- * @description 주소의 `?mock=` 값으로 가짜 판 상태를 고릅니다. 모르는 값이면 촬영 전입니다.
+ * @description 주소의 `?mock=` 값으로 mock 프레임 보드 상태를 고릅니다. 모르는 값이면 촬영 전입니다.
  *
  * @internal
  */

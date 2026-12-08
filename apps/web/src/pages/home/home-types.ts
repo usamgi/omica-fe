@@ -3,14 +3,14 @@ export interface TodayMission {
   word: string;
 }
 
-/** 판에 올라온 사진 한 장 */
+/** 프레임 보드에 올라온 사진 한 장 */
 export interface BoardPhoto {
   id: string;
   authorName: string;
   photoUrl: string;
 }
 
-/** 홈 판에 그리는 값 */
+/** 홈 프레임 보드에 그리는 값 */
 export interface HomeBoard {
   /** 오늘 내가 올린 사진. 아직 안 찍었으면 `null`이고 가운데에 촬영하기 칸이 보입니다. */
   myPhoto: BoardPhoto | null;

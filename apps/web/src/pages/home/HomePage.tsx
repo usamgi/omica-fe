@@ -15,7 +15,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  * @description 홈 화면
  *
  * @remarks
- * 하단 탭은 `TabLayout`이 붙입니다. 서버가 붙기 전에는 주소의 `?mock=before|after|few|empty`로 판 상태를 고릅니다.
+ * 하단 탭은 `TabLayout`이 붙입니다. 서버가 붙기 전에는 주소의 `?mock=before|after|few|empty`로 프레임 보드 상태를 고릅니다.
  * @internal
  * @name HomePage
  */

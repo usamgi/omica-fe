@@ -15,14 +15,14 @@ export const CARD_GAP = COLUMN_STEP - CARD_WIDTH;
 /** 가운데 내 칸을 둘러싼 고리 수. 1 + 6 + 12 + 18 + 24 = 61칸입니다. */
 export const RING_COUNT = 4;
 
-/** 판의 열 수. 내 칸이 가운데 열에 있습니다. */
+/** 프레임 보드의 열 수. 내 칸이 가운데 열에 있습니다. */
 export const COLUMN_COUNT = RING_COUNT * 2 + 1;
-/** 판의 폭입니다. */
+/** 프레임 보드의 폭입니다. */
 export const BOARD_WIDTH = COLUMN_COUNT * COLUMN_STEP - CARD_GAP;
-/** 판의 높이입니다. */
+/** 프레임 보드의 높이입니다. */
 export const BOARD_HEIGHT = RING_COUNT * 2 * ROW_STEP + CARD_HEIGHT;
 
-/** 판 위의 칸 자리. `x`, `y`는 칸 왼쪽 위의 판 기준 좌표입니다. */
+/** 프레임 보드 위의 칸 자리. `x`, `y`는 칸 왼쪽 위의 프레임 보드 기준 좌표입니다. */
 export interface BoardSlot {
   index: number;
   ring: number;
@@ -30,9 +30,9 @@ export interface BoardSlot {
   y: number;
 }
 
-/** 내 칸 왼쪽 위의 판 기준 x 좌표입니다. */
+/** 내 칸 왼쪽 위의 프레임 보드 기준 x 좌표입니다. */
 export const CENTER_X = RING_COUNT * COLUMN_STEP;
-/** 내 칸 왼쪽 위의 판 기준 y 좌표입니다. */
+/** 내 칸 왼쪽 위의 프레임 보드 기준 y 좌표입니다. */
 export const CENTER_Y = RING_COUNT * ROW_STEP;
 
 const AXIAL_DIRECTIONS = [
