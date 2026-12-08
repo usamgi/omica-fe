@@ -13,6 +13,8 @@ paths:
 - 같은 폴더와 그 아래의 파일은 `./`로 쓴다.
 - 위 폴더로 올라가야 하면 `../` 대신 `@/`를 쓴다.
 
+두 규칙 모두 `apps/web/eslint.config.js`가 검사한다.
+
 ```ts
 import { MissionTitle } from './MissionTitle'; // 같은 폴더
 import { AddIcon } from './icons/AddIcon'; // 그 아래 폴더
