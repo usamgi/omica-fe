@@ -69,43 +69,45 @@ function ringCells(radius: number) {
   return cells;
 }
 
-/** 화면 좌표(y가 아래로 커짐)에서 시계 방향으로 도는지 봅니다. */
-function isClockwise(cells: { x: number; y: number }[]) {
-  let signedArea = 0;
-  for (let index = 0; index < cells.length; index += 1) {
-    const current = cells[index];
-    const next = cells[(index + 1) % cells.length];
-    signedArea += current.x * next.y - next.x * current.y;
-  }
-
-  return signedArea > 0;
-}
-
 function distance(a: { x: number; y: number }, b: { x: number; y: number }) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** 고리를 `start` 칸에서 시작해 두 방향으로 돌린 순서 가운데, 둘째 칸이 앞 고리의 마지막 칸에서 더 먼 쪽을 고릅니다. */
+function orderRing(
+  cells: { x: number; y: number }[],
+  start: number,
+  last: { x: number; y: number },
+) {
+  const forward = [...cells.slice(start), ...cells.slice(0, start)];
+  const backward = [
+    cells[start],
+    ...cells.slice(0, start).reverse(),
+    ...cells.slice(start + 1).reverse(),
+  ];
+
+  return distance(forward[1], last) >= distance(backward[1], last) ? forward : backward;
 }
 
 /**
  * @description 내 칸을 0번으로, 가까운 고리부터 나선으로 매긴 61칸의 자리를 돌려줍니다.
  *
  * @remarks
- * 고리마다 옆 칸을 따라 시계 방향으로 돌고, 앞 고리의 마지막 칸과 가장 가까운 칸에서 시작합니다. 그래서 새 사진이 들어와 칸이 한 칸씩 밀릴 때 늘 옆 칸으로 움직입니다.
+ * 고리마다 앞 고리의 마지막 칸과 가장 가까운 칸에서 시작해 옆 칸을 따라 돕니다. 도는 방향은 둘째 칸이 앞 고리에서 멀어지는 쪽이라 고리마다 다를 수 있습니다.
  * @internal
  */
 export function buildBoardSlots(): BoardSlot[] {
   const slots: BoardSlot[] = [{ index: 0, ring: 0, x: CENTER_X, y: CENTER_Y }];
 
   for (let ring = 1; ring <= RING_COUNT; ring += 1) {
-    const walked = ringCells(ring);
-    const cells = isClockwise(walked) ? walked : walked.reverse();
+    const cells = ringCells(ring);
     const last = slots[slots.length - 1];
     const start = cells.reduce(
       (best, cell, index) => (distance(cell, last) < distance(cells[best], last) ? index : best),
       0,
     );
 
-    for (let offset = 0; offset < cells.length; offset += 1) {
-      const { x, y } = cells[(start + offset) % cells.length];
+    for (const { x, y } of orderRing(cells, start, last)) {
       slots.push({ index: slots.length, ring, x, y });
     }
   }

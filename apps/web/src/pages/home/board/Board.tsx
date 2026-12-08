@@ -4,25 +4,13 @@ import {
   BOARD_HEIGHT,
   BOARD_SLOTS,
   BOARD_WIDTH,
-  CARD_HEIGHT,
-  CARD_WIDTH,
-  CENTER_X,
-  CENTER_Y,
   INVITE_SLOT,
   placeFriendPhotos,
 } from './board-layout';
 import { EmptyCard, HiddenCard, InviteCard, RevealedCard, ShootCard } from './BoardCards';
 import { BoardGrid } from './BoardGrid';
 
-/** 처음 열면 내 칸의 가운데가 화면 가운데보다 이만큼 아래에 옵니다. 위에 단어 카드가 있어서입니다. */
-const MY_CARD_BELOW_CENTER_PX = 30;
-
-const BOARD_POSITION = {
-  width: BOARD_WIDTH,
-  height: BOARD_HEIGHT,
-  left: `calc(50% - ${CENTER_X + CARD_WIDTH / 2}px)`,
-  top: `calc(50% + ${MY_CARD_BELOW_CENTER_PX - CENTER_Y - CARD_HEIGHT / 2}px)`,
-} as const;
+const BOARD_SIZE = { width: BOARD_WIDTH, height: BOARD_HEIGHT } as const;
 
 interface BoardProps {
   board: HomeBoard;
@@ -70,7 +58,7 @@ export function Board({ board, onShoot, onOpenPhoto, onOpenHiddenPhoto, onInvite
   };
 
   return (
-    <div className="absolute" style={BOARD_POSITION}>
+    <div className="relative" style={BOARD_SIZE}>
       <BoardGrid />
       {BOARD_SLOTS.map(({ index, x, y }) => (
         <div key={index} className="absolute" style={{ left: x, top: y }}>

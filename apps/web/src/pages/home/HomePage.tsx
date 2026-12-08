@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router';
 
 import { useToast } from '@/shared/ui/toast';
 
-import { Board } from './board';
+import { Board, BoardViewport } from './board';
 import { HomeTopBar } from './HomeTopBar';
 import { pickMockBoard } from './mock/board';
 import { MOCK_HAS_NEW_NOTIFICATION, MOCK_MISSION } from './mock/home';
@@ -27,13 +27,15 @@ export function HomePage() {
 
   return (
     <main className="relative h-full overflow-hidden bg-grey-50">
-      <Board
-        board={board}
-        onShoot={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-        onOpenPhoto={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-        onOpenHiddenPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
-        onInvite={() => navigate('/groups/invite')}
-      />
+      <BoardViewport>
+        <Board
+          board={board}
+          onShoot={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+          onOpenPhoto={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+          onOpenHiddenPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
+          onInvite={() => navigate('/groups/invite')}
+        />
+      </BoardViewport>
       <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
         <HomeTopBar hasNewNotification={MOCK_HAS_NEW_NOTIFICATION} />
         <div className="px-4">
