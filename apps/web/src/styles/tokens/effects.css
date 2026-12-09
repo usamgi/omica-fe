@@ -22,6 +22,20 @@
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   --animate-shot-flash: shot-flash 450ms ease-out;
   --animate-invite-pop: invite-pop 420ms var(--ease-pop);
+  --animate-screen-enter:
+    screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
+
+  @keyframes screen-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes screen-slide-in {
+    from {
+      translate: 24px 0;
+    }
+  }
 
   @keyframes invite-pop {
     from {
@@ -79,5 +93,59 @@
     100% {
       transform: scale(1);
     }
+  }
+}
+
+/*
+ * 화면 전환(View Transitions). useTransitionNavigate가 <html>에 data-screen-transition을 붙인 동안만 움직인다.
+ * @theme 밖에 둔다. Tailwind는 클래스로 쓰지 않은 @theme 키프레임과 곡선 변수를 내보내지 않는다.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-screen-transition='forward']::view-transition-new(root) {
+  animation:
+    screen-fade-in 260ms ease both,
+    screen-slide-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+:root[data-screen-transition='back']::view-transition-old(root) {
+  z-index: 1;
+  animation:
+    screen-fade-out 260ms ease both,
+    screen-slide-out 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-screen-transition]::view-transition-old(root),
+  :root[data-screen-transition]::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-slide-in {
+  from {
+    translate: 24px 0;
+  }
+}
+
+@keyframes screen-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes screen-slide-out {
+  to {
+    translate: 24px 0;
   }
 }
