@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
 import { AgreementList } from './AgreementList';
-import { BottomCta } from './BottomCta';
 import { isFromLogin } from './from-login';
 import { hasAgreedRequired } from './terms';
 import { useTermsAgreementStore } from './terms-store';
