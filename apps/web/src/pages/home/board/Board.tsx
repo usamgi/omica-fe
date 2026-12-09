@@ -17,8 +17,8 @@ const BOARD_SIZE = { width: BOARD_WIDTH, height: BOARD_HEIGHT } as const;
 const MY_SLOT = BOARD_SLOTS[0];
 /** 새 사진이 오면 바깥 고리일수록 이만큼씩 늦게 밀려, 안에서 바깥으로 물결치듯 움직입니다. */
 const PUSH_DELAY_PER_RING_MS = 40;
-/** 내 사진을 올린 뒤 덮개가 걷히기 시작하는 시각과, 가운데에서 먼 칸일수록 더 늦어지는 정도입니다. */
-const REVEAL_START_MS = 500;
+/** 덮개가 걷히기 시작하는 시각과, 가운데에서 먼 칸일수록 더 늦어지는 정도입니다. 시작은 내 사진이 내려앉기 시작하는 180ms(`--animate-card-land`의 지연) 뒤 500ms라, 그 지연을 바꾸면 함께 바꿉니다. */
+const REVEAL_START_MS = 680;
 const REVEAL_SPREAD_MS = 1600;
 const REVEAL_SPREAD_DISTANCE_PX = 650;
 
@@ -66,7 +66,7 @@ interface MySlotProps {
 
 function MySlot({ myPhoto, shotCount, onShoot, onOpenPhoto }: MySlotProps) {
   const shootMotion = myPhoto
-    ? 'pointer-events-none scale-90 opacity-0 transition-[scale,opacity] duration-300 motion-reduce:transition-none'
+    ? 'pointer-events-none scale-90 opacity-0 transition-[scale,opacity] duration-300 ease-[ease] motion-reduce:transition-none'
     : '';
 
   return (
@@ -97,10 +97,14 @@ interface InviteMotionProps {
   children: ReactNode;
 }
 
-/** 친구 초대 칸은 늘 그려 두어야 사라질 때도 모션이 보입니다. 숨은 동안은 누를 수 없습니다. */
+/** 친구 초대 칸은 늘 그려 두어야 사라질 때도 모션이 보입니다. 숨은 동안은 누를 수 없습니다. 처음부터 보이던 칸은 튀어나오지 않아, 홈에 다시 들어올 때 혼자 움직이지 않습니다. */
 function InviteMotion({ isShown, children }: InviteMotionProps) {
+  const [hasBeenHidden, setHasBeenHidden] = useState(!isShown);
+  if (!isShown && !hasBeenHidden) setHasBeenHidden(true);
+
+  const pop = hasBeenHidden ? 'motion-safe:animate-invite-pop' : '';
   const motion = isShown
-    ? 'scale-100 opacity-100 duration-420 ease-pop'
+    ? `scale-100 opacity-100 ${pop}`
     : 'pointer-events-none scale-40 opacity-0 duration-260 ease-in';
 
   return (
@@ -118,10 +122,12 @@ interface PhotoSlotProps {
   slot: BoardSlot;
   /** 처음 그린 뒤에 새로 들어온 사진 */
   isNew: boolean;
+  /** 가장 최근에 들어온 새 사진. 커지는 동안 밀려나는 카드에 가려지지 않게 위로 올립니다. 그리는 순서를 뒤집어 맞추면 Tab 순서가 바깥 칸부터 시작합니다. */
+  isLatest: boolean;
   children: ReactNode;
 }
 
-function PhotoSlot({ slot, isNew, children }: PhotoSlotProps) {
+function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
   const style: CSSProperties = {
     transform: `translate(${slot.x}px, ${slot.y}px)`,
     transitionDelay: `${slot.ring * PUSH_DELAY_PER_RING_MS}ms`,
@@ -129,7 +135,7 @@ function PhotoSlot({ slot, isNew, children }: PhotoSlotProps) {
 
   return (
     <div
-      className="absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none"
+      className={`absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none ${isLatest ? 'z-10' : ''}`}
       style={style}
     >
       <div
@@ -191,9 +197,10 @@ export function Board({
       </FixedSlot>
       {friendSlots.map((slot, index) => {
         const photo = board.friendPhotos[index];
+        const isNew = !initialIds.has(photo.id);
 
         return (
-          <PhotoSlot key={photo.id} slot={slot} isNew={!initialIds.has(photo.id)}>
+          <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isLatest={isNew && index === 0}>
             <FriendPhotoCard
               photo={photo}
               onOpen={onOpenPhoto}

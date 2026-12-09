@@ -21,6 +21,14 @@
   --animate-shoot-pulse: shoot-pulse 1.6s ease-in-out infinite;
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   --animate-shot-flash: shot-flash 450ms ease-out;
+  --animate-invite-pop: invite-pop 420ms var(--ease-pop);
+
+  @keyframes invite-pop {
+    from {
+      scale: 0.3;
+      opacity: 0;
+    }
+  }
 
   @keyframes shoot-pulse {
     0%,

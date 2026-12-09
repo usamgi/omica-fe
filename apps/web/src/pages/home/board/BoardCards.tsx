@@ -115,7 +115,11 @@ export function FriendPhotoCard({
         className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
         style={{ transitionDelay: `${revealDelayMs}ms` }}
       >
-        <span className="absolute inset-0 bg-white/1 backdrop-blur-200" />
+        <img
+          src={photo.photoUrl}
+          alt=""
+          className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
+        />
         <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
           <img src={photo.photoUrl} alt="" className="size-full object-cover" />
           <span className="absolute inset-0 bg-grey-50 opacity-20" />
