@@ -5,13 +5,15 @@ import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
 import { MOCK_CALENDAR, MOCK_TODAY } from './mock/calendar';
+import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
 import { MOCK_PROFILE } from './mock/profile';
 import { PhotoCalendar } from './photo-calendar';
+import type { PhotoCropState } from './photo-crop';
 import { ProfileInfo } from './ProfileInfo';
 import { ProfileMenu } from './ProfileMenu';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 
-/** 사진 고르기, 닉네임 수정, 달 이동, 사진 상세, 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
+/** 기본 이미지로 변경, 닉네임 수정, 달 이동, 사진 상세, 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -52,9 +54,14 @@ export function ProfilePage() {
       <ProfilePhotoSheet
         isOpen={isPhotoSheetOpen}
         onClose={closePhotoSheet}
-        onSelect={() => {
+        onSelect={(action) => {
           closePhotoSheet();
-          showNotReady();
+          if (action === 'default') {
+            showNotReady();
+            return;
+          }
+          const photoUrl = action === 'album' ? MOCK_ALBUM_PHOTO : MOCK_CAMERA_PHOTO;
+          navigate('/profile/photo-crop', { state: { photoUrl } satisfies PhotoCropState });
         }}
       />
     </main>

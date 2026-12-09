@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
+import { PhotoCropPage } from './pages/profile/photo-crop';
 import { LoginPage } from './pages/login/LoginPage';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TabLayout } from './shared/ui/tab-layout';
@@ -19,6 +20,7 @@ export function App() {
               <Route path="/home" element={<HomePage />} />
             </Route>
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
           </Routes>
         </div>
         <Toast />

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { PhotoCropPage } from './photo-crop';
 import { ProfilePage } from './ProfilePage';
 
 describe('ProfilePage', () => {
@@ -21,7 +22,7 @@ describe('ProfilePage', () => {
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
 
-  it('프로필 사진을 누르면 사진 변경 시트가 열리고 항목을 고르면 닫힌다', async () => {
+  it('프로필 사진을 누르면 사진 변경 시트가 열리고 기본 이미지를 고르면 닫힌다', async () => {
     render(
       <MemoryRouter initialEntries={['/profile']}>
         <ProfilePage />
@@ -35,4 +36,24 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: '기본 이미지로 변경' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it.each(['앨범에서 선택', '사진 찍기'])(
+    '사진 변경 시트에서 %s을 고르면 사진 자르기 화면으로 간다',
+    async (action) => {
+      render(
+        <MemoryRouter initialEntries={['/profile']}>
+          <Routes>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: '프로필 사진 바꾸기' }));
+      await userEvent.click(screen.getByRole('button', { name: action }));
+
+      expect(screen.getByRole('heading', { name: '사진 자르기' })).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: '자를 사진' })).toBeInTheDocument();
+    },
+  );
 });
