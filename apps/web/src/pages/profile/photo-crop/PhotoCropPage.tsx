@@ -25,15 +25,15 @@ export function PhotoCropPage() {
   if (!state?.photoUrl) return <Navigate to="/profile" replace />;
 
   return (
-    <main className="flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)] pb-[max(2.125rem,env(safe-area-inset-bottom))]">
+    <main className="flex min-h-full flex-col gap-4 bg-grey-900 pt-[env(safe-area-inset-top)] pb-[max(2.125rem,env(safe-area-inset-bottom))]">
       <TopBar mode="dark" onBack={() => navigate(-1)} title="사진 자르기" />
-      <div className="mt-4 px-4">
+      <div className="flex flex-1 flex-col gap-5 px-4">
         <CropViewfinder photoUrl={state.photoUrl} />
+        <p className="text-center text-body-s-medium text-white">
+          원을 끌어 위치를, 두 손가락으로 크기를 맞춰요
+        </p>
       </div>
-      <p className="mt-5 text-center text-body-s-medium text-white">
-        원을 끌어 위치를, 두 손가락으로 크기를 맞춰요
-      </p>
-      <div className="mt-auto px-4 pt-6">
+      <div className="px-4">
         <Button onClick={() => navigate(-1)}>완료</Button>
       </div>
     </main>
