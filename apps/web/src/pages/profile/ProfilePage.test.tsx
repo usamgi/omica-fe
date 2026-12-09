@@ -56,4 +56,21 @@ describe('ProfilePage', () => {
       expect(screen.getByRole('img', { name: '자를 사진' })).toBeInTheDocument();
     },
   );
+
+  it('닉네임을 바꾸고 완료를 누르면 시트가 닫히고 프로필에 새 닉네임이 보인다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '닉네임 바꾸기' }));
+    const input = screen.getByRole('textbox', { name: '닉네임' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '하람');
+    await userEvent.click(screen.getByRole('button', { name: '완료' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '하람' })).toBeInTheDocument();
+  });
 });
