@@ -16,6 +16,9 @@ import {
   zoomAt,
 } from './board-physics';
 
+/** 시안 화면의 폭. 이보다 좁은 폰에서는 프레임 보드 전체를 폭 비율만큼 줄여 시안과 같은 구성을 보여 줍니다. */
+const DESIGN_WIDTH = 402;
+
 /** 이보다 적게 움직이면 끌기가 아니라 탭입니다. */
 const TAP_SLOP_PX = 6;
 /** 이보다 오래 누르고 있다 떼면 탭으로 보지 않습니다. */
@@ -46,6 +49,8 @@ interface Press {
 
 interface GestureState {
   screen: HTMLElement;
+  /** 화면 px을 시안 px로 바꾸는 비율. 계산은 모두 시안 px로 하고 그릴 때만 곱합니다. */
+  fitScale: number;
   board: HTMLElement;
   view: BoardView;
   pointers: Map<number, Point>;
@@ -63,21 +68,25 @@ interface GestureState {
 }
 
 const screenSize = (state: GestureState): Point => ({
-  x: state.screen.clientWidth,
-  y: state.screen.clientHeight,
+  x: state.screen.clientWidth / state.fitScale,
+  y: state.screen.clientHeight / state.fitScale,
 });
 
 function localPoint(state: GestureState, event: { clientX: number; clientY: number }): Point {
   const rect = state.screen.getBoundingClientRect();
 
-  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  return {
+    x: (event.clientX - rect.left) / state.fitScale,
+    y: (event.clientY - rect.top) / state.fitScale,
+  };
 }
 
 function render(state: GestureState, isSpringBack = false) {
   const { x, y, zoom } = state.view;
+  const { fitScale } = state;
 
   state.board.style.transition = isSpringBack ? SPRING_BACK_TRANSITION : 'none';
-  state.board.style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  state.board.style.transform = `translate(${x * fitScale}px, ${y * fitScale}px) scale(${zoom * fitScale})`;
   state.screen.toggleAttribute('data-zoomed-out', zoom < ZOOMED_OUT_BELOW);
 }
 
@@ -94,7 +103,8 @@ function freezeSpringBack(state: GestureState) {
   if (!transform || transform === 'none' || typeof DOMMatrixReadOnly === 'undefined') return;
 
   const matrix = new DOMMatrixReadOnly(transform);
-  state.view = { x: matrix.e, y: matrix.f, zoom: matrix.a };
+  const { fitScale } = state;
+  state.view = { x: matrix.e / fitScale, y: matrix.f / fitScale, zoom: matrix.a / fitScale };
   render(state);
 }
 
@@ -177,6 +187,7 @@ function startPinch(state: GestureState) {
 
 function onPointerDown(state: GestureState, event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (event.target instanceof Element && event.target.closest('[data-no-drag]')) return;
 
   const isStopping = isMoving(state);
   stopMotion(state);
@@ -233,8 +244,8 @@ function onPointerMove(state: GestureState, event: PointerEvent) {
   const bounds = getBounds(screenSize(state), origin.zoom);
   state.view = {
     ...origin,
-    x: rubberBand(origin.x + event.clientX - start.x, bounds.minX, bounds.maxX),
-    y: rubberBand(origin.y + event.clientY - start.y, bounds.minY, bounds.maxY),
+    x: rubberBand(origin.x + (event.clientX - start.x) / state.fitScale, bounds.minX, bounds.maxX),
+    y: rubberBand(origin.y + (event.clientY - start.y) / state.fitScale, bounds.minY, bounds.maxY),
   };
   render(state);
 
@@ -309,9 +320,10 @@ function onDoubleClick(state: GestureState, event: MouseEvent) {
   animateZoom(state, nextDoubleTapZoom(state.view.zoom), localPoint(state, event));
 }
 
-/** 키보드로 화면 밖 칸에 포커스가 가면, 그 칸이 화면 가운데에 오도록 프레임 보드를 옮깁니다. */
+/** 키보드로 화면 밖 칸에 포커스가 가면, 그 칸이 화면 가운데에 오도록 프레임 보드를 옮깁니다. 탭이나 시트를 닫으며 포커스를 돌려준 경우(포커스 링이 안 보임)는 옮기지 않습니다. */
 function onFocusIn(state: GestureState, event: FocusEvent) {
   if (!(event.target instanceof HTMLElement) || state.pointers.size > 0) return;
+  if (!event.target.matches(':focus-visible')) return;
 
   const screenRect = state.screen.getBoundingClientRect();
   const rect = event.target.getBoundingClientRect();
@@ -325,8 +337,12 @@ function onFocusIn(state: GestureState, event: FocusEvent) {
   stopMotion(state);
   const shifted = {
     ...state.view,
-    x: state.view.x + screenRect.left + screenRect.width / 2 - (rect.left + rect.width / 2),
-    y: state.view.y + screenRect.top + screenRect.height / 2 - (rect.top + rect.height / 2),
+    x:
+      state.view.x +
+      (screenRect.left + screenRect.width / 2 - (rect.left + rect.width / 2)) / state.fitScale,
+    y:
+      state.view.y +
+      (screenRect.top + screenRect.height / 2 - (rect.top + rect.height / 2)) / state.fitScale,
   };
   state.view = clampToBounds(shifted, getBounds(screenSize(state), shifted.zoom));
   state.springUntil = performance.now() + SPRING_BACK_MS;
@@ -350,17 +366,19 @@ function onClickCapture(state: GestureState, event: MouseEvent) {
  * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
  *
  * @remarks
- * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다.
- * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다.
+ * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다.
+ * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
  * @returns 붙인 이벤트를 떼는 함수
  * @internal
  */
 export function attachBoardGesture(screen: HTMLElement, board: HTMLElement) {
+  const fitScale = screen.clientWidth > 0 ? Math.min(1, screen.clientWidth / DESIGN_WIDTH) : 1;
   const state: GestureState = {
     screen,
+    fitScale,
     board,
-    view: homeView({ x: screen.clientWidth, y: screen.clientHeight }),
+    view: homeView({ x: screen.clientWidth / fitScale, y: screen.clientHeight / fitScale }),
     pointers: new Map(),
     drag: null,
     pinch: null,
