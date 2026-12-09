@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { MOCK_SAVE_FAIL_NICKNAME } from './mock/nickname';
 import { PhotoCropPage } from './photo-crop';
 import { ProfilePage } from './ProfilePage';
 
@@ -70,7 +71,25 @@ describe('ProfilePage', () => {
     await userEvent.type(input, '하람');
     await userEvent.click(screen.getByRole('button', { name: '완료' }));
 
+    expect(await screen.findByRole('heading', { name: '하람' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '하람' })).toBeInTheDocument();
+  });
+
+  it('닉네임 저장에 실패하면 시트가 열린 채로 남고 프로필 닉네임은 그대로다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '닉네임 바꾸기' }));
+    const input = screen.getByRole('textbox', { name: '닉네임' });
+    await userEvent.clear(input);
+    await userEvent.type(input, MOCK_SAVE_FAIL_NICKNAME);
+    await userEvent.click(screen.getByRole('button', { name: '완료' }));
+
+    expect(screen.getByRole('dialog', { name: '닉네임을 바꿔요' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '유진' })).toBeInTheDocument();
+    expect(input).toHaveValue(MOCK_SAVE_FAIL_NICKNAME);
   });
 });

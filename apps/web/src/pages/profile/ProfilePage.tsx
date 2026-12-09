@@ -6,6 +6,7 @@ import { useToast } from '@/shared/ui/toast';
 
 import { MOCK_CALENDAR, MOCK_TODAY } from './mock/calendar';
 import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
+import { saveMockNickname } from './mock/nickname';
 import { MOCK_PROFILE } from './mock/profile';
 import { NicknameSheet } from './nickname';
 import { PhotoCalendar } from './photo-calendar';
@@ -21,7 +22,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  * @description 프로필 화면
  *
  * @remarks
- * 하단 탭이 없는 화면입니다. 서버가 붙기 전에는 `mock/`의 프로필과 2026년 11월 달력을 보여 주고, 바꾼 닉네임은 화면을 떠나면 사라집니다.
+ * 하단 탭이 없는 화면입니다. 서버가 붙기 전에는 `mock/`의 프로필과 2026년 11월 달력을 보여 주고, 바꾼 닉네임은 화면을 떠나면 사라집니다. 닉네임을 "실패"로 바꾸면 저장이 실패합니다.
  * @internal
  * @name ProfilePage
  */
@@ -71,7 +72,8 @@ export function ProfilePage() {
         isOpen={isNicknameSheetOpen}
         nickname={nickname}
         onClose={() => setIsNicknameSheetOpen(false)}
-        onSubmit={(next) => {
+        onSubmit={async (next) => {
+          await saveMockNickname(next);
           setNickname(next);
           setIsNicknameSheetOpen(false);
         }}
