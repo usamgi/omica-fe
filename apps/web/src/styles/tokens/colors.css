@@ -129,3 +129,7 @@
   --color-grey-opacity-800: rgb(33 36 41 / 85%);
   --color-grey-opacity-900: rgb(33 36 41 / 95%);
 }
+
+@theme {
+  --color-text-secondary: #8a8f98;
+}
