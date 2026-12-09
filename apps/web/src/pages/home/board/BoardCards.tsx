@@ -105,11 +105,7 @@ export function FriendPhotoCard({
   return (
     <button
       type="button"
-      aria-label={
-        isOpen
-          ? `${photo.authorName}의 사진`
-          : `${photo.authorName}의 사진, 내 사진을 올리면 열려요`
-      }
+      aria-label={isOpen ? `${photo.authorName}의 사진` : `${photo.authorName}의 가려진 사진`}
       onClick={() => (isOpen ? onOpen(photo) : onOpenLocked(photo))}
       className={`${CARD} ${isOpen ? PRESSABLE : DRAGGABLE} shadow-400`}
     >
