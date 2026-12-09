@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { useToast } from '@/shared/ui/toast';
 
 import { AddRoomSheet } from './AddRoomSheet';
@@ -11,7 +12,7 @@ import { pickMockBoard } from './mock/board';
 import { MOCK_HAS_NEW_NOTIFICATION, MOCK_MISSION } from './mock/home';
 import { TodayWord } from './today-word';
 
-/** 촬영 화면, 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
+/** 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
@@ -56,6 +57,7 @@ function ShotFlash() {
  */
 export function HomePage() {
   const { search } = useLocation();
+  const navigate = useTransitionNavigate();
   const showToast = useToast();
   const [board, setBoard] = useState(() => pickMockBoard(search));
   const [shotCount, setShotCount] = useState(0);
@@ -76,7 +78,7 @@ export function HomePage() {
       <BoardViewport>
         <Board
           board={board}
-          onShoot={showNotReady}
+          onShoot={() => navigate('/camera')}
           onOpenPhoto={showNotReady}
           onOpenLockedPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
           onInvite={() => setIsAddRoomOpen(true)}
