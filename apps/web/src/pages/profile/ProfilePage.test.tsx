@@ -20,4 +20,19 @@ describe('ProfilePage', () => {
 
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
+
+  it('프로필 사진을 누르면 사진 변경 시트가 열리고 항목을 고르면 닫힌다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <ProfilePage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '프로필 사진 바꾸기' }));
+    expect(screen.getByRole('dialog', { name: '프로필 사진을 바꿔요' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '기본 이미지로 변경' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
