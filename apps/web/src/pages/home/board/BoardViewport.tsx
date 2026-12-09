@@ -28,6 +28,7 @@ export function BoardViewport({ children }: BoardViewportProps) {
   return (
     <div
       ref={screenRef}
+      data-intro="board"
       className="group/board absolute inset-0 cursor-grab touch-none overflow-hidden select-none data-dragging:cursor-grabbing"
     >
       <div ref={boardRef} className="absolute top-0 left-0 origin-top-left will-change-transform">
