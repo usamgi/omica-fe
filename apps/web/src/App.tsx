@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 
+import { CameraPage } from './pages/camera/CameraPage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -25,6 +26,7 @@ export function App() {
             <Route element={<TabLayout />}>
               <Route path="/home" element={<HomePage />} />
             </Route>
+            <Route path="/camera" element={<CameraPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
           </Routes>

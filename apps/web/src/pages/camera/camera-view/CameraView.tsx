@@ -1,0 +1,142 @@
+import { type RefObject, useState } from 'react';
+
+import { FlipIcon } from '@/pages/camera/icons/FlipIcon';
+import { ShutterIcon } from '@/pages/camera/icons/ShutterIcon';
+import { VIEWFINDER } from '@/pages/camera/viewfinder';
+
+import { CameraNotice } from './CameraNotice';
+import { capturePhoto } from './capture-photo';
+import { type CameraStatus, type Facing, useCamera } from './use-camera';
+
+/** 화면이 시안보다 짧을 때 뷰파인더보다 먼저 줄어드는 여백입니다. 뷰파인더는 여백이 최소값에 닿은 뒤에야 줄어듭니다. */
+const SHRINK_FIRST = 'shrink-[100]';
+/** 버튼 사이 60입니다. 좁은 화면에서는 버튼(빈자리 52, 촬영 88, 전환 52, 합 12rem)을 그대로 두고 간격만 줄입니다. 버튼 크기를 바꾸면 12rem도 바꿉니다. */
+const BUTTON_GAP = 'gap-[min(3.75rem,calc((100%-12rem)/2))]';
+/** 전환 버튼을 누를 때마다 아이콘이 같은 방향으로 반 바퀴씩 돕니다. 누른 횟수에 곱해 쓰므로 돌아올 때 거꾸로 돌지 않습니다. */
+const FLIP_TURN_DEG = 180;
+
+interface ViewfinderProps {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  status: CameraStatus;
+  isMirrored: boolean;
+  onRetry: () => void;
+}
+
+/** 3:4 뷰파인더와 카메라 영상입니다. 켜지 못했으면 안에 안내를 띄웁니다. */
+function Viewfinder({ videoRef, status, isMirrored, onRetry }: ViewfinderProps) {
+  return (
+    <div className="[container-type:size] box-content aspect-3/4 min-h-0 px-4">
+      <div className={`${VIEWFINDER} mx-auto w-[min(100cqw,75cqh)]`}>
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className={`size-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${isMirrored ? '-scale-x-100' : ''} ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+        />
+        {status === 'denied' || status === 'unavailable' ? (
+          <CameraNotice status={status} onRetry={onRetry} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+interface ControllerProps {
+  /** 카메라가 준비되고 찍는 중이 아닐 때 `true`. 아니면 촬영 버튼이 꺼집니다. */
+  canShoot: boolean;
+  /** 전환 버튼을 누른 횟수. 아이콘을 그만큼 반 바퀴씩 돌립니다. */
+  flipCount: number;
+  onShoot: () => void;
+  onFlip: () => void;
+}
+
+/** 화면 아래의 촬영 버튼과 전환 버튼입니다. 왼쪽 빈자리는 촬영 버튼을 가운데에 두려고 남깁니다. */
+function Controller({ canShoot, flipCount, onShoot, onFlip }: ControllerProps) {
+  return (
+    <>
+      <div aria-hidden className={`h-8 min-h-3 ${SHRINK_FIRST}`} />
+      <div className={`flex shrink-0 items-center justify-center px-4 ${BUTTON_GAP}`}>
+        <span aria-hidden className="size-13 shrink-0" />
+        <button
+          type="button"
+          aria-label="사진 찍기"
+          disabled={!canShoot}
+          onClick={onShoot}
+          className="size-22 shrink-0 cursor-pointer text-salmon-600 disabled:cursor-default disabled:opacity-45"
+        >
+          <ShutterIcon className="size-full" />
+        </button>
+        <button
+          type="button"
+          aria-label="카메라 바꾸기"
+          onClick={onFlip}
+          className="size-13 shrink-0 cursor-pointer text-white"
+        >
+          <span
+            className="ease-screen block size-full transition-[rotate] duration-350 motion-reduce:transition-none"
+            style={{ rotate: `${flipCount * FLIP_TURN_DEG}deg` }}
+          >
+            <FlipIcon className="size-full" />
+          </span>
+        </button>
+      </div>
+      <div
+        aria-hidden
+        className={`h-18 min-h-[max(1rem,env(safe-area-inset-bottom))] ${SHRINK_FIRST}`}
+      />
+    </>
+  );
+}
+
+interface CameraViewProps {
+  /** 촬영 버튼을 눌러 만든 3:4 JPEG로 불립니다. 이 컴포넌트가 사라지면 카메라가 꺼집니다. */
+  onCapture: (photo: Blob) => void;
+}
+
+/**
+ * @description 카메라 영상을 3:4 뷰파인더에 띄우고, 촬영 버튼과 전면과 후면 전환 버튼을 두는 촬영 부분
+ *
+ * @remarks
+ * 처음 그려질 때 OS 팝업으로 카메라 권한을 묻고, 사라지면 카메라를 끕니다. 카메라를 바꾸거나 다시 시도하면 새 카메라가 준비될 때까지 촬영 버튼이 꺼지고, 버튼은 새로 만들지 않아 포커스가 그대로 남습니다.
+ * @internal
+ * @name CameraView
+ */
+export function CameraView({ onCapture }: CameraViewProps) {
+  const [flipCount, setFlipCount] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const facing: Facing = flipCount % 2 === 0 ? 'environment' : 'user';
+  const { videoRef, status } = useCamera(facing, attempt);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const isMirrored = facing === 'user';
+
+  async function handleCapture() {
+    if (!videoRef.current || isCapturing) return;
+
+    setIsCapturing(true);
+    try {
+      onCapture(await capturePhoto(videoRef.current, isMirrored));
+    } finally {
+      setIsCapturing(false);
+    }
+  }
+
+  return (
+    <>
+      <div aria-hidden className={`h-9 min-h-4 ${SHRINK_FIRST}`} />
+      <Viewfinder
+        videoRef={videoRef}
+        status={status}
+        isMirrored={isMirrored}
+        onRetry={() => setAttempt((count) => count + 1)}
+      />
+      <div aria-hidden className="min-h-0 flex-1" />
+      <Controller
+        canShoot={status === 'ready' && !isCapturing}
+        flipCount={flipCount}
+        onShoot={() => void handleCapture()}
+        onFlip={() => setFlipCount((count) => count + 1)}
+      />
+    </>
+  );
+}
