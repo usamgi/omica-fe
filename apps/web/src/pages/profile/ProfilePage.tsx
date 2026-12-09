@@ -29,11 +29,12 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
 export function ProfilePage() {
   const navigate = useNavigate();
   const showToast = useToast();
-  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
   const [isPhotoSheetOpen, setIsPhotoSheetOpen] = useState(false);
-  const closePhotoSheet = () => setIsPhotoSheetOpen(false);
   const [nickname, setNickname] = useState(MOCK_PROFILE.nickname);
   const [isNicknameSheetOpen, setIsNicknameSheetOpen] = useState(false);
+
+  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+  const closePhotoSheet = () => setIsPhotoSheetOpen(false);
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
