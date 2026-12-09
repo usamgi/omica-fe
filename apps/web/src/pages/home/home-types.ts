@@ -8,11 +8,13 @@ export interface BoardPhoto {
   id: string;
   authorName: string;
   photoUrl: string;
+  /** 내가 공유한 그룹과 겹쳐 볼 수 있는 사진. 아니면 흐리게 가립니다. 내 사진은 늘 `true`입니다. */
+  isOpen: boolean;
 }
 
 /** 홈 프레임 보드에 그리는 값 */
 export interface HomeBoard {
-  /** 오늘 내가 올린 사진. 아직 안 찍었으면 `null`이고 가운데에 촬영하기 칸이 보입니다. */
+  /** 오늘 내가 올린 사진. 아직 안 찍었으면 `null`이고 가운데에 촬영하기 칸이 보입니다. 친구 사진이 열리는지는 사진마다 `isOpen`이 정합니다. */
   myPhoto: BoardPhoto | null;
   /** 친구 사진. 최근에 올린 순이고 최대 60장입니다. */
   friendPhotos: BoardPhoto[];

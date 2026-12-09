@@ -123,6 +123,9 @@ export const INVITE_SLOT = BOARD_SLOTS.find(
   ({ x, y }) => x === CENTER_X && y === CENTER_Y - ROW_STEP,
 ) as BoardSlot;
 
+/** 프레임 보드에 놓이는 친구 사진의 최대 수. 내 칸을 뺀 나머지 칸 수입니다. */
+export const MAX_FRIEND_PHOTOS = BOARD_SLOTS.length - 1;
+
 /** 디자이너 모션 프로토타입이 친구 사진이 이보다 적을 때 초대 칸을 보여 줍니다. */
 const INVITE_UNTIL_PHOTOS = 5;
 
