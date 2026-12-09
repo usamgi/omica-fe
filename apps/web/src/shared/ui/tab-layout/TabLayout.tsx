@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import { TabBar, type Tab } from '@/shared/ui/tab-bar';
+import { TOAST_BOTTOM_OFFSET, useToastBottomOffset } from '@/shared/ui/toast';
 
 const TAB_PATHS: Record<Tab, string> = {
   home: '/home',
@@ -13,6 +14,7 @@ export function TabLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const active: Tab = pathname.startsWith(TAB_PATHS.groups) ? 'groups' : 'home';
+  useToastBottomOffset(TOAST_BOTTOM_OFFSET.tabBar);
 
   return (
     <>

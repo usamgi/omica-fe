@@ -31,7 +31,7 @@ interface TopBarProps {
 const MODE_STYLES = {
   light: {
     button: 'bg-white text-grey-1000',
-    title: 'text-grey-1000',
+    title: 'text-grey-900',
     subtitle: 'text-grey-500',
     chevron: 'text-grey-900',
   },
