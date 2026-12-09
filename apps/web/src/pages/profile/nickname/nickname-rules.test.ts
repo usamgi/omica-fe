@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canSaveNickname, countNickname, limitNickname } from './nickname-rules';
+import { canSaveNickname, countNickname, isNicknameFull, limitNickname } from './nickname-rules';
 
 describe('limitNickname', () => {
   it('빈칸을 포함해 8자까지는 그대로 둔다', () => {
@@ -23,6 +23,16 @@ describe('countNickname', () => {
 
   it('빈 문자열은 0자다', () => {
     expect(countNickname('')).toBe(0);
+  });
+});
+
+describe('isNicknameFull', () => {
+  it('8자면 다 찼다', () => {
+    expect(isNicknameFull('가나다라 바사아')).toBe(true);
+  });
+
+  it('7자면 아직 덜 찼다', () => {
+    expect(isNicknameFull('가나다라마바사')).toBe(false);
   });
 });
 

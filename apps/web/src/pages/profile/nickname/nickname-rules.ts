@@ -6,6 +6,11 @@ export function countNickname(value: string) {
   return Array.from(value).length;
 }
 
+/** 최대 글자 수까지 다 찼는지. 다 차면 글자 수를 강조합니다. */
+export function isNicknameFull(value: string) {
+  return countNickname(value) === MAX_NICKNAME_LENGTH;
+}
+
 /** 최대 글자 수를 넘는 뒷부분을 버립니다. 붙여넣은 글도 앞 8자만 남습니다. */
 export function limitNickname(value: string) {
   return Array.from(value).slice(0, MAX_NICKNAME_LENGTH).join('');

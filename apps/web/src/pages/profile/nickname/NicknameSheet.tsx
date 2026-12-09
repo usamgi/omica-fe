@@ -8,6 +8,7 @@ import { useToast, useToastBottomOffset } from '@/shared/ui/toast';
 import {
   canSaveNickname,
   countNickname,
+  isNicknameFull,
   limitNickname,
   MAX_NICKNAME_LENGTH,
 } from './nickname-rules';
@@ -37,7 +38,7 @@ export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameS
   const inputRef = useRef<HTMLInputElement>(null);
   const showToast = useToast();
   const length = countNickname(value);
-  const isFull = length === MAX_NICKNAME_LENGTH;
+  const isFull = isNicknameFull(value);
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus({ preventScroll: true });
