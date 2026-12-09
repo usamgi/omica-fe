@@ -1,6 +1,6 @@
 import { APP_USER_AGENT } from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 function readWebUrl() {
@@ -24,8 +24,8 @@ export default function WebScreen() {
     <WebView
       source={{ uri: WEB_URL }}
       style={StyleSheet.absoluteFill}
-      // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰게 한다
-      applicationNameForUserAgent={APP_USER_AGENT}
+      // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)을 고르게 한다
+      applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS}`}
       onLoadEnd={() => SplashScreen.hide()}
     />
   );
