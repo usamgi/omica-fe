@@ -22,7 +22,8 @@ export function TermDetailPage() {
 
   if (!term) return <Navigate to="/terms" replace />;
 
-  const backToTerms = () => navigate('/terms', { replace: true });
+  // 약관 동의에서 > 를 눌러 들어오므로, 기록에 있는 약관 동의로 돌아간다
+  const backToTerms = () => navigate(-1);
 
   return (
     <main className="flex h-full flex-col bg-white">

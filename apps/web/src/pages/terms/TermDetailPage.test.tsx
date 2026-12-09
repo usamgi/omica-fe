@@ -7,9 +7,10 @@ import { useTermsAgreementStore } from './terms-store';
 import { TermDetailPage } from './TermDetailPage';
 import { TermsPage } from './TermsPage';
 
+/** 약관 동의에서 > 를 눌러 상세로 들어온 기록을 만든다 */
 function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={['/terms', path]} initialIndex={1}>
       <Routes>
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/terms/:termId" element={<TermDetailPage />} />
