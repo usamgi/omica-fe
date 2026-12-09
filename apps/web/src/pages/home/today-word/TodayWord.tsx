@@ -55,6 +55,7 @@ export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps
 
       <div
         ref={cardRef}
+        data-intro="word-card"
         inert={isFolded}
         aria-hidden={isFolded}
         className={`absolute inset-x-0 top-0 origin-top-left rounded-3xl bg-white shadow-400 ${isFolded ? 'invisible' : ''}`}
@@ -88,7 +89,7 @@ function FoldedChips({ chipRef, timeChipRef, word, timeText, onUnfold }: FoldedC
         aria-expanded={false}
         aria-label={`오늘의 단어 ${word}`}
         onClick={onUnfold}
-        className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-400"
+        className="flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 shadow-400"
       >
         <span className="text-body-s-medium leading-6 text-grey-500">오늘의 단어</span>
         <span className="flex items-center gap-1">
@@ -124,17 +125,24 @@ function ExpandedContent({
   return (
     <div ref={contentRef} className="flex flex-col gap-2 p-4">
       <div className="flex items-center justify-between">
-        <p className="text-body-s-medium leading-6 text-grey-500">오늘의 단어</p>
-        <p className="text-body-s-semibold leading-6 text-grey-900 tabular-nums">{timeText}</p>
+        <p data-intro="word-label" className="text-body-s-medium leading-6 text-grey-500">
+          오늘의 단어
+        </p>
+        <p data-intro="time" className="text-body-s-semibold leading-6 text-grey-900 tabular-nums">
+          {timeText}
+        </p>
       </div>
       <div className="flex items-end justify-between">
-        <p className="text-display-word tracking-normal text-grey-900">{word}</p>
+        <p data-intro="word" className="text-display-word tracking-normal text-grey-900">
+          {word}
+        </p>
         <button
           ref={foldButtonRef}
+          data-intro="fold"
           type="button"
           aria-expanded
           onClick={onFold}
-          className="flex items-center gap-1 text-body-s-medium leading-6 text-grey-500"
+          className="flex cursor-pointer items-center gap-1 text-body-s-medium leading-6 text-grey-500"
         >
           접기
           <ChevronDownIcon className="size-4 rotate-180" />

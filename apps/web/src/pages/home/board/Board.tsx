@@ -1,16 +1,152 @@
+import { type CSSProperties, type ReactNode, useState } from 'react';
+
 import type { BoardPhoto, HomeBoard } from '@/pages/home/home-types';
 
 import {
   BOARD_HEIGHT,
   BOARD_SLOTS,
   BOARD_WIDTH,
+  type BoardSlot,
   INVITE_SLOT,
   placeFriendPhotos,
 } from './board-layout';
-import { EmptyCard, HiddenCard, InviteCard, RevealedCard, ShootCard } from './BoardCards';
+import { EmptyCard, FriendPhotoCard, InviteCard, MyPhotoCard, ShootCard } from './BoardCards';
 import { BoardGrid } from './BoardGrid';
 
 const BOARD_SIZE = { width: BOARD_WIDTH, height: BOARD_HEIGHT } as const;
+const MY_SLOT = BOARD_SLOTS[0];
+/** 새 사진이 오면 바깥 고리일수록 이만큼씩 늦게 밀려, 안에서 바깥으로 물결치듯 움직입니다. */
+const PUSH_DELAY_PER_RING_MS = 40;
+/** 덮개가 걷히기 시작하는 시각과, 가운데에서 먼 칸일수록 더 늦어지는 정도입니다. 시작은 내 사진이 내려앉기 시작하는 180ms(`--animate-card-land`의 지연) 뒤 500ms라, 그 지연을 바꾸면 함께 바꿉니다. */
+const REVEAL_START_MS = 680;
+const REVEAL_SPREAD_MS = 1600;
+const REVEAL_SPREAD_DISTANCE_PX = 650;
+
+function revealDelay(slot: BoardSlot) {
+  const distance = Math.hypot(slot.x - MY_SLOT.x, slot.y - MY_SLOT.y);
+
+  return REVEAL_START_MS + (distance / REVEAL_SPREAD_DISTANCE_PX) * REVEAL_SPREAD_MS;
+}
+
+interface FixedSlotProps {
+  slot: BoardSlot;
+  /** 인트로에서 튀어나오는 칸. 빈 칸은 바탕과 함께 나타나서 붙이지 않습니다. */
+  isIntroCell?: boolean;
+  children: ReactNode;
+}
+
+/** 인트로가 칸의 자리를 알 수 있게 내 칸에서 떨어진 거리를 붙입니다. */
+function introCellAttributes(slot: BoardSlot) {
+  return {
+    'data-intro-cell': '',
+    'data-dx': slot.x - MY_SLOT.x,
+    'data-dy': slot.y - MY_SLOT.y,
+  };
+}
+
+function FixedSlot({ slot, isIntroCell = false, children }: FixedSlotProps) {
+  return (
+    <div
+      className="absolute"
+      style={{ left: slot.x, top: slot.y }}
+      {...(isIntroCell ? introCellAttributes(slot) : {})}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface MySlotProps {
+  myPhoto: BoardPhoto | null;
+  /** 이 화면에서 찍은 횟수. 0이면 내 사진을 모션 없이 그립니다. */
+  shotCount: number;
+  onShoot: () => void;
+  onOpenPhoto: (photo: BoardPhoto) => void;
+}
+
+function MySlot({ myPhoto, shotCount, onShoot, onOpenPhoto }: MySlotProps) {
+  const shootMotion = myPhoto
+    ? 'pointer-events-none scale-90 opacity-0 transition-[scale,opacity] duration-300 ease-[ease] motion-reduce:transition-none'
+    : '';
+
+  return (
+    <FixedSlot slot={MY_SLOT} isIntroCell>
+      <div className="relative h-50 w-37.5">
+        {myPhoto ? (
+          <MyPhotoCard
+            key={shotCount}
+            photo={myPhoto}
+            onOpen={onOpenPhoto}
+            isLanding={shotCount > 0}
+          />
+        ) : null}
+        <div
+          inert={myPhoto !== null}
+          aria-hidden={myPhoto !== null}
+          className={`absolute inset-0 ${shootMotion}`}
+        >
+          <ShootCard onShoot={onShoot} />
+        </div>
+      </div>
+    </FixedSlot>
+  );
+}
+
+interface InviteMotionProps {
+  isShown: boolean;
+  children: ReactNode;
+}
+
+/** 친구 초대 칸은 늘 그려 두어야 사라질 때도 모션이 보입니다. 숨은 동안은 누를 수 없습니다. 처음부터 보이던 칸은 튀어나오지 않아, 홈에 다시 들어올 때 혼자 움직이지 않습니다. */
+function InviteMotion({ isShown, children }: InviteMotionProps) {
+  const [hasBeenHidden, setHasBeenHidden] = useState(!isShown);
+  if (!isShown && !hasBeenHidden) setHasBeenHidden(true);
+
+  const pop = hasBeenHidden ? 'motion-safe:animate-invite-pop' : '';
+  const motion = isShown
+    ? `scale-100 opacity-100 ${pop}`
+    : 'pointer-events-none scale-40 opacity-0 duration-260 ease-in';
+
+  return (
+    <div
+      inert={!isShown}
+      aria-hidden={!isShown}
+      className={`transition-[scale,opacity] motion-reduce:transition-none ${motion}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface PhotoSlotProps {
+  slot: BoardSlot;
+  /** 처음 그린 뒤에 새로 들어온 사진 */
+  isNew: boolean;
+  /** 가장 최근에 들어온 새 사진. 커지는 동안 밀려나는 카드에 가려지지 않게 위로 올립니다. 그리는 순서를 뒤집어 맞추면 Tab 순서가 바깥 칸부터 시작합니다. */
+  isLatest: boolean;
+  children: ReactNode;
+}
+
+function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
+  const style: CSSProperties = {
+    transform: `translate(${slot.x}px, ${slot.y}px)`,
+    transitionDelay: `${slot.ring * PUSH_DELAY_PER_RING_MS}ms`,
+  };
+
+  return (
+    <div
+      className={`absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none ${isLatest ? 'z-10' : ''}`}
+      style={style}
+    >
+      <div
+        className={isNew ? 'motion-safe:animate-card-arrive' : ''}
+        {...introCellAttributes(slot)}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface BoardProps {
   board: HomeBoard;
@@ -18,53 +154,68 @@ interface BoardProps {
   onShoot: () => void;
   /** 열린 사진을 누르면 그 사진으로 불립니다. */
   onOpenPhoto: (photo: BoardPhoto) => void;
-  /** 내가 찍기 전에 가려진 친구 사진을 누르면 불립니다. */
-  onOpenHiddenPhoto: () => void;
+  /** 가려진 친구 사진을 누르면 그 사진으로 불립니다. */
+  onOpenLockedPhoto: (photo: BoardPhoto) => void;
   /** 친구 초대 칸을 누르면 불립니다. */
   onInvite: () => void;
+  /** 이 화면에서 찍은 횟수. 늘 때마다 내 사진이 다시 내려앉고, 0이면 모션 없이 그립니다. */
+  shotCount: number;
 }
 
 /**
  * @description 오늘의 단어로 찍은 사진이 벌집 모양으로 모이는 프레임 보드
  *
  * @remarks
- * 내 칸이 가운데이고 친구 사진은 최근 순으로 가까운 고리부터 채웁니다. 내가 오늘 찍기 전에는 친구 사진이 가려집니다.
+ * 내 칸이 가운데이고 친구 사진은 최근 순으로 가까운 고리부터 채웁니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다.
  * @internal
  * @name Board
  */
-export function Board({ board, onShoot, onOpenPhoto, onOpenHiddenPhoto, onInvite }: BoardProps) {
+export function Board({
+  board,
+  onShoot,
+  onOpenPhoto,
+  onOpenLockedPhoto,
+  onInvite,
+  shotCount,
+}: BoardProps) {
   const { friendSlots, hasInvite } = placeFriendPhotos(board.friendPhotos.length);
-  const isRevealed = board.myPhoto !== null;
-  const cardAt = new Map(friendSlots.map((slot, index) => [slot.index, board.friendPhotos[index]]));
-
-  const renderCard = (slotIndex: number) => {
-    if (slotIndex === 0) {
-      return board.myPhoto ? (
-        <RevealedCard photo={board.myPhoto} onOpen={onOpenPhoto} isMine />
-      ) : (
-        <ShootCard onShoot={onShoot} />
-      );
-    }
-    if (hasInvite && slotIndex === INVITE_SLOT.index) return <InviteCard onInvite={onInvite} />;
-
-    const photo = cardAt.get(slotIndex);
-    if (!photo) return <EmptyCard />;
-
-    return isRevealed ? (
-      <RevealedCard photo={photo} onOpen={onOpenPhoto} />
-    ) : (
-      <HiddenCard photo={photo} onOpen={onOpenHiddenPhoto} />
-    );
-  };
+  const [initialIds] = useState(() => new Set(board.friendPhotos.map(({ id }) => id)));
+  const emptySlots = BOARD_SLOTS.slice(1).filter((slot) => !hasInvite || slot !== INVITE_SLOT);
 
   return (
     <div className="relative" style={BOARD_SIZE}>
       <BoardGrid />
-      {BOARD_SLOTS.map(({ index, x, y }) => (
-        <div key={index} className="absolute" style={{ left: x, top: y }}>
-          {renderCard(index)}
-        </div>
+      {emptySlots.map((slot) => (
+        <FixedSlot key={slot.index} slot={slot}>
+          <EmptyCard />
+        </FixedSlot>
       ))}
+      <FixedSlot slot={INVITE_SLOT} isIntroCell={hasInvite}>
+        <InviteMotion isShown={hasInvite}>
+          <InviteCard onInvite={onInvite} />
+        </InviteMotion>
+      </FixedSlot>
+      {friendSlots.map((slot, index) => {
+        const photo = board.friendPhotos[index];
+        const isNew = !initialIds.has(photo.id);
+
+        return (
+          <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isLatest={isNew && index === 0}>
+            <FriendPhotoCard
+              photo={photo}
+              onOpen={onOpenPhoto}
+              onOpenLocked={onOpenLockedPhoto}
+              revealDelayMs={revealDelay(slot)}
+            />
+          </PhotoSlot>
+        );
+      })}
+      <MySlot
+        myPhoto={board.myPhoto}
+        shotCount={shotCount}
+        onShoot={onShoot}
+        onOpenPhoto={onOpenPhoto}
+      />
     </div>
   );
 }

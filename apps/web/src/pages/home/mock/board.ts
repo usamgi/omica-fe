@@ -65,14 +65,16 @@ const friendPhotos: BoardPhoto[] = FRIENDS.map(([authorName, photoUrl], index) =
   id: `friend-${index}`,
   authorName,
   photoUrl,
+  isOpen: false,
 }));
+const openFriendPhotos = friendPhotos.map((photo) => ({ ...photo, isOpen: true }));
 
-const myPhoto: BoardPhoto = { id: 'me', authorName: '나', photoUrl: me };
+const myPhoto: BoardPhoto = { id: 'me', authorName: '나', photoUrl: me, isOpen: true };
 
 /** 개발 중에 주소의 `?mock=`으로 고르는 프레임 보드 상태입니다. */
 export const MOCK_BOARDS = {
   before: { myPhoto: null, friendPhotos, friendCount: friendPhotos.length },
-  after: { myPhoto, friendPhotos, friendCount: friendPhotos.length },
+  after: { myPhoto, friendPhotos: openFriendPhotos, friendCount: friendPhotos.length },
   few: { myPhoto: null, friendPhotos: friendPhotos.slice(0, 3), friendCount: 3 },
   empty: { myPhoto: null, friendPhotos: [], friendCount: 0 },
 } satisfies Record<string, HomeBoard>;

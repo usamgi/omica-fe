@@ -19,7 +19,10 @@ export function TabLayout() {
   return (
     <>
       <Outlet />
-      <div className="fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10">
+      <div
+        data-intro="tab-bar"
+        className="fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10"
+      >
         <TabBar active={active} onSelect={(tab) => navigate(TAB_PATHS[tab])} />
       </div>
     </>

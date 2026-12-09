@@ -1,15 +1,50 @@
-import { useLocation, useNavigate } from 'react-router';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 
 import { useToast } from '@/shared/ui/toast';
 
+import { AddRoomSheet } from './AddRoomSheet';
 import { Board, BoardViewport } from './board';
+import { useIntro } from './intro';
 import { HomeTopBar } from './HomeTopBar';
 import { pickMockBoard } from './mock/board';
 import { MOCK_HAS_NEW_NOTIFICATION, MOCK_MISSION } from './mock/home';
 import { TodayWord } from './today-word';
 
-/** 촬영 화면과 사진 상세가 아직 없어서, 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
+/** 촬영 화면, 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
+
+/** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
+const DevPanel = import.meta.env.DEV
+  ? lazy(() => import('./dev/DevPanel').then((module) => ({ default: module.DevPanel })))
+  : null;
+
+interface HomeHeaderProps {
+  /** 친구가 없으면 단어 카드를 접은 채로 시작합니다. */
+  hasNoFriends: boolean;
+}
+
+function HomeHeader({ hasNoFriends }: HomeHeaderProps) {
+  return (
+    <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
+      <HomeTopBar hasNewNotification={MOCK_HAS_NEW_NOTIFICATION} />
+      <div className="px-4">
+        <TodayWord
+          key={hasNoFriends ? 'no-friends' : 'friends'}
+          mission={MOCK_MISSION}
+          isInitiallyFolded={hasNoFriends}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** 마운트될 때 한 번 하얗게 번쩍입니다. 찍을 때마다 번쩍이려면 호출부가 `key`를 바꿔야 합니다. */
+function ShotFlash() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 bg-white opacity-0 motion-safe:animate-shot-flash" />
+  );
+}
 
 /**
  * @description 홈 화면
@@ -21,27 +56,51 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  */
 export function HomePage() {
   const { search } = useLocation();
-  const navigate = useNavigate();
   const showToast = useToast();
-  const board = pickMockBoard(search);
+  const [board, setBoard] = useState(() => pickMockBoard(search));
+  const [shotCount, setShotCount] = useState(0);
+  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+
+  const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const closeAddRoomWithNotice = () => {
+    setIsAddRoomOpen(false);
+    showNotReady();
+  };
+
+  const [introReplayCount, setIntroReplayCount] = useState(0);
+  const mainRef = useRef<HTMLElement>(null);
+  useIntro(mainRef, introReplayCount);
 
   return (
-    <main className="relative h-full overflow-hidden bg-grey-50">
+    <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
       <BoardViewport>
         <Board
           board={board}
-          onShoot={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-          onOpenPhoto={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-          onOpenHiddenPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
-          onInvite={() => navigate('/groups/invite')}
+          onShoot={showNotReady}
+          onOpenPhoto={showNotReady}
+          onOpenLockedPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
+          onInvite={() => setIsAddRoomOpen(true)}
+          shotCount={shotCount}
         />
       </BoardViewport>
-      <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
-        <HomeTopBar hasNewNotification={MOCK_HAS_NEW_NOTIFICATION} />
-        <div className="px-4">
-          <TodayWord mission={MOCK_MISSION} isInitiallyFolded={board.friendCount === 0} />
-        </div>
-      </div>
+      <HomeHeader hasNoFriends={board.friendCount === 0} />
+      {shotCount > 0 ? <ShotFlash key={shotCount} /> : null}
+      <AddRoomSheet
+        isOpen={isAddRoomOpen}
+        onClose={() => setIsAddRoomOpen(false)}
+        onCreateRoom={closeAddRoomWithNotice}
+        onJoinWithLink={closeAddRoomWithNotice}
+      />
+      {DevPanel ? (
+        <Suspense fallback={null}>
+          <DevPanel
+            board={board}
+            onChange={setBoard}
+            onShot={() => setShotCount((count) => count + 1)}
+            onReplayIntro={() => setIntroReplayCount((count) => count + 1)}
+          />
+        </Suspense>
+      ) : null}
     </main>
   );
 }

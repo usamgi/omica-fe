@@ -1,11 +1,15 @@
 import type { BoardPhoto } from '@/pages/home/home-types';
 import { CloverIcon } from '@/pages/home/icons/CloverIcon';
-import { PlusIcon } from '@/shared/icons';
+import { InvitePlusIcon } from '@/pages/home/icons/InvitePlusIcon';
 
 import { CLOVER_MASK } from './clover-mask';
 import { NameChip } from './NameChip';
 
 const CARD = 'relative h-50 w-37.5 overflow-hidden rounded-3xl';
+/** 누를 수 있는 칸의 커서. 보드를 끄는 동안은 잡은 손 모양으로 둡니다. */
+const PRESSABLE = 'cursor-pointer group-data-dragging/board:cursor-grabbing';
+/** 가려진 칸은 누를 칸이 아니라 끌 보드로 보이게 합니다. */
+const DRAGGABLE = 'cursor-grab group-data-dragging/board:cursor-grabbing';
 
 /** 가려진 칸에서 사진이 비치는 클로버 창의 자리와 크기입니다. */
 const WINDOW_MASK_STYLE = {
@@ -33,8 +37,9 @@ export function ShootCard({ onShoot }: ShootCardProps) {
   return (
     <button
       type="button"
+      data-no-drag
       onClick={onShoot}
-      className={`${CARD} bg-salmon-600 text-white shadow-[0_8px_20px] shadow-salmon-600/35`}
+      className={`${CARD} ${PRESSABLE} bg-salmon-600 text-white shadow-[0_8px_20px] shadow-salmon-600/35 motion-safe:animate-shoot-pulse`}
     >
       <CloverIcon className="absolute top-11.25 left-13.25 w-11" />
       <span className="absolute inset-x-0 top-24.75 text-body-l-semibold leading-[normal] font-bold">
@@ -50,27 +55,21 @@ export function ShootCard({ onShoot }: ShootCardProps) {
   );
 }
 
-interface PhotoCardProps {
+interface MyPhotoCardProps {
   photo: BoardPhoto;
   onOpen: (photo: BoardPhoto) => void;
+  /** 방금 찍어 올린 사진 */
+  isLanding: boolean;
 }
 
-interface RevealedCardProps extends PhotoCardProps {
-  /**
-   * @description 내 사진이면 코랄 테두리를 붙입니다.
-   * @default false
-   */
-  isMine?: boolean;
-}
-
-/** 열린 사진 칸입니다. */
-export function RevealedCard({ photo, onOpen, isMine = false }: RevealedCardProps) {
+/** 내가 오늘 올린 사진 칸입니다. */
+export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
   return (
     <button
       type="button"
-      aria-label={`${photo.authorName}의 사진`}
+      aria-label="내 사진"
       onClick={() => onOpen(photo)}
-      className={`${CARD} shadow-400 ${isMine ? 'border-3 border-salmon-600' : ''}`}
+      className={`${CARD} ${PRESSABLE} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
     >
       <img src={photo.photoUrl} alt="" className="size-full object-cover" />
       <NameChip name={photo.authorName} />
@@ -78,26 +77,53 @@ export function RevealedCard({ photo, onOpen, isMine = false }: RevealedCardProp
   );
 }
 
+interface FriendPhotoCardProps {
+  photo: BoardPhoto;
+  /** 열린 사진을 누르면 불립니다. */
+  onOpen: (photo: BoardPhoto) => void;
+  /** 가려진 사진을 누르면 불립니다. */
+  onOpenLocked: (photo: BoardPhoto) => void;
+  /** 덮개가 걷히기 시작할 때까지의 시간. 가운데에서 먼 칸일수록 깁니다. */
+  revealDelayMs: number;
+}
+
 /**
- * @description 내가 오늘 찍기 전의 친구 사진 칸. 흐리게 가리고 클로버 창으로만 살짝 보입니다.
+ * @description 친구 사진 칸. 열리지 않은 사진은 흐린 덮개로 가리고 클로버 창으로만 살짝 보입니다.
  *
  * @remarks
- * 화면에서 흐리게 한 것일 뿐 사진 원본은 그대로 받습니다. 서버가 붙으면 내가 올리기 전에는 원본을 주지 않게 해야 합니다.
+ * `photo.isOpen`이 바뀌면 덮개가 서서히 걷힙니다. 화면에서 가린 것일 뿐 사진 원본은 그대로 받습니다. 서버가 붙으면 열리지 않은 사진의 원본은 주지 않게 해야 합니다.
  * @internal
  */
-export function HiddenCard({ photo, onOpen }: PhotoCardProps) {
+export function FriendPhotoCard({
+  photo,
+  onOpen,
+  onOpenLocked,
+  revealDelayMs,
+}: FriendPhotoCardProps) {
+  const { isOpen } = photo;
+
   return (
     <button
       type="button"
-      aria-label={`${photo.authorName}의 사진, 내 사진을 올리면 열려요`}
-      onClick={() => onOpen(photo)}
-      className={`${CARD} shadow-400`}
+      aria-label={isOpen ? `${photo.authorName}의 사진` : `${photo.authorName}의 가려진 사진`}
+      onClick={() => (isOpen ? onOpen(photo) : onOpenLocked(photo))}
+      className={`${CARD} ${isOpen ? PRESSABLE : DRAGGABLE} shadow-400`}
     >
       <img src={photo.photoUrl} alt="" className="absolute inset-0 size-full object-cover" />
-      <span className="absolute inset-0 bg-white/1 backdrop-blur-200" />
-      <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
-        <img src={photo.photoUrl} alt="" className="size-full object-cover" />
-        <span className="absolute inset-0 bg-grey-50 opacity-20" />
+      <span
+        aria-hidden
+        className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
+        style={{ transitionDelay: `${revealDelayMs}ms` }}
+      >
+        <img
+          src={photo.photoUrl}
+          alt=""
+          className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
+        />
+        <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
+          <img src={photo.photoUrl} alt="" className="size-full object-cover" />
+          <span className="absolute inset-0 bg-grey-50 opacity-20" />
+        </span>
       </span>
       <NameChip name={photo.authorName} />
     </button>
@@ -114,11 +140,11 @@ export function InviteCard({ onInvite }: InviteCardProps) {
     <button
       type="button"
       onClick={onInvite}
-      className={`${CARD} flex flex-col items-center justify-center gap-4 bg-grey-100`}
+      className={`${CARD} ${PRESSABLE} flex flex-col items-center justify-center gap-4 bg-grey-100`}
     >
       <span className="text-body-l-semibold leading-6 font-bold text-grey-500">친구 초대</span>
       <span className="flex size-12 items-center justify-center rounded-full bg-white-opacity-800 text-grey-400">
-        <PlusIcon className="size-5" />
+        <InvitePlusIcon className="size-5" />
       </span>
     </button>
   );

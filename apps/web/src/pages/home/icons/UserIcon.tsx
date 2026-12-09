@@ -1,10 +1,15 @@
-interface IconProps {
-  className?: string;
-}
+import type { IconProps } from '@/shared/icons/types';
 
-export function UserIcon({ className = 'size-6' }: IconProps) {
+export function UserIcon({ className = 'size-6', title }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      role={title ? 'img' : undefined}
+      aria-hidden={title ? undefined : true}
+    >
+      {title ? <title>{title}</title> : null}
       <g
         transform="translate(3.125 3.125)"
         stroke="currentColor"

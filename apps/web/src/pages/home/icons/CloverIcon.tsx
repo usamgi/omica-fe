@@ -1,6 +1,4 @@
-interface CloverIconProps {
-  className?: string;
-}
+import type { IconProps } from '@/shared/icons/types';
 
 /** 오미카 로고의 클로버 모양입니다. 아이콘과 가려진 사진의 마스크가 같이 씁니다. */
 export const CLOVER_PATH =
@@ -9,9 +7,16 @@ export const CLOVER_PATH =
 /** 클로버 모양의 viewBox입니다. 마스크와 아이콘이 같이 씁니다. */
 export const CLOVER_VIEW_BOX = '0 4 28.487 27.521';
 
-export function CloverIcon({ className }: CloverIconProps) {
+export function CloverIcon({ className, title }: IconProps) {
   return (
-    <svg className={className} viewBox={CLOVER_VIEW_BOX} fill="currentColor" aria-hidden>
+    <svg
+      className={className}
+      viewBox={CLOVER_VIEW_BOX}
+      fill="currentColor"
+      role={title ? 'img' : undefined}
+      aria-hidden={title ? undefined : true}
+    >
+      {title ? <title>{title}</title> : null}
       <path d={CLOVER_PATH} />
     </svg>
   );
