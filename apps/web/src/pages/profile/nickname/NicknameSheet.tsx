@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { countCharacters, limitCharacters } from '@/shared/lib/text-length';
 import { BottomSheet } from '@/shared/ui/bottom-sheet';
 import { Button } from '@/shared/ui/button';
 import { TextField } from '@/shared/ui/text-field';
 import { useToast, useToastBottomOffset } from '@/shared/ui/toast';
 
-import {
-  canSaveNickname,
-  countNickname,
-  isNicknameFull,
-  limitNickname,
-  MAX_NICKNAME_LENGTH,
-} from './nickname-rules';
+import { canSaveNickname, isNicknameFull, MAX_NICKNAME_LENGTH } from './nickname-rules';
 
 const SAVE_FAILED_MESSAGE = '저장하지 못했어요. 다시 시도해 주세요';
 /** 토스트를 시트(높이 307px) 위 28px에 띄웁니다. 시안의 저장 실패 토스트 자리입니다. */
@@ -37,7 +32,7 @@ export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameS
   const [value, setValue] = useState(nickname);
   const inputRef = useRef<HTMLInputElement>(null);
   const showToast = useToast();
-  const length = countNickname(value);
+  const length = countCharacters(value);
   const isFull = isNicknameFull(value);
 
   useEffect(() => {
@@ -71,7 +66,7 @@ export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameS
             aria-label="닉네임"
             placeholder="닉네임을 입력해 주세요"
             value={value}
-            onChange={(next) => setValue(limitNickname(next))}
+            onChange={(next) => setValue(limitCharacters(next, MAX_NICKNAME_LENGTH))}
           />
           <p
             className={`text-right text-caption-m-medium ${isFull ? 'text-salmon-600' : 'text-grey-500'}`}
