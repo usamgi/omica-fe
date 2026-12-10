@@ -8,6 +8,7 @@ import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { SettingsPage } from './pages/settings';
+import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
 import { TermsPage } from './pages/terms/TermsPage';
@@ -33,6 +34,8 @@ export function App() {
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/withdraw" element={<WithdrawPage />} />
+            <Route path="/withdrawn" element={<WithdrawDonePage />} />
           </Routes>
         </div>
         <Toast />
