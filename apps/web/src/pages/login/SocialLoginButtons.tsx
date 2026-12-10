@@ -1,6 +1,4 @@
-import { AppleIcon } from './icons/AppleIcon';
-import { GoogleIcon } from './icons/GoogleIcon';
-import { KakaoIcon } from './icons/KakaoIcon';
+import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 
 interface SocialLoginButtonsProps {
   /** Apple 로그인은 iOS 앱에서만 보여 준다 */
