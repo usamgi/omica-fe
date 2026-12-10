@@ -13,9 +13,6 @@ const ALL_GROUP_IDS = [...SECTIONS.favorites, ...SECTIONS.others].map(({ id }) =
 const TOP_GROUP_ID = topGroupId(SECTIONS);
 const INITIAL_IDS = TOP_GROUP_ID ? [TOP_GROUP_ID] : [];
 
-/** 버튼 아래 홈 인디케이터 자리 34입니다. `BottomCta`는 아래 안전 영역만큼만 띄워서, 안전 영역이 0인 브라우저에서는 버튼이 바닥에 붙습니다. 안전 영역과 합쳐 34가 되도록 모자란 만큼 더합니다. */
-const HOME_INDICATOR_SPACE = 'pb-[max(0px,calc(2.125rem-env(safe-area-inset-bottom)))]';
-
 interface ShareStepProps {
   /** 보낼 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
   photoUrl: string;
@@ -64,9 +61,7 @@ export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: Share
           </fieldset>
         </div>
       </div>
-      <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-b from-grey-50/0 via-grey-50/75 via-[44.8%] to-grey-50 [&>*]:pointer-events-auto ${HOME_INDICATOR_SPACE}`}
-      >
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
         <BottomCta
           label="다음"
           disabled={selectedIds.size === 0 || isSending}
