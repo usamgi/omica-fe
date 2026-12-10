@@ -1,8 +1,8 @@
 import { Navigate, useNavigate, useParams } from 'react-router';
 
+import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 
-import { BottomCta } from './BottomCta';
 import { findTermWithDetail } from './terms';
 import { TermBodyPlaceholder } from './TermBodyPlaceholder';
 import { useTermsAgreementStore } from './terms-store';
