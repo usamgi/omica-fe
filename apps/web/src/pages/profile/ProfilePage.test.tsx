@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_SAVE_FAIL_NICKNAME } from './mock/nickname';
 import { PhotoCropPage } from './photo-crop';
+import { PhotoDetailPage } from './photo-detail';
 import { ProfilePage } from './ProfilePage';
 
 describe('ProfilePage', () => {
@@ -21,6 +22,22 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
+  });
+
+  it('달력에서 사진을 올린 날을 누르면 그날의 사진 상세로 간다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <Routes>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '11월 10일 사진 2장 보기' }));
+
+    expect(screen.getByRole('heading', { name: '하늘' })).toBeInTheDocument();
+    expect(screen.getByText('11월 10일 · 오후 3:12')).toBeInTheDocument();
   });
 
   it('프로필 사진을 누르면 사진 변경 시트가 열리고 기본 이미지를 고르면 닫힌다', async () => {

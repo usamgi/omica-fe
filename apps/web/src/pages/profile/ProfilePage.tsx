@@ -15,7 +15,7 @@ import { ProfileInfo } from './ProfileInfo';
 import { ProfileMenu } from './ProfileMenu';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 
-/** 기본 이미지로 변경, 달 이동, 사진 상세, 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
+/** 기본 이미지로 변경, 달 이동, 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -35,6 +35,11 @@ export function ProfilePage() {
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
   const closePhotoSheet = () => setIsPhotoSheetOpen(false);
+  const openDay = (day: number) => {
+    const { year, month } = MOCK_CALENDAR;
+    const pad = (value: number) => String(value).padStart(2, '0');
+    navigate(`/profile/photos/${year}-${pad(month)}-${pad(day)}`);
+  };
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
@@ -52,7 +57,7 @@ export function ProfilePage() {
           today={MOCK_TODAY}
           onPrevMonth={showNotReady}
           onNextMonth={showNotReady}
-          onOpenDay={showNotReady}
+          onOpenDay={openDay}
         />
         <ProfileMenu onSelect={showNotReady} />
       </div>
