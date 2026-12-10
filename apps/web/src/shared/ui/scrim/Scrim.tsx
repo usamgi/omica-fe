@@ -15,7 +15,7 @@ export function Scrim({ isOpen, onClick, isStrong = false }: ScrimProps) {
     <div
       aria-hidden
       onClick={onClick}
-      className={`fixed inset-0 z-40 transition-opacity duration-250 ${isStrong ? 'bg-grey-opacity-500' : 'bg-grey-opacity-400'} ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+      className={`fixed inset-0 z-40 transition-opacity duration-200 ${isStrong ? 'bg-grey-opacity-500' : 'bg-grey-opacity-400'} ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
     />
   );
 }
