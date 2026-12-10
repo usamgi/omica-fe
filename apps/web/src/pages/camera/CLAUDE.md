@@ -2,11 +2,11 @@
 
 ## 개요
 
-오늘의 단어를 사진 한 장으로 찍는 촬영 화면이다. 헤더에 "{단어}을/를 찍어보세요"가 있고, 3:4 뷰파인더에 카메라 영상이 나온다. 아래에 촬영 버튼과 전면과 후면 전환 버튼이 있다.
+오늘의 단어를 사진 한 장으로 찍는 촬영 화면이다. 헤더에 "{단어}을/를 찍어보세요"가 있고, 3:4 뷰파인더에 카메라 영상이 나온다. 아래에 촬영 버튼과 전면과 후면 전환 버튼이 있다. 찍으면 카메라가 꺼지고 같은 틀에 찍은 사진이 나오며, 사진 아래쪽에 한마디를 단다.
 
 홈의 촬영하기 칸과 탭 바의 카메라 탭에서 `/camera`로 들어온다. 탭 바 없이 화면 전체를 쓴다.
 
-지금은 1단계(카메라와 뷰파인더)까지다. 찍으면 프리뷰 대신 "아직 준비 중이에요" 토스트를 띄운다. 프리뷰와 한마디(2단계), 그룹 선택과 전송(3단계)이 이어진다.
+지금은 2단계(프리뷰와 한마디)까지다. 한마디를 마치면 공유 화면 대신 "아직 준비 중이에요" 토스트를 띄운다. 그룹 선택과 다시찍기, 전송(3단계)이 이어진다.
 
 서버가 붙기 전이라 오늘의 단어는 `mock/`에서 온다.
 
@@ -16,8 +16,9 @@
 
 ```
 camera/
-├── CameraPage.tsx            # 화면 조립. 헤더와 촬영 부분을 세로로 쌓는다
+├── CameraPage.tsx            # 화면 조립. 찍은 사진과 한마디를 갖고 카메라와 프리뷰를 고른다
 ├── CameraHeader.tsx          # 뒤로 가기와 두 색 제목 (공통 TopBar는 제목이 문자열뿐이라 따로 둔다)
+├── use-shot.ts               # 찍은 사진과 미리보기 URL. 바꾸거나 화면을 떠날 때 해제한다
 ├── camera-title.ts           # 받침에 따라 "을/를 찍어보세요"를 고른다 (순수 함수)
 ├── viewfinder.ts             # 카메라와 프리뷰가 함께 쓰는 3:4 틀 클래스
 ├── camera-view/              # 카메라 켜기와 찍기. index.ts로 CameraView만 내보낸다
@@ -25,6 +26,11 @@ camera/
 │   ├── CameraNotice.tsx      # 권한 거부와 실패 안내, 다시 시도
 │   ├── use-camera.ts         # 스트림 열고 닫기, 방향과 다시 시도마다 상태 다시 세기
 │   └── capture-photo.ts      # 가운데 3:4로 잘라 JPEG 만들기 (자르기 계산은 순수 함수)
+├── photo-preview/            # 찍은 사진과 한마디. index.ts로 PhotoPreview만 내보낸다
+│   ├── PhotoPreview.tsx      # 사진 틀, 키보드가 올라오면 사진 올리기, 헤더 뒤 어둡게 깔기
+│   ├── CaptionInput.tsx      # 한 줄 한마디 입력과 체크 버튼. 21자, 완료 키
+│   ├── use-keyboard-height.ts # visualViewport로 키보드가 가린 높이
+│   └── photo-offset.ts       # 사진을 키보드 위 32로 올릴 거리 (순수 함수)
 ├── icons/                    # 촬영에서만 쓰는 아이콘 (촬영 버튼, 전환)
 └── mock/                     # 서버 대신 쓰는 오늘의 단어
 ```
@@ -34,9 +40,9 @@ camera/
 ## 레이아웃 구조
 
 ```
-CameraPage <main>                       flex-col h-full bg-grey-900, 위 안전 영역
-├── CameraHeader                        높이 56
-└── CameraView (fragment)
+CameraPage <main>                       relative flex-col h-full bg-grey-900, 위 안전 영역
+├── CameraHeader                        높이 56, z-2. 프리뷰에서는 제목 전체가 같은 굵기(Medium)의 흰색
+└── CameraView (fragment)               찍기 전. 찍은 뒤에는 PhotoPreview로 바뀐다
     ├── 여백 36 (최소 16)               짧은 화면에서 먼저 줄어든다
     ├── Viewfinder                      좌우 16 여백 폭의 3:4. 모자라면 그때만 줄어든다
     │   ├── <video>                     object-cover, 전면이면 좌우 뒤집기
@@ -46,6 +52,14 @@ CameraPage <main>                       flex-col h-full bg-grey-900, 위 안전 
         ├── 여백 32 (최소 12)
         ├── 빈자리 52, 촬영 88, 전환 52 버튼 사이 60. 좁은 화면에서는 간격만 줄인다
         └── 여백 72 (최소 16 또는 아래 안전 영역)
+
+PhotoPreview (display: contents)        찍은 뒤
+├── 여백 36 (최소 16)                   카메라와 같은 자리에 사진이 오도록 같은 여백
+├── 사진 틀                             VIEWFINDER. 키보드가 올라오면 style.translate로 올린다
+│   ├── <img>                           이미 3:4로 잘린 사진
+│   └── CaptionInput                    사진 아래변에서 16 위, 가운데. 높이 52
+├── 남는 높이                           flex-1
+└── 위쪽 어둡게 깔기                    absolute top, z-1, 높이 235. 사진이 올라갔을 때만 보인다
 ```
 
 `App.tsx`가 모든 화면을 최대 402px 폭으로 고정한다.
@@ -72,6 +86,20 @@ CameraView ─ facing, attempt ─▶ useCamera ─ getUserMedia ─▶ <video>.
 - `capturePhoto`가 화면의 `object-cover`와 같은 가운데 3:4를 잘라 긴 변 1600px 이하 JPEG를 만든다. 전면 카메라면 화면처럼 좌우를 뒤집는다.
 - 만든 사진은 `onCapture`로 넘긴다. 보내기 전에는 어디에도 올리지 않는다.
 
+### 프리뷰와 한마디
+
+```
+CameraView ─ onCapture(blob) ─▶ useShot.replaceShot ─▶ shot { photo, url } ─▶ PhotoPreview
+PhotoPreview ─ onDone(다듬은 한마디) ─▶ CameraPage caption ─▶ (3단계 전까지 토스트)
+```
+
+- 찍은 사진과 한마디는 `CameraPage`가 갖는다. 3단계 공유 화면이 둘을 함께 보내야 하기 때문이다. 주소는 바꾸지 않는다.
+- `CameraView`가 사라지면 카메라가 꺼진다. 프리뷰를 띄운 채 `CameraView`를 숨기는 식으로 바꾸지 않는다.
+- 프리뷰에서 뒤로 가기를 누르면 사진과 한마디를 버리고 카메라로 돌아간다. 다시찍기 버튼은 3단계 공유 화면에 있다.
+- 한마디는 한글, 영문, 숫자, 이모지를 가리지 않고 빈칸을 포함해 21자다(명세 B-2). 공통 `limitCharacters`(`shared/lib/text-length`)가 눈에 보이는 글자 단위(`Intl.Segmenter`)로 세어 자르므로 이모지도 1자이고, 붙여넣기도 21자까지만 들어간다. 브라우저의 `maxLength`는 이모지를 2자 이상으로 세서 쓰지 않는다. 완료할 때 앞뒤 공백을 지운다. 비어 있어도 체크 버튼과 키보드의 완료가 눌린다.
+- 입력은 처음 그려질 때 포커스를 받아 키보드를 올린다(명세 B-1). 아이폰 Safari에서는 사진을 만드는 비동기 작업 뒤라 키보드가 안 올라올 수 있다.
+- 키보드가 올라오면 `useKeyboardHeight`가 가린 높이를 읽고, `photoRaise`로 사진 아래변을 키보드 위 32에 맞춘다. 사진 위변이 화면 밖으로 나갈 만큼은 올리지 않는다.
+
 ### 짧은 화면
 
 명세는 "높이 차이는 뷰파인더와 컨트롤러 사이 여백이 흡수"뿐이다. 시안(874)보다 짧으면 여백(`SHRINK_FIRST`)이 먼저 최소값까지 줄고, 그래도 모자랄 때만 뷰파인더가 3:4를 지킨 채 줄어든다. 뷰파인더 폭은 `[container-type:size]`와 `min(100cqw, 75cqh)`로 정한다.
@@ -85,7 +113,7 @@ CameraView ─ facing, attempt ─▶ useCamera ─ getUserMedia ─▶ <video>.
 
 ### 순수 함수와 테스트
 
-헤더 문구(`camera-title`)와 자르기 계산(`centerCrop`)은 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인한다.
+헤더 문구(`camera-title`), 자르기 계산(`centerCrop`), 사진을 올릴 거리(`photoRaise`) 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인하고, 한마디의 글자 수와 완료는 `CaptionInput.test.tsx`가 확인한다.
 
 ---
 
@@ -99,5 +127,8 @@ CameraView ─ facing, attempt ─▶ useCamera ─ getUserMedia ─▶ <video>.
 - 뷰파인더 비율과 `capture-photo.ts`의 `PHOTO_ASPECT`를 따로 바꾸지 않는다. 찍힌 사진이 화면과 다른 영역이 된다.
 - 전면 카메라의 좌우 뒤집기를 화면과 사진 중 한쪽만 바꾸지 않는다.
 - 앨범 버튼을 만들지 않는다. 12/06 회의에서 갤러리 업로드를 하지 않기로 했다.
+- 미리보기 URL을 effect에서 만들거나 해제하지 않는다. 개발 모드에서 보이는 중인 URL이 지워진다. `useShot`의 `replaceShot`이 맡는다.
+- 사진을 올리는 거리를 상태로 들지 않는다. layout effect에서 상태를 바꾸게 되어 린트가 막는다. 사진 요소의 `style.translate`에 바로 쓴다.
+- 아직 없는 공유 화면으로 이동하지 않는다. 화면이 생기기 전에는 토스트로 대신한다.
 - 홈의 파일을 import하지 않는다. 화면 폴더끼리는 서로 기대지 않는다. 받침 조사 함수와 오늘의 단어 가짜 값이 홈과 따로 있는 이유다.
 - `margin` 클래스, hex 색, 정수 px의 임의 값을 쓰지 않는다. `gap`, `padding`, 색 토큰, 스케일 단계를 쓴다.
