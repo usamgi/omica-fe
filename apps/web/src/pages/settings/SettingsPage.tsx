@@ -11,7 +11,7 @@ import { MOCK_APP_VERSION, MOCK_SETTINGS } from './mock/settings';
 import { SettingsCard, SettingsLinkRow } from './SettingsCard';
 import { Switch } from './Switch';
 
-/** 계정 연동, 차단 목록, 탈퇴, 약관이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
+/** 계정 연동, 차단 목록, 약관이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -73,7 +73,11 @@ export function SettingsPage() {
         </SettingsCard>
         <SettingsCard>
           <SettingsLinkRow label="로그아웃" onClick={() => setIsLogoutDialogOpen(true)} />
-          <SettingsLinkRow label="탈퇴하기" isDanger onClick={showNotReady} />
+          <SettingsLinkRow
+            label="탈퇴하기"
+            isDanger
+            onClick={() => navigate('/settings/withdraw')}
+          />
         </SettingsCard>
         <SettingsCard>
           <SettingsLinkRow label="이용약관" hasChevron onClick={showNotReady} />

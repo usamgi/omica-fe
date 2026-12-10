@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { LoginPage } from '@/pages/login/LoginPage';
 
 import { SettingsPage } from './SettingsPage';
+import { WithdrawPage } from './withdraw';
 
 function renderSettings() {
   return render(
@@ -14,6 +15,7 @@ function renderSettings() {
         <Route path="/profile" element={<p>프로필 화면</p>} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/settings/withdraw" element={<WithdrawPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -70,5 +72,13 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('alertdialog', { name: '로그아웃했어요' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '카카오로 계속하기' })).toBeInTheDocument();
+  });
+
+  it('탈퇴하기를 누르면 회원 탈퇴 화면으로 간다', async () => {
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '탈퇴하기' }));
+
+    expect(screen.getByRole('heading', { name: '회원 탈퇴' })).toBeInTheDocument();
   });
 });
