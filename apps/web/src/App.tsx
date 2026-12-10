@@ -1,6 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { CameraPage } from './pages/camera/CameraPage';
+import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
+import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -36,6 +38,8 @@ export function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/withdraw" element={<WithdrawPage />} />
             <Route path="/withdrawn" element={<WithdrawDonePage />} />
+            <Route path="/groups/new" element={<GroupNamePage />} />
+            <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
           </Routes>
         </div>
         <Toast />
