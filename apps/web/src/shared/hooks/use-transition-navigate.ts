@@ -5,6 +5,26 @@ import { useNavigate } from 'react-router';
 export type ScreenDirection = 'forward' | 'back';
 
 /**
+ * @description 화면 전환 효과(View Transitions)로 감싸 화면을 바꿉니다.
+ *
+ * @remarks
+ * 주소가 그대로이고 같은 화면 안에서 단계만 바뀔 때도 씁니다. `update` 안의 변경은 `flushSync`로 바로 그려야 브라우저가 바뀐 화면을 붙잡습니다. 지원하지 않는 브라우저에서는 효과 없이 `update`만 부릅니다.
+ * @public
+ */
+export function startScreenTransition(direction: ScreenDirection, update: () => void) {
+  if (typeof document.startViewTransition !== 'function') {
+    update();
+    return;
+  }
+
+  const root = document.documentElement;
+  root.dataset.screenTransition = direction;
+
+  const transition = document.startViewTransition(() => flushSync(update));
+  void transition.finished.finally(() => delete root.dataset.screenTransition);
+}
+
+/**
  * @description 화면 전환 효과(View Transitions)로 감싸 이동하는 함수를 돌려줍니다.
  *
  * @remarks
@@ -14,16 +34,6 @@ export type ScreenDirection = 'forward' | 'back';
 export function useTransitionNavigate() {
   const navigate = useNavigate();
 
-  return (to: string, direction: ScreenDirection = 'forward') => {
-    if (typeof document.startViewTransition !== 'function') {
-      void navigate(to);
-      return;
-    }
-
-    const root = document.documentElement;
-    root.dataset.screenTransition = direction;
-
-    const transition = document.startViewTransition(() => flushSync(() => void navigate(to)));
-    void transition.finished.finally(() => delete root.dataset.screenTransition);
-  };
+  return (to: string, direction: ScreenDirection = 'forward') =>
+    startScreenTransition(direction, () => void navigate(to));
 }

@@ -1,0 +1,98 @@
+import type { ReactNode } from 'react';
+
+import { CheckMarkIcon } from '@/pages/camera/icons/CheckMarkIcon';
+import { StarIcon } from '@/pages/camera/icons/StarIcon';
+
+import { GroupCard } from './GroupCard';
+import type { GroupSections, ShareGroup } from './group-order';
+
+interface GroupSectionProps {
+  label: ReactNode;
+  groups: ShareGroup[];
+  selectedIds: ReadonlySet<string>;
+  onToggle: (groupId: string) => void;
+}
+
+function GroupSection({ label, groups, selectedIds, onToggle }: GroupSectionProps) {
+  if (groups.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h3 className="flex items-center gap-1 text-body-s-medium text-grey-500">{label}</h3>
+      <ul className="flex flex-col gap-2">
+        {groups.map((group) => (
+          <li key={group.id}>
+            <GroupCard group={group} isSelected={selectedIds.has(group.id)} onToggle={onToggle} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface GroupPickerProps {
+  sections: GroupSections;
+  /** 고른 그룹 id. 호출부가 소유합니다. */
+  selectedIds: ReadonlySet<string>;
+  /** 카드를 누르면 그 그룹 id로 불립니다. */
+  onToggle: (groupId: string) => void;
+  /** 전체 선택을 누르면 불립니다. 모두 골랐으면 모두 풀고, 아니면 모두 고르는 일은 호출부가 합니다. */
+  onToggleAll: () => void;
+}
+
+/**
+ * @description 공유할 그룹 목록. 제목줄의 전체 선택과 즐겨찾기, 다른 그룹 두 묶음
+ *
+ * @remarks
+ * 상태를 내부에 두지 않는 제어 컴포넌트입니다. 묶음이 비면 그 묶음을 그리지 않고, 둘 다 비면 안내 문구를 보입니다.
+ * @internal
+ */
+export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: GroupPickerProps) {
+  const groupCount = sections.favorites.length + sections.others.length;
+  const hasGroups = groupCount > 0;
+  const isAllSelected = hasGroups && selectedIds.size === groupCount;
+
+  return (
+    <div className="flex flex-col gap-4 px-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-body-l-semibold font-medium text-grey-600">공유할 그룹 선택</h2>
+        {hasGroups ? (
+          <button
+            type="button"
+            aria-pressed={isAllSelected}
+            onClick={onToggleAll}
+            className={`flex cursor-pointer items-center p-1 text-body-l-semibold disabled:cursor-default ${isAllSelected ? 'text-grey-800' : 'text-grey-400'}`}
+          >
+            <CheckMarkIcon
+              className={`size-6 ${isAllSelected ? 'text-grey-700' : 'text-grey-300'}`}
+            />
+            전체 선택
+          </button>
+        ) : null}
+      </div>
+      {hasGroups ? (
+        <div className="flex flex-col gap-6">
+          <GroupSection
+            label={
+              <>
+                <StarIcon className="size-4 text-orange-400" />
+                즐겨찾기
+              </>
+            }
+            groups={sections.favorites}
+            selectedIds={selectedIds}
+            onToggle={onToggle}
+          />
+          <GroupSection
+            label="다른 그룹"
+            groups={sections.others}
+            selectedIds={selectedIds}
+            onToggle={onToggle}
+          />
+        </div>
+      ) : (
+        <p className="py-6 text-center text-body-s-medium text-grey-500">공유할 그룹이 없어요</p>
+      )}
+    </div>
+  );
+}
