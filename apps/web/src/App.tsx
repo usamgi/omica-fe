@@ -7,6 +7,8 @@ import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupDetailPage } from './pages/groups/GroupDetailPage';
 import { GroupListPage } from './pages/groups/GroupListPage';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
+import { InviteCodePage } from './pages/group-join/InviteCodePage';
+import { JoinGroupPage } from './pages/group-join/JoinGroupPage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -51,6 +53,8 @@ export function App() {
             <Route path="/groups/:groupId" element={<GroupDetailPage />} />
             <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
             <Route path="/groups/new/invite" element={<GroupInvitePage />} />
+            <Route path="/groups/join" element={<InviteCodePage />} />
+            <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
           </Routes>
         </div>
         <Toast />
