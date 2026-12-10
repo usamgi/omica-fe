@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+
+import { useTodayShotStore } from '@/shared/stores/today-shot';
+
+import type { HomeBoard } from './home-types';
+import { withSentShot } from './with-sent-shot';
+
+/**
+ * @description 촬영 화면에서 보낸 사진을 프레임 보드에 넣고, 보낸 뒤 처음이면 내려앉게 합니다.
+ *
+ * @remarks
+ * 보낸 뒤 처음 그려진 홈에서만 내려앉고, 그때 스토어에 모션을 틀었다고 남겨 다시 들어와도 반복되지 않습니다. 이때 친구 사진은 처음에 닫아 두었다가 다음 프레임에 열어 덮개가 걷히게 합니다.
+ * @param board 가짜 데이터나 개발 패널이 정한 프레임 보드
+ * @param shotCount 홈에서 찍은 횟수(개발 패널)
+ * @returns 그릴 프레임 보드 `shownBoard`, 내려앉는 모션을 틀 횟수 `landingCount`(늘 때마다 모션이 한 번 돕니다), 이번에 보낸 뒤 처음 그려진 홈인지 `isLanding`
+ * @internal
+ */
+export function useSentShotLanding(board: HomeBoard, shotCount: number) {
+  const sentPhotoUrl = useTodayShotStore((state) => state.sent?.photoUrl ?? null);
+  const [isLanding] = useState(() => {
+    const { sendCount, landedCount } = useTodayShotStore.getState();
+
+    return sendCount > landedCount;
+  });
+  const [areFriendsOpen, setAreFriendsOpen] = useState(!isLanding);
+
+  useEffect(() => {
+    if (!isLanding) return;
+
+    useTodayShotStore.getState().markLanded();
+    const frame = requestAnimationFrame(() => setAreFriendsOpen(true));
+
+    return () => cancelAnimationFrame(frame);
+  }, [isLanding]);
+
+  return {
+    shownBoard: sentPhotoUrl ? withSentShot(board, sentPhotoUrl, areFriendsOpen) : board,
+    landingCount: shotCount + (isLanding ? 1 : 0),
+    isLanding,
+  };
+}

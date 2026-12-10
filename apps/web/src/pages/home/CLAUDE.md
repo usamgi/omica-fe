@@ -20,6 +20,8 @@ home/
 ├── home-types.ts             # 화면이 아는 데이터 모양 (TodayMission, BoardPhoto, HomeBoard)
 ├── arrival-message.ts        # "○○님이 방금 하늘을 올렸어요" 토스트 문구 (받침에 따라 을/를)
 ├── shared-groups-message.ts  # "대학 동기방 외 3곳에 올렸어요" 알림 문구
+├── use-sent-shot-landing.ts  # 촬영 화면에서 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
+├── with-sent-shot.ts         # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
 ├── board/                    # 프레임 보드. index.ts로 Board, BoardViewport만 내보낸다
 │   ├── Board.tsx             # 칸 배치와 칸 종류 고르기, 내 칸, 초대 칸, 덮개 물결 지연
 │   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개), 친구 초대
@@ -62,7 +64,7 @@ HomePage <main ref={mainRef}>          relative h-full overflow-hidden
 ├── HomeHeader                          absolute top, z-10
 │   ├── HomeTopBar
 │   └── TodayWord
-├── ShotFlash                           찍을 때마다 (shotCount를 key로 다시 마운트)
+├── ShotFlash                           내려앉을 때마다 (landingCount를 key로 다시 마운트)
 ├── AddRoomSheet                        Scrim + 바텀시트 (fixed)
 └── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
 ```
@@ -104,14 +106,17 @@ mock/board.ts ─ pickMockBoard(?mock=) ─▶ HomePage useState(board) ─▶ B
 
 ### 찍은 직후 연출
 
-- 화면이 하얗게 번쩍이는 `ShotFlash`와 내 사진이 내려앉는 모션은 `HomePage`의 `shotCount`가 늘 때만 튼다. 둘 다 `shotCount`를 `key`로 다시 마운트해서 찍을 때마다 한 번씩 돈다.
+- 화면이 하얗게 번쩍이는 `ShotFlash`와 내 사진이 내려앉는 모션은 `landingCount`(개발 패널의 `shotCount` + 촬영 화면에서 보낸 직후 1)가 늘 때만 튼다. 둘 다 `landingCount`를 `key`로 다시 마운트해서 찍을 때마다 한 번씩 돈다.
 - "처음엔 내 사진이 없었는지"로 판단하지 않는다. 촬영 화면에서 돌아오면 홈이 새로 마운트되어 그 조건으로는 한 번도 돌지 않고, 개발 패널에서 결과 상태만 바꿀 때도 연출이 돌아 깜빡인다.
 - 개발 패널에서는 촬영하기 버튼만 `onShot`을 부른다. "오늘 N명", "전체", "처음부터"는 상태만 바꾼다.
-- 촬영 화면이 생기면 `shotCount` 자리를 Zustand의 `today-shot` 신호(`shared/stores`)로 바꾼다.
+- 촬영 화면에서 보내면 `today-shot` 스토어(`shared/stores`)에 보낸 사진이 남는다. `useSentShotLanding`이 그 사진을 내 칸에 넣고(`withSentShot`), 보낸 뒤 처음 그려진 홈에서만 `landingCount`를 1 올려 내려앉는 모션과 `ShotFlash`를 한 번 튼다. 이때 친구 사진은 첫 프레임에 닫아 두었다가 다음 프레임에 열어 덮개가 걷힌다.
+- 모션을 튼 뒤에는 스토어의 `markLanded`로 남긴다. 다시 홈에 들어와도 반복되지 않는다.
+- 보내고 돌아온 홈에서는 인트로를 틀지 않는다(`useIntro`의 `isSkipped`). 디자이너 프로토타입처럼 촬영 화면이 걷히면 떠 있던 홈 위에서 바로 번쩍이고 내 사진이 내려앉는다. 인트로는 앱에 들어올 때만 돈다.
+- 서버가 붙기 전이라 보낸 뒤에는 그룹을 가리지 않고 친구 사진을 모두 연다.
 
 ### 순수 함수와 테스트
 
-배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
+배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 보낸 사진 넣기(`with-sent-shot`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
 
 ---
 

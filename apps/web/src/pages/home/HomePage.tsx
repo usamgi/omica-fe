@@ -11,6 +11,7 @@ import { HomeTopBar } from './HomeTopBar';
 import { pickMockBoard } from './mock/board';
 import { MOCK_HAS_NEW_NOTIFICATION, MOCK_MISSION } from './mock/home';
 import { TodayWord } from './today-word';
+import { useSentShotLanding } from './use-sent-shot-landing';
 
 /** 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
@@ -61,6 +62,7 @@ export function HomePage() {
   const showToast = useToast();
   const [board, setBoard] = useState(() => pickMockBoard(search));
   const [shotCount, setShotCount] = useState(0);
+  const { shownBoard, landingCount, isLanding } = useSentShotLanding(board, shotCount);
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
 
   const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
@@ -71,22 +73,22 @@ export function HomePage() {
 
   const [introReplayCount, setIntroReplayCount] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
-  useIntro(mainRef, introReplayCount);
+  useIntro(mainRef, introReplayCount, isLanding);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
       <BoardViewport>
         <Board
-          board={board}
+          board={shownBoard}
           onShoot={() => navigate('/camera')}
           onOpenPhoto={showNotReady}
           onOpenLockedPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
           onInvite={() => setIsAddRoomOpen(true)}
-          shotCount={shotCount}
+          shotCount={landingCount}
         />
       </BoardViewport>
       <HomeHeader hasNoFriends={board.friendCount === 0} />
-      {shotCount > 0 ? <ShotFlash key={shotCount} /> : null}
+      {landingCount > 0 ? <ShotFlash key={landingCount} /> : null}
       <AddRoomSheet
         isOpen={isAddRoomOpen}
         onClose={() => setIsAddRoomOpen(false)}
