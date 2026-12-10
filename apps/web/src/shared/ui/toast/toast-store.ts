@@ -12,6 +12,8 @@ export const TOAST_BOTTOM_OFFSET = {
   default: 14,
   /** 하단 버튼(Bottom CTA) 영역 바로 위. 버튼 위 여백 12 + 버튼 56 */
   bottomCta: 68,
+  /** 보조 링크가 있는 하단 버튼 영역 바로 위. 버튼 위 여백 12 + 버튼 56 + 보조 링크 48 */
+  bottomCtaWithLink: 116,
   /** 탭 바 위 6px. 탭 바 아래 여백 24 + 탭 바 80 + 6 */
   tabBar: 110,
 } as const;
