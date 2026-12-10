@@ -21,13 +21,13 @@ export function WithdrawDonePage() {
 
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pt-16">
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-8 overflow-y-auto px-4 pt-16">
         <CloverIcon className="size-16 shrink-0 text-salmon-600" />
-        <h1 className="mt-8 text-heading-h1 text-grey-900">탈퇴 완료</h1>
-        <p className="mt-2 text-body-s-medium text-grey-500">
-          그동안 오미카와 함께해 줘서 고마워요
-        </p>
-        <ul className="mt-8 w-full rounded-3xl border border-grey-100 bg-white py-1.5">
+        <div className="flex flex-col items-center gap-2">
+          <h1 className="text-heading-h1 text-grey-900">탈퇴 완료</h1>
+          <p className="text-body-s-medium text-grey-500">그동안 오미카와 함께해 줘서 고마워요</p>
+        </div>
+        <ul className="w-full rounded-3xl border border-grey-100 bg-white py-1.5">
           {WITHDRAWN_NOTICES.map((notice) => (
             <li key={notice} className="flex h-11 items-center gap-2 px-4">
               <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-salmon-600" />
