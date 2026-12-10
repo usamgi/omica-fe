@@ -1,10 +1,7 @@
 import { ChevronRightIcon } from '@/shared/icons';
 
 /** 카드 하나에 묶이는 메뉴들입니다. 시안대로 두 카드로 나눕니다. */
-const MENU_GROUPS = [
-  ['설정', '이용약관', '개인정보처리방침'],
-  ['공지사항', '피드백 보내기'],
-] as const;
+const MENU_GROUPS = [['설정'], ['공지사항', '피드백 보내기']] as const;
 
 export type ProfileMenuItem = (typeof MENU_GROUPS)[number][number];
 
