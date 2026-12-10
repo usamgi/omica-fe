@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import { CheckIcon, ChevronRightIcon } from '@/shared/icons';
+import { AgreementRow } from '@/shared/ui/agreement-row';
 
 import { isAllAgreed, TERMS } from './terms';
 import { useTermsAgreementStore } from './terms-store';
@@ -19,18 +20,7 @@ export function AgreementList() {
 
   return (
     <div className="flex flex-col gap-4 px-4">
-      <label className="flex h-14 items-center gap-3 rounded-full border border-grey-100 bg-white pr-4 pl-4.5">
-        <input type="checkbox" checked={allAgreed} onChange={toggleAll} className="peer sr-only" />
-        <span
-          className={`flex size-6 shrink-0 items-center justify-center rounded-full peer-focus-visible:outline-2 peer-focus-visible:outline-salmon-600 ${allAgreed ? 'bg-salmon-600 text-white' : 'border-[1.5px] border-grey-200 bg-white text-grey-400'}`}
-        >
-          <CheckIcon className="size-4" />
-        </span>
-        <span className="flex-1 text-body-m-semibold text-grey-900">
-          모두 동의 (선택 정보 포함)
-        </span>
-        <ChevronRightIcon className="size-5 shrink-0 text-grey-1000" />
-      </label>
+      <AgreementRow label="모두 동의 (선택 정보 포함)" checked={allAgreed} onChange={toggleAll} />
 
       <ul className="flex flex-col rounded-3xl border border-grey-100 bg-white py-1.5">
         {TERMS.map((term) => {
