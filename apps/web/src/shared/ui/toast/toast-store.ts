@@ -10,10 +10,10 @@ export const TOAST_DURATION_MS = 2200;
 export const TOAST_BOTTOM_OFFSET = {
   /** 아래에 깔린 것이 없는 화면. 홈 인디케이터 위 14px */
   default: 14,
-  /** 하단 버튼(Bottom CTA) 영역 바로 위. 버튼 위 여백 12 + 버튼 56 */
-  bottomCta: 68,
-  /** 보조 링크가 있는 하단 버튼 영역 바로 위. 버튼 위 여백 12 + 버튼 56 + 보조 링크 48 */
-  bottomCtaWithLink: 116,
+  /** 하단 버튼(Bottom CTA) 영역 바로 위. 버튼 위 여백 12 + 버튼 56 + 버튼 아래 간격 24 */
+  bottomCta: 92,
+  /** 보조 링크가 있는 하단 버튼 영역 바로 위. 버튼 위 여백 12 + 버튼 56 + 보조 링크 58 */
+  bottomCtaWithLink: 126,
   /** 탭 바 위 6px. 탭 바 아래 여백 24 + 탭 바 80 + 6 */
   tabBar: 110,
 } as const;

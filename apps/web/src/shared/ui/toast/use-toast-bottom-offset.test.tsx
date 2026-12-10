@@ -53,6 +53,6 @@ describe('useToastBottomOffset', () => {
       </>,
     );
 
-    expect(toastBottom(container)).toBe('calc(env(safe-area-inset-bottom) + 68px)');
+    expect(toastBottom(container)).toBe('calc(env(safe-area-inset-bottom) + 92px)');
   });
 });

@@ -36,11 +36,7 @@ export function WithdrawDonePage() {
           ))}
         </ul>
       </div>
-      <BottomCta
-        label="시작 화면으로"
-        hasGradient
-        onClick={() => navigate('/login', { replace: true })}
-      />
+      <BottomCta label="시작 화면으로" onClick={() => navigate('/login', { replace: true })} />
     </main>
   );
 }

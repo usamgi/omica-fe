@@ -9,36 +9,31 @@ interface BottomCtaProps {
   label: string;
   onClick: () => void;
   disabled?: boolean;
-  /** 넘기면 버튼 아래에 회색 글자 링크(시안의 보조 링크)가 생깁니다. */
+  /** 넘기면 버튼 아래에 회색 글자 링크가 생깁니다. 시안의 Type=Sub Link입니다. */
   secondaryAction?: BottomCtaSecondaryAction;
-  /**
-   * 버튼 뒤로 위에서 아래로 진해지는 Grey/50 바탕을 깔 때 `true`. 위 내용이 버튼 뒤로 지나갈 때 가려 줍니다.
-   * @default false
-   */
-  hasGradient?: boolean;
 }
 
 /**
- * @description 화면 맨 아래의 큰 버튼. 시안의 Bottom CTA(Primary)입니다.
+ * @description 화면 맨 아래의 큰 버튼 영역. 시안의 Bottom CTA입니다.
  *
- * @remarks 화면에 있는 동안 토스트를 버튼 영역(보조 링크가 있으면 링크까지) 바로 위로 올립니다.
+ * @remarks
+ * 버튼 뒤로 위에서 아래로 진해지는 Grey/50 바탕을 깔아, 위 내용이 버튼 뒤로 지나가도 버튼은 늘 Grey/50 위에 놓입니다.
+ * 보조 링크가 없으면(Type=Default) 버튼 아래에 24px을 띄우고, 있으면(Type=Sub Link) 그 자리에 58px 칸의 링크를 둡니다.
+ * 화면에 있는 동안 토스트를 이 영역 바로 위로 올립니다.
  * @name BottomCta
  */
-export function BottomCta({
-  label,
-  onClick,
-  disabled = false,
-  secondaryAction,
-  hasGradient = false,
-}: BottomCtaProps) {
+export function BottomCta({ label, onClick, disabled = false, secondaryAction }: BottomCtaProps) {
   useToastBottomOffset(
     secondaryAction ? TOAST_BOTTOM_OFFSET.bottomCtaWithLink : TOAST_BOTTOM_OFFSET.bottomCta,
   );
 
+  // 그라데이션 지점은 시안 값. 두 Type 모두 버튼 아랫단부터 불투명이 되도록 영역 높이에 맞춘 비율이다
+  const layout = secondaryAction
+    ? 'via-29% to-43% pb-[env(safe-area-inset-bottom)]'
+    : 'via-36% to-54% pb-[calc(1.5rem+env(safe-area-inset-bottom))]';
+
   return (
-    <div
-      className={`px-4 pt-3 pb-[env(safe-area-inset-bottom)] ${hasGradient ? 'bg-linear-to-b from-grey-50/0 via-grey-50/75 via-45% to-grey-50' : ''}`}
-    >
+    <div className={`bg-linear-to-b from-grey-50/0 via-grey-50/75 to-grey-50 px-4 pt-3 ${layout}`}>
       <button
         type="button"
         disabled={disabled}
@@ -51,7 +46,7 @@ export function BottomCta({
         <button
           type="button"
           onClick={secondaryAction.onClick}
-          className="flex h-12 w-full items-center justify-center text-body-s-semibold text-grey-500"
+          className="flex h-14.5 w-full justify-center pt-3.5 text-body-s-semibold text-grey-500"
         >
           {secondaryAction.label}
         </button>
