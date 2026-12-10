@@ -5,6 +5,18 @@ import { playIntro } from './play-intro';
 let hasPlayedIntro = false;
 
 /**
+ * @description 이번 홈 진입에서 인트로를 틀지 미리 알려 줍니다.
+ *
+ * @remarks
+ * `useIntro`도 이 함수로 판단합니다. 그리기 전에 알아야 하는 쪽(단어 카드를 펼친 채 시작할지)은 처음 그릴 때 한 번 읽고, `useIntro`와 같은 `isSkipped`를 넘깁니다.
+ * @param isSkipped 촬영 화면에서 보내고 돌아온 홈이면 `true`
+ * @internal
+ */
+export function willPlayIntro(isSkipped: boolean) {
+  return !isSkipped && !hasPlayedIntro;
+}
+
+/**
  * @description 홈에 들어오면 인트로를 틉니다.
  *
  * @remarks
@@ -26,8 +38,8 @@ export function useIntro(
     }
 
     const root = rootRef.current;
-    const isFirstVisit = replayCount === 0 && !hasPlayedIntro;
-    if (!root || typeof root.animate !== 'function' || !(isFirstVisit || replayCount > 0)) return;
+    const shouldPlay = replayCount > 0 || willPlayIntro(isSkipped);
+    if (!root || typeof root.animate !== 'function' || !shouldPlay) return;
 
     try {
       return playIntro(root, () => {
