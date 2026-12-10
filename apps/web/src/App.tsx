@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { CameraPage } from './pages/camera/CameraPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
+import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { HomePage } from './pages/home/HomePage';
@@ -42,6 +43,7 @@ export function App() {
             <Route path="/groups/new" element={<GroupNamePage />} />
             <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
             <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
+            <Route path="/groups/new/invite" element={<GroupInvitePage />} />
           </Routes>
         </div>
         <Toast />

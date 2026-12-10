@@ -5,13 +5,9 @@ import { limitCharacters } from '@/shared/lib/text-length';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { PageTitle } from '@/shared/ui/page-title';
 import { TextField } from '@/shared/ui/text-field';
-import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
-
-/** 멤버 초대 화면과 그룹 만들기 API가 아직 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
  * @description 그룹 만들기의 셋째 화면. 이 그룹에서만 쓸 닉네임을 정합니다.
@@ -21,7 +17,6 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  */
 export function GroupNicknamePage() {
   const navigate = useNavigate();
-  const showToast = useToast();
   const nickname = useGroupCreateStore((state) => state.nickname);
   const setNickname = useGroupCreateStore((state) => state.setNickname);
 
@@ -53,7 +48,7 @@ export function GroupNicknamePage() {
       <BottomCta
         label="다음"
         disabled={nickname.trim() === ''}
-        onClick={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+        onClick={() => navigate('/groups/new/invite')}
       />
     </main>
   );
