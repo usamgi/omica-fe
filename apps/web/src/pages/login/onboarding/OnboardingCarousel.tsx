@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { PageIndicator } from '@/shared/ui/page-indicator';
+
 import { FriendsHero, MyPhotoHero, WordHero } from './heroes';
 import { nextSlideIndex, slideIndexFromScroll } from './slide-index';
 
@@ -84,26 +86,5 @@ export function OnboardingCarousel() {
       </div>
       <PageIndicator count={SLIDES.length} current={index} />
     </section>
-  );
-}
-
-interface PageIndicatorProps {
-  /** 슬라이드 수 */
-  count: number;
-  /** 지금 보이는 슬라이드의 순서. 0부터 센다 */
-  current: number;
-}
-
-/** 현재 슬라이드는 코랄 알약, 나머지는 회색 점 */
-function PageIndicator({ count, current }: PageIndicatorProps) {
-  return (
-    <div aria-hidden className="flex items-center justify-center gap-1.5">
-      {Array.from({ length: count }, (_, i) => (
-        <span
-          key={i}
-          className={`h-1.5 rounded-full transition-all duration-300 ${i === current ? 'w-5 bg-salmon-600' : 'w-1.5 bg-grey-200'}`}
-        />
-      ))}
-    </div>
   );
 }
