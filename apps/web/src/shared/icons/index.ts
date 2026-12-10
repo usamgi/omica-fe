@@ -14,6 +14,7 @@ export { default as EyeClosedIcon } from './EyeClosedIcon';
 export { default as EyeIcon } from './EyeIcon';
 export { default as GroupsIcon } from './GroupsIcon';
 export { default as HomeIcon } from './HomeIcon';
+export { default as MoreIcon } from './MoreIcon';
 export { default as OmicaLogoIcon } from './OmicaLogoIcon';
 export { default as PlusIcon } from './PlusIcon';
 export { default as QrIcon } from './QrIcon';

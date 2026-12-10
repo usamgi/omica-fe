@@ -4,6 +4,7 @@ import { CameraPage } from './pages/camera/CameraPage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
+import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { SplashPage } from './pages/splash/SplashPage';
@@ -29,6 +30,7 @@ export function App() {
             <Route path="/camera" element={<CameraPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
+            <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
           </Routes>
         </div>
         <Toast />

@@ -24,7 +24,7 @@ export const MOCK_TODAY = new Date(2026, 10, 22);
 
 const one = (thumbnailUrl: string) => ({ thumbnailUrl, count: 1 });
 
-/** 서버가 붙기 전에 쓰는 2026년 11월 사진 달력입니다. 10일과 12일은 2장 이상 올린 날입니다. */
+/** 서버가 붙기 전에 쓰는 2026년 11월 사진 달력입니다. 10일, 12일, 21일은 2장 이상 올린 날입니다. */
 export const MOCK_CALENDAR: PhotoCalendarMonth = {
   year: 2026,
   month: 11,
@@ -47,6 +47,6 @@ export const MOCK_CALENDAR: PhotoCalendarMonth = {
     17: one(day17),
     18: one(day18),
     20: one(day20),
-    21: one(day21),
+    21: { thumbnailUrl: day21, count: 7 },
   },
 };

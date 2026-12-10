@@ -12,6 +12,23 @@ export interface DayPhoto {
   count: number;
 }
 
+export interface DetailPhoto {
+  id: string;
+  url: string;
+  /** 사진 위에 보이는 한마디. 21자까지입니다. */
+  caption: string;
+  /** 찍은 때. 시간대 없는 ISO 형식(`2026-11-10T15:12`)으로 그 기기의 시간입니다. */
+  takenAt: string;
+}
+
+/** 사진 상세에서 넘겨 보는 하루치 사진 */
+export interface PhotoDay {
+  /** 그날의 단어 */
+  word: string;
+  /** 올린 순서대로. 1장 이상입니다. */
+  photos: DetailPhoto[];
+}
+
 export interface PhotoCalendarMonth {
   year: number;
   /** 1부터 12까지 */
