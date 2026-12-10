@@ -1,6 +1,6 @@
 import type { BoardPhoto } from '@/pages/home/home-types';
-import { CloverIcon } from '@/pages/home/icons/CloverIcon';
 import { InvitePlusIcon } from '@/pages/home/icons/InvitePlusIcon';
+import { CloverIcon } from '@/shared/icons';
 
 import { CLOVER_MASK } from './clover-mask';
 import { NameChip } from './NameChip';
