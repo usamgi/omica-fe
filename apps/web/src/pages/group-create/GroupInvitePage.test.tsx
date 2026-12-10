@@ -87,6 +87,20 @@ describe('GroupInvitePage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('QR 팝업이 열려 있으면 Tab이 팝업 안에서만 돌고, 닫으면 QR코드로 초대하기로 돌아온다', async () => {
+    renderInvitePage();
+    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+
+    expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: '이미지로 저장하기' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'QR코드로 초대하기' })).toHaveFocus();
+  });
+
   it('완료를 누르면 그룹 홈이 준비 중이라고 알린다', async () => {
     renderInvitePage();
 

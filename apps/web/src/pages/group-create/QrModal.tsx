@@ -1,5 +1,8 @@
+import { useRef } from 'react';
+
 import { CloseIcon, DownloadIcon } from '@/shared/icons';
 import { useCloseOnEscape } from '@/shared/lib/use-close-on-escape';
+import { useFocusTrap } from '@/shared/lib/use-focus-trap';
 import { Scrim } from '@/shared/ui/scrim';
 import { useToast } from '@/shared/ui/toast';
 
@@ -18,17 +21,21 @@ interface QrModalProps {
  * 초대 QR코드를 띄우는 팝업입니다. QR을 PNG로 내려받을 수 있습니다.
  *
  * @remarks QR은 그룹 만들기 API가 붙기 전까지 시안의 이미지를 씁니다. 앱(WebView)의 사진첩 저장은 앱 브리지가 생기면 붙입니다.
+ * 열려 있는 동안 포커스는 팝업 안에서만 돌고, 닫으면 팝업을 연 버튼으로 돌아갑니다.
  */
 export function QrModal({ isOpen, onClose, emoji, name }: QrModalProps) {
   const showToast = useToast();
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useCloseOnEscape(isOpen, onClose);
+  useFocusTrap(isOpen, dialogRef);
 
   return (
     <>
       <Scrim isOpen={isOpen} onClick={onClose} isStrong />
       {isOpen ? (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal
           aria-label="QR코드로 초대하기"
