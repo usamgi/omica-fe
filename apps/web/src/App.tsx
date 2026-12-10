@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { CameraPage } from './pages/camera/CameraPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
+import { GroupListPage } from './pages/groups/GroupListPage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -30,6 +31,7 @@ export function App() {
             <Route path="/profile-setup" element={<ProfileSetupPage />} />
             <Route element={<TabLayout />}>
               <Route path="/home" element={<HomePage />} />
+              <Route path="/groups" element={<GroupListPage />} />
             </Route>
             <Route path="/camera" element={<CameraPage />} />
             <Route path="/profile" element={<ProfilePage />} />
