@@ -12,6 +12,7 @@ import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { SettingsPage } from './pages/settings';
+import { BlockedListPage } from './pages/settings/blocked';
 import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
@@ -39,6 +40,7 @@ export function App() {
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
+            <Route path="/settings/blocked" element={<BlockedListPage />} />
             <Route path="/settings/withdraw" element={<WithdrawPage />} />
             <Route path="/withdrawn" element={<WithdrawDonePage />} />
             <Route path="/groups/new" element={<GroupNamePage />} />

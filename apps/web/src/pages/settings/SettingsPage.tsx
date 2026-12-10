@@ -7,11 +7,12 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { AccountRow } from './AccountRow';
+import { useBlockedUsersStore } from './blocked/blocked-users-store';
 import { MOCK_APP_VERSION, MOCK_SETTINGS } from './mock/settings';
 import { SettingsCard, SettingsLinkRow } from './SettingsCard';
 import { Switch } from './Switch';
 
-/** 계정 연동, 차단 목록이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
+/** 계정 연동이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -25,6 +26,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
 export function SettingsPage() {
   const navigate = useNavigate();
   const showToast = useToast();
+  const blockedCount = useBlockedUsersStore((state) => state.users.length);
   const notificationLabelId = useId();
   const notificationDescriptionId = useId();
   const [isNotificationOn, setIsNotificationOn] = useState(MOCK_SETTINGS.isNotificationOn);
@@ -66,9 +68,9 @@ export function SettingsPage() {
         <SettingsCard>
           <SettingsLinkRow
             label="차단 목록"
-            value={`${MOCK_SETTINGS.blockedCount}명`}
+            value={`${blockedCount}명`}
             hasChevron
-            onClick={showNotReady}
+            onClick={() => navigate('/settings/blocked')}
           />
         </SettingsCard>
         <SettingsCard>
