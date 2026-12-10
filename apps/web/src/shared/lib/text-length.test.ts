@@ -24,4 +24,8 @@ describe('countCharacters', () => {
   it('빈 문자열은 0자다', () => {
     expect(countCharacters('')).toBe(0);
   });
+
+  it('여러 조각을 붙여 만든 이모지도 한 글자로 센다', () => {
+    expect(countCharacters('👍🏻🇰🇷👨‍👩‍👧')).toBe(3);
+  });
 });
