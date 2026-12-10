@@ -1,7 +1,16 @@
+import type { IconProps } from './types';
+
 /** Google 'G' 로고입니다. 브랜드 색을 그대로 씁니다. */
-export function GoogleIcon() {
+export default function GoogleIcon({ className = 'h-4.5 w-[17.64px]', title }: IconProps) {
   return (
-    <svg className="h-4.5 w-[17.64px]" viewBox="0 0 17.6398 18" fill="none" aria-hidden>
+    <svg
+      className={className}
+      viewBox="0 0 17.6398 18"
+      fill="none"
+      role={title ? 'img' : undefined}
+      aria-hidden={title ? undefined : true}
+    >
+      {title ? <title>{title}</title> : null}
       <path
         fill="#4285F4"
         d="M8.99986 7.36361V10.8491H13.8435C13.6308 11.97 12.9925 12.9191 12.0353 13.5573L14.9562 15.8237C16.658 14.2528 17.6398 11.9455 17.6398 9.20461C17.6398 8.56644 17.5826 7.95274 17.4762 7.36371L8.99986 7.36361Z"

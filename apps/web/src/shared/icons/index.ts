@@ -1,3 +1,4 @@
+export { default as AppleIcon } from './AppleIcon';
 export { default as BellBadgeIcon } from './BellBadgeIcon';
 export { default as BellIcon } from './BellIcon';
 export { default as CameraIcon } from './CameraIcon';
@@ -12,8 +13,10 @@ export { default as DownloadIcon } from './DownloadIcon';
 export { default as EditIcon } from './EditIcon';
 export { default as EyeClosedIcon } from './EyeClosedIcon';
 export { default as EyeIcon } from './EyeIcon';
+export { default as GoogleIcon } from './GoogleIcon';
 export { default as GroupsIcon } from './GroupsIcon';
 export { default as HomeIcon } from './HomeIcon';
+export { default as KakaoIcon } from './KakaoIcon';
 export { default as MoreIcon } from './MoreIcon';
 export { default as OmicaLogoIcon } from './OmicaLogoIcon';
 export { default as PlusIcon } from './PlusIcon';
