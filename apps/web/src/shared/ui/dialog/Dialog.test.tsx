@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Dialog } from './Dialog';
@@ -67,5 +68,36 @@ describe('Dialog', () => {
     expect(dialog).toHaveAccessibleDescription(
       /사진과 기록은 그대로 남아요\s+다시 로그인하면 이어서 찍을 수 있어요/,
     );
+  });
+
+  it('열리면 포커스가 팝업으로 가고, 닫히면 팝업을 연 버튼으로 돌아온다', async () => {
+    function LogoutButton() {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setIsOpen(true)}>
+            로그아웃 열기
+          </button>
+          <Dialog
+            {...baseProps}
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            onConfirm={vi.fn()}
+            cancelLabel="취소"
+          />
+        </>
+      );
+    }
+    render(<LogoutButton />);
+    const opener = screen.getByRole('button', { name: '로그아웃 열기' });
+
+    await userEvent.click(opener);
+    expect(screen.getByRole('alertdialog', { name: '로그아웃할까요?' })).toHaveFocus();
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: '취소' })).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+    expect(opener).toHaveFocus();
   });
 });
