@@ -2,13 +2,13 @@
 
 ## 개요
 
-오늘의 단어를 사진 한 장으로 찍는 촬영 화면이다. 헤더에 "{단어}을/를 찍어보세요"가 있고, 3:4 뷰파인더에 카메라 영상이 나온다. 아래에 촬영 버튼과 전면과 후면 전환 버튼이 있다. 찍으면 카메라가 꺼지고 같은 틀에 찍은 사진이 나오며, 사진 아래쪽에 한마디를 단다.
+오늘의 단어를 사진 한 장으로 찍는 촬영 화면이다. 헤더에 "{단어}을/를 찍어보세요"가 있고, 3:4 뷰파인더에 카메라 영상이 나온다. 아래에 촬영 버튼과 전면과 후면 전환 버튼이 있다. 찍으면 카메라가 꺼지고 같은 틀에 찍은 사진이 나오며, 사진 아래쪽에 한마디를 단다. 한마디를 마치면 공유 단계에서 보낼 그룹을 골라 보내고, 보내면 홈으로 돌아가 내 칸에 사진이 내려앉는다.
 
 홈의 촬영하기 칸과 탭 바의 카메라 탭에서 `/camera`로 들어온다. 탭 바 없이 화면 전체를 쓴다.
 
-지금은 2단계(프리뷰와 한마디)까지다. 한마디를 마치면 공유 화면 대신 "아직 준비 중이에요" 토스트를 띄운다. 그룹 선택과 다시찍기, 전송(3단계)이 이어진다.
+카메라, 프리뷰, 공유 세 단계가 모두 `/camera` 한 주소 안에서 바뀐다.
 
-서버가 붙기 전이라 오늘의 단어는 `mock/`에서 온다.
+서버가 붙기 전이라 오늘의 단어와 내 그룹은 `mock/`에서 오고, 전송은 가짜 함수다.
 
 ---
 
@@ -16,9 +16,10 @@
 
 ```
 camera/
-├── CameraPage.tsx            # 화면 조립. 찍은 사진과 한마디를 갖고 카메라와 프리뷰를 고른다
+├── CameraPage.tsx            # 화면 조립. 단계에 따라 카메라, 프리뷰, 공유를 고르고 보내면 홈으로 간다
 ├── CameraHeader.tsx          # 뒤로 가기와 두 색 제목 (공통 TopBar는 제목이 문자열뿐이라 따로 둔다)
 ├── use-shot.ts               # 찍은 사진과 미리보기 URL. 바꾸거나 화면을 떠날 때 해제한다
+├── use-shot-flow.ts          # 사진, 한마디, 찍은 뒤의 단계(preview/share)와 다시 찍기
 ├── camera-title.ts           # 받침에 따라 "을/를 찍어보세요"를 고른다 (순수 함수)
 ├── viewfinder.ts             # 카메라와 프리뷰가 함께 쓰는 3:4 틀 클래스
 ├── camera-view/              # 카메라 켜기와 찍기. index.ts로 CameraView만 내보낸다
@@ -31,8 +32,17 @@ camera/
 │   ├── CaptionInput.tsx      # 한 줄 한마디 입력과 체크 버튼. 21자, 완료 키
 │   ├── use-keyboard-height.ts # visualViewport로 키보드가 가린 높이
 │   └── photo-offset.ts       # 사진을 키보드 위 32로 올릴 거리 (순수 함수)
-├── icons/                    # 촬영에서만 쓰는 아이콘 (촬영 버튼, 전환)
-└── mock/                     # 서버 대신 쓰는 오늘의 단어
+├── share-step/               # 그룹을 골라 보내는 공유 단계. index.ts로 ShareStep만 내보낸다
+│   ├── ShareStep.tsx         # 헤더, 스크롤 영역, 보내는 중, 아래 고정 전송 버튼
+│   ├── ShotSummary.tsx       # 보낼 사진 썸네일과 한마디 칩, 다시찍기 칩
+│   ├── GroupPicker.tsx       # 제목줄과 전체 선택, 즐겨찾기와 다른 그룹 묶음
+│   ├── GroupCard.tsx         # 그룹 카드 한 장. 카드 전체가 선택 버튼
+│   ├── use-group-selection.ts # 고른 그룹, 하나 바꾸기, 전체 바꾸기
+│   ├── use-sending.ts        # 한 번만 보내기. 보내는 동안 화면이 사라지면 끝나도 알리지 않는다
+│   ├── group-order.ts        # 묶음 나누기, 공유 횟수와 오늘 인원 순 정렬, 맨 위 그룹 (순수 함수)
+│   └── send-photo.ts         # 가짜 전송
+├── icons/                    # 촬영에서만 쓰는 아이콘 (촬영 버튼, 전환, 다시찍기, 체크, 별)
+└── mock/                     # 서버 대신 쓰는 오늘의 단어와 내 그룹
 ```
 
 ---
@@ -41,7 +51,7 @@ camera/
 
 ```
 CameraPage <main>                       relative flex-col h-full bg-grey-900, 위 안전 영역
-├── CameraHeader                        높이 56, z-2. 프리뷰에서는 제목 전체가 같은 굵기(Medium)의 흰색
+├── CameraHeader                        높이 56, z-2. 프리뷰에서는 제목 전체가 같은 굵기(Medium)의 흰색. 공유 단계에서는 없다
 └── CameraView (fragment)               찍기 전. 찍은 뒤에는 PhotoPreview로 바뀐다
     ├── 여백 36 (최소 16)               짧은 화면에서 먼저 줄어든다
     ├── Viewfinder                      좌우 16 여백 폭의 3:4. 모자라면 그때만 줄어든다
@@ -60,6 +70,14 @@ PhotoPreview (display: contents)        찍은 뒤
 │   └── CaptionInput                    사진 아래변에서 16 위, 가운데. 높이 52
 ├── 남는 높이                           flex-1
 └── 위쪽 어둡게 깔기                    absolute top, z-1, 높이 235. 사진이 올라갔을 때만 보인다
+
+CameraPage <main> (공유 단계)          relative flex-col h-full bg-grey-50, 위 안전 영역
+└── ShareStep (fragment)
+    ├── TopBar (공통, light)            "전송하기". 뒤로 가면 프리뷰로
+    ├── 스크롤 영역                     flex-1 overflow-y-auto, 스크롤바 숨김, 위 28, 사이 32, 아래 160
+    │   ├── ShotSummary                 245 폭 3:4 썸네일, 한마디 칩(공통 CaptionChip), 다시찍기 칩
+    │   └── GroupPicker                 좌우 16. 제목줄, 즐겨찾기, 다른 그룹
+    └── 아래 고정 버튼                  absolute bottom, grey-50 그라데이션 안에 공통 BottomCta. 아래 안전 영역과 합쳐 34를 띄운다
 ```
 
 `App.tsx`가 모든 화면을 최대 402px 폭으로 고정한다.
@@ -90,15 +108,23 @@ CameraView ─ facing, attempt ─▶ useCamera ─ getUserMedia ─▶ <video>.
 
 ```
 CameraView ─ onCapture(blob) ─▶ useShot.replaceShot ─▶ shot { photo, url } ─▶ PhotoPreview
-PhotoPreview ─ onDone(다듬은 한마디) ─▶ CameraPage caption ─▶ (3단계 전까지 토스트)
+PhotoPreview ─ onDone(다듬은 한마디) ─▶ caption, step=share ─▶ ShareStep
+ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹) ─▶ /home
 ```
 
-- 찍은 사진과 한마디는 `CameraPage`가 갖는다. 3단계 공유 화면이 둘을 함께 보내야 하기 때문이다. 주소는 바꾸지 않는다.
+- 찍은 사진, 한마디, 단계는 `useShotFlow`가 갖는다. 공유에서 뒤로 가면 프리뷰로 돌아오고 사진과 한마디가 남는다(명세 E-5). 주소는 바꾸지 않는다.
 - `CameraView`가 사라지면 카메라가 꺼진다. 프리뷰를 띄운 채 `CameraView`를 숨기는 식으로 바꾸지 않는다.
-- 프리뷰에서 뒤로 가기를 누르면 사진과 한마디를 버리고 카메라로 돌아간다. 다시찍기 버튼은 3단계 공유 화면에 있다.
+- 프리뷰의 뒤로 가기와 공유의 다시찍기는 사진과 한마디를 버리고 카메라로 돌아간다. 다시찍기는 명세 D-1의 글("CAM-02로")이 아니라 흐름 화살표(CAM-01)를 따랐다.
 - 한마디는 한글, 영문, 숫자, 이모지를 가리지 않고 빈칸을 포함해 21자다(명세 B-2). 공통 `limitCharacters`(`shared/lib/text-length`)가 눈에 보이는 글자 단위(`Intl.Segmenter`)로 세어 자르므로 이모지도 1자이고, 붙여넣기도 21자까지만 들어간다. 브라우저의 `maxLength`는 이모지를 2자 이상으로 세서 쓰지 않는다. 완료할 때 앞뒤 공백을 지운다. 비어 있어도 체크 버튼과 키보드의 완료가 눌린다.
 - 입력은 처음 그려질 때 포커스를 받아 키보드를 올린다(명세 B-1). 아이폰 Safari에서는 사진을 만드는 비동기 작업 뒤라 키보드가 안 올라올 수 있다.
 - 키보드가 올라오면 `useKeyboardHeight`가 가린 높이를 읽고, `photoRaise`로 사진 아래변을 키보드 위 32에 맞춘다. 사진 위변이 화면 밖으로 나갈 만큼은 올리지 않는다.
+
+### 공유 단계
+
+- 들어오면 맨 위 그룹(즐겨찾기의 첫 그룹, 없으면 다른 그룹의 첫 그룹) 하나를 골라 둔다(명세 D). 프리뷰에 다녀오면 처음 선택으로 다시 시작한다.
+- 그룹은 묶음마다 내가 많이 공유한 순, 같으면 오늘 올린 인원이 많은 순이다(명세 D-2). 카드 전체가 버튼(`aria-pressed`)이다.
+- 선택이 0개면 공통 `BottomCta`가 비활성이다. 보내는 중에도 비활성으로만 두고 로딩 모양은 없다. 뒤로 가기, 다시찍기, 그룹 선택도 막는다. 그룹 선택은 목록을 감싼 `<fieldset disabled>`가 한꺼번에 끈다. 막지 않으면 보내는 중에 바꾼 선택이 화면에만 보이고 실제로는 누른 순간의 그룹으로 보낸다.
+- 보내면 `today-shot` 스토어(`shared/stores`)에 사진과 한마디, 고른 그룹을 넘기고 `/home`으로 간다. 홈은 보낸 뒤 처음 그려질 때 한 번만 내 사진을 내려앉히고 친구 사진을 연다(`pages/home`의 `useSentShotLanding`).
 
 ### 짧은 화면
 
@@ -113,7 +139,7 @@ PhotoPreview ─ onDone(다듬은 한마디) ─▶ CameraPage caption ─▶ (3
 
 ### 순수 함수와 테스트
 
-헤더 문구(`camera-title`), 자르기 계산(`centerCrop`), 사진을 올릴 거리(`photoRaise`) 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인하고, 한마디의 글자 수와 완료는 `CaptionInput.test.tsx`가 확인한다.
+헤더 문구(`camera-title`), 자르기 계산(`centerCrop`), 사진을 올릴 거리(`photoRaise`), 그룹 순서(`splitGroups`, `topGroupId`)는 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인하고, 한마디의 글자 수와 완료는 `CaptionInput.test.tsx`가, 그룹 선택과 보내는 중 막기는 `ShareStep.test.tsx`가 확인한다.
 
 ---
 
@@ -129,6 +155,7 @@ PhotoPreview ─ onDone(다듬은 한마디) ─▶ CameraPage caption ─▶ (3
 - 앨범 버튼을 만들지 않는다. 12/06 회의에서 갤러리 업로드를 하지 않기로 했다.
 - 미리보기 URL을 effect에서 만들거나 해제하지 않는다. 개발 모드에서 보이는 중인 URL이 지워진다. `useShot`의 `replaceShot`이 맡는다.
 - 사진을 올리는 거리를 상태로 들지 않는다. layout effect에서 상태를 바꾸게 되어 린트가 막는다. 사진 요소의 `style.translate`에 바로 쓴다.
-- 아직 없는 공유 화면으로 이동하지 않는다. 화면이 생기기 전에는 토스트로 대신한다.
+- 보낸 사진을 홈에 넘길 때 `useShot`의 미리보기 URL을 넘기지 않는다. 촬영 화면이 사라지며 해제되어 홈에서 빈 그림이 된다. `today-shot` 스토어에 Blob을 넘기면 스토어가 따로 URL을 만든다.
+- 보내는 중에 뒤로 가기와 다시찍기를 열어 두지 않는다. 브라우저 뒤로 가기는 막을 수 없어서, `useSending`이 화면이 사라진 뒤에는 `onSent`를 부르지 않는다. 이 처리를 빼면 보내기가 끝난 뒤 사라진 화면에서 홈으로 이동한다.
 - 홈의 파일을 import하지 않는다. 화면 폴더끼리는 서로 기대지 않는다. 받침 조사 함수와 오늘의 단어 가짜 값이 홈과 따로 있는 이유다.
 - `margin` 클래스, hex 색, 정수 px의 임의 값을 쓰지 않는다. `gap`, `padding`, 색 토큰, 스케일 단계를 쓴다.
