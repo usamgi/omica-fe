@@ -7,6 +7,7 @@ import { PhotoCropPage } from './pages/profile/photo-crop';
 import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
+import { SettingsPage } from './pages/settings';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
 import { TermsPage } from './pages/terms/TermsPage';
@@ -31,6 +32,7 @@ export function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </div>
         <Toast />

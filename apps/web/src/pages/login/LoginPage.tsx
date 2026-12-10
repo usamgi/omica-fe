@@ -1,15 +1,27 @@
+import { useLocation, useNavigate } from 'react-router';
+
 import { OmicaLogoIcon } from '@/shared/icons';
+import { Dialog } from '@/shared/ui/dialog';
 
 import { isIosApp } from './is-ios-app';
+import type { LoginPageState } from './login-state';
 import { OnboardingCarousel } from './onboarding/OnboardingCarousel';
 import { SocialLoginButtons } from './SocialLoginButtons';
 
 /**
  * @description 스플래시 다음에 오는 로그인 화면. 위에 로고, 가운데에 소개 슬라이드, 아래에 로그인 버튼을 둡니다.
  *
+ * @remarks 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을 띄웁니다.
  * @name LoginPage
  */
 export function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isLoggedOut = (location.state as LoginPageState | null)?.isLoggedOut === true;
+
+  // 넘겨받은 값을 지워, 새로 고침해도 팝업이 다시 뜨지 않게 한다
+  const closeLoggedOutDialog = () => navigate(location.pathname, { replace: true });
+
   return (
     <main className="flex h-full flex-col gap-9 bg-grey-50 pt-[calc(env(safe-area-inset-top)+0.625rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
       <h1 className="flex shrink-0 justify-center">
@@ -19,6 +31,14 @@ export function LoginPage() {
         <OnboardingCarousel />
       </div>
       <SocialLoginButtons showApple={isIosApp(navigator.userAgent)} />
+      <Dialog
+        isOpen={isLoggedOut}
+        onClose={closeLoggedOutDialog}
+        title="로그아웃했어요"
+        description={'사진과 기록은 그대로 있어요\n다시 로그인하면 이어서 찍을 수 있어요'}
+        confirmLabel="확인"
+        onConfirm={closeLoggedOutDialog}
+      />
     </main>
   );
 }

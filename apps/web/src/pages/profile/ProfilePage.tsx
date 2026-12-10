@@ -15,7 +15,7 @@ import { ProfileInfo } from './ProfileInfo';
 import { ProfileMenu } from './ProfileMenu';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 
-/** 기본 이미지로 변경, 달 이동, 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
+/** 기본 이미지로 변경, 달 이동, 설정 밖의 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -59,7 +59,9 @@ export function ProfilePage() {
           onNextMonth={showNotReady}
           onOpenDay={openDay}
         />
-        <ProfileMenu onSelect={showNotReady} />
+        <ProfileMenu
+          onSelect={(item) => (item === '설정' ? navigate('/settings') : showNotReady())}
+        />
       </div>
       <ProfilePhotoSheet
         isOpen={isPhotoSheetOpen}

@@ -7,6 +7,7 @@ import { MOCK_SAVE_FAIL_NICKNAME } from './mock/nickname';
 import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
 import { ProfilePage } from './ProfilePage';
+import { SettingsPage } from '@/pages/settings';
 
 describe('ProfilePage', () => {
   it('뒤로 가기를 누르면 들어오기 전 화면으로 돌아간다', async () => {
@@ -108,5 +109,20 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('dialog', { name: '닉네임을 바꿔요' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '유진' })).toBeInTheDocument();
     expect(input).toHaveValue(MOCK_SAVE_FAIL_NICKNAME);
+  });
+
+  it('메뉴에서 설정을 누르면 설정 화면으로 간다', async () => {
+    render(
+      <MemoryRouter initialEntries={['/profile']}>
+        <Routes>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '설정' }));
+
+    expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 });

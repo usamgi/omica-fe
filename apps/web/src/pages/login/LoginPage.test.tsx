@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from './LoginPage';
+
+const renderWithRouter = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('LoginPage', () => {
   afterEach(() => {
@@ -10,7 +15,7 @@ describe('LoginPage', () => {
 
   it('iOS 앱에서는 Apple 로그인 버튼을 함께 보여 준다', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone) OmicaApp/ios' });
-    render(<LoginPage />);
+    renderWithRouter(<LoginPage />);
 
     expect(screen.getByRole('button', { name: '카카오로 계속하기' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Google로 계속하기' })).toBeInTheDocument();
@@ -19,7 +24,7 @@ describe('LoginPage', () => {
 
   it('Android 앱에서는 Apple 로그인 버튼을 보여 주지 않는다', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 16) OmicaApp/android' });
-    render(<LoginPage />);
+    renderWithRouter(<LoginPage />);
 
     expect(screen.getByRole('button', { name: '카카오로 계속하기' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apple로 계속하기' })).not.toBeInTheDocument();
@@ -27,8 +32,28 @@ describe('LoginPage', () => {
 
   it('앱 밖 브라우저에서는 iPhone이어도 Apple 로그인 버튼을 보여 주지 않는다', () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone) Version/26.0 Safari/604.1' });
-    render(<LoginPage />);
+    renderWithRouter(<LoginPage />);
 
     expect(screen.queryByRole('button', { name: 'Apple로 계속하기' })).not.toBeInTheDocument();
+  });
+
+  it('로그아웃하고 넘어오면 완료 팝업을 띄우고, 확인을 누르면 닫는다', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { isLoggedOut: true } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('alertdialog', { name: '로그아웃했어요' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '확인' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('그냥 들어오면 완료 팝업을 띄우지 않는다', () => {
+    renderWithRouter(<LoginPage />);
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 });
