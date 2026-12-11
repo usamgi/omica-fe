@@ -6,6 +6,9 @@ import { ChevronDownIcon } from '@/shared/icons';
 import { useCountdown } from './use-countdown';
 import { useFold } from './use-fold';
 
+/** 접기 버튼은 16px 꺾쇠뿐이라 손가락으로 누르기 어렵습니다. 모양은 그대로 두고 보이지 않는 누름 영역만 사방 8px씩 넓혀 32×32로 만듭니다. */
+const FOLD_TOUCH_AREA = "after:absolute after:-inset-2 after:content-['']";
+
 interface TodayWordProps {
   /** 오늘의 단어. 아직 없으면 `null`이고 안내 문구를 보여 줍니다. */
   mission: TodayMission | null;
@@ -140,11 +143,11 @@ function ExpandedContent({
           ref={foldButtonRef}
           data-intro="fold"
           type="button"
+          aria-label="접기"
           aria-expanded
           onClick={onFold}
-          className="flex cursor-pointer items-center gap-1 text-body-s-medium leading-6 text-grey-500"
+          className={`relative flex cursor-pointer items-center text-grey-500 ${FOLD_TOUCH_AREA}`}
         >
-          접기
           <ChevronDownIcon className="size-4 rotate-180" />
         </button>
       </div>

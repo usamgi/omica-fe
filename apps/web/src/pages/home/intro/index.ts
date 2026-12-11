@@ -1,1 +1,1 @@
-export { useIntro } from './use-intro';
+export { useIntro, willPlayIntro } from './use-intro';

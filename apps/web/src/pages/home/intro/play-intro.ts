@@ -1,7 +1,8 @@
 /** 단어 카드가 펼쳐졌다 접히는 구간의 길이. 카드 키프레임의 시각은 모두 이 안의 비율입니다. */
 const CARD_TIMELINE_MS = 1750;
-/** 펼친 단어 카드의 높이 배율과 그 안에서 단어가 놓이는 높이 비율입니다. */
-const TALL_CARD_RATIO = 230 / 69.9;
+/** 펼친 단어 카드는 사진 영역과 같은 3:4라 높이가 폭의 4/3입니다. */
+const TALL_CARD_ASPECT = 4 / 3;
+/** 펼친 카드에서 단어 가운데가 놓이는 높이 비율입니다. 단어 위에 "오늘의 단어"가 들어갈 자리를 두려고 한가운데(0.5)보다 조금 아래에 놓습니다. */
 const WORD_CENTER_RATIO = 0.56;
 /** 펼친 카드에서 단어와 "오늘의 단어"를 키우는 배율과 둘 사이 간격입니다. */
 const WORD_SCALE = 2.2;
@@ -86,7 +87,7 @@ function placeAt(element: Element, scale: number, centerX: number, centerY: numb
 
 function playCardHeight(run: IntroRun, card: HTMLElement) {
   const short = `${card.offsetHeight}px`;
-  const tall = `${Math.round(card.offsetHeight * TALL_CARD_RATIO)}px`;
+  const tall = `${Math.round(card.offsetWidth * TALL_CARD_ASPECT)}px`;
   const { out, inOut } = run.easing;
 
   animate(
@@ -110,7 +111,7 @@ function playCardText(run: IntroRun, card: HTMLElement) {
 
   const cardRect = card.getBoundingClientRect();
   const centerX = cardRect.left + cardRect.width / 2;
-  const wordCenterY = cardRect.top + card.offsetHeight * TALL_CARD_RATIO * WORD_CENTER_RATIO;
+  const wordCenterY = cardRect.top + card.offsetWidth * TALL_CARD_ASPECT * WORD_CENTER_RATIO;
   const wordHeight = word.getBoundingClientRect().height;
   const big = placeAt(word, WORD_SCALE, centerX, wordCenterY);
   const bigStart = placeAt(word, WORD_START_SCALE, centerX, wordCenterY - WORD_START_RISE_PX);
