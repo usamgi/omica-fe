@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 
+import { useCloseOnEscape } from '@/shared/lib/use-close-on-escape';
+import { useFocusTrap } from '@/shared/lib/use-focus-trap';
 import { Scrim } from '@/shared/ui/scrim';
 
 interface DialogProps {
@@ -24,7 +26,7 @@ const BUTTON_CLASS =
  *
  * @remarks
  * 닫혀 있을 때도 그려 둔 채 투명하게 두어, 열 때 94%에서 커지며 나타나고 닫을 때 작아지며 사라집니다. 닫혀 있으면 `inert`라 누를 수도, Tab으로 갈 수도, 화면 낭독기가 읽을 수도 없습니다.
- * 열리면 포커스를 팝업으로 옮기고, 닫히면 열기 전에 포커스가 있던 곳(보통 팝업을 연 버튼)으로 돌려줍니다.
+ * 열리면 포커스를 첫 버튼(취소가 있으면 취소)으로 옮겨, Enter를 잘못 눌러도 확인되지 않게 합니다. 열려 있는 동안 Tab은 팝업 안에서만 돌고, 닫히면 열기 전에 포커스가 있던 곳(보통 팝업을 연 버튼)으로 돌려줍니다.
  */
 export function Dialog({
   isOpen,
@@ -39,36 +41,22 @@ export function Dialog({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    // `visibility: hidden`이면 focus()가 무시되므로, 닫힌 팝업은 숨기지 않고 투명하게만 둔다
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialogRef.current?.focus();
-    return () => opener?.focus();
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [isOpen, onClose]);
+  // 닫힌 팝업은 숨기지 않고 투명하게만 두므로(`visibility: hidden`이면 focus()가 무시된다) 열리자마자 안으로 포커스를 옮길 수 있다
+  useFocusTrap(isOpen, dialogRef);
+  useCloseOnEscape(isOpen, onClose);
 
   return (
     <>
       <Scrim isOpen={isOpen} onClick={onClose} />
       <div
         ref={dialogRef}
-        tabIndex={-1}
         role="alertdialog"
         aria-modal
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         aria-hidden={!isOpen}
         inert={!isOpen}
-        className={`fixed top-1/2 left-1/2 z-50 flex w-80 -translate-1/2 flex-col gap-6 rounded-3xl border border-grey-100 bg-white px-6 pt-8 pb-6 transition-[opacity,scale] duration-[200ms,220ms] ease-[ease,var(--ease-screen)] outline-none ${isOpen ? 'scale-100 opacity-100' : 'scale-94 opacity-0'}`}
+        className={`fixed top-1/2 left-1/2 z-50 flex w-80 -translate-1/2 flex-col gap-6 rounded-3xl border border-grey-100 bg-white px-6 pt-8 pb-6 transition-[opacity,scale] duration-[200ms,220ms] ease-[ease,var(--ease-screen)] ${isOpen ? 'scale-100 opacity-100' : 'scale-94 opacity-0'}`}
       >
         <div className="flex flex-col gap-2 text-center">
           <h2 id={titleId} className="text-heading-h2 break-keep text-grey-900">

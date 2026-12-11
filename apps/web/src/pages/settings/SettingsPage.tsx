@@ -5,13 +5,13 @@ import type { LoginPageState } from '@/pages/login/login-state';
 import { tokenStorage } from '@/shared/auth/token-storage';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
+import { SettingsCard, SettingsLinkRow } from '@/shared/ui/settings-card';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { AccountRow } from './AccountRow';
 import { useBlockedUsersStore } from './blocked/blocked-users-store';
 import { MOCK_APP_VERSION, MOCK_SETTINGS } from './mock/settings';
-import { SettingsCard, SettingsLinkRow } from './SettingsCard';
 import { Switch } from './Switch';
 
 /** 계정 연동이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */

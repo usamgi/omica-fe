@@ -20,7 +20,7 @@ import { getMockMissionDays, MY_ID } from './mock/mission-days';
  * @remarks
  * 그룹 API가 없어서 목 데이터를 씁니다.
  * 명세 N대로 내가 아직 안 올려 잠긴 그룹에서 공유를 누르면 잠겼다고 알립니다.
- * 공유하기(O)와 그룹 설정(N-1) 화면이 아직 없어 그 밖에는 준비 중 토스트를 띄웁니다.
+ * 설정 아이콘을 누르면 그룹 내 설정으로 갑니다. 공유하기(O) 화면은 아직 없어 그 밖에는 준비 중 토스트를 띄웁니다.
  * @name GroupDetailPage
  */
 export function GroupDetailPage() {
@@ -56,7 +56,7 @@ export function GroupDetailPage() {
         onShare={() =>
           group.isOpen ? showPreparing() : showToast('아직 잠긴 그룹이에요', { hasCheck: false })
         }
-        onSettings={showPreparing}
+        onSettings={() => transitionNavigate(`/groups/${group.id}/settings`)}
       />
       <GroupDetailBody
         days={getMockMissionDays(group)}
