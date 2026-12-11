@@ -10,6 +10,8 @@ interface GroupNicknameFormProps {
   onChange: (nickname: string) => void;
   /** 하단 버튼 문구. 만들 때는 `다음`, 고칠 때는 `완료`입니다. */
   submitLabel: string;
+  /** 저장 중이면 하단 버튼을 꺼서 두 번 보내지 않게 합니다. */
+  isSubmitting?: boolean;
   onSubmit: () => void;
   onBack: () => void;
 }
@@ -24,6 +26,7 @@ export function GroupNicknameForm({
   nickname,
   onChange,
   submitLabel,
+  isSubmitting = false,
   onSubmit,
   onBack,
 }: GroupNicknameFormProps) {
@@ -52,7 +55,11 @@ export function GroupNicknameForm({
           />
         </div>
       </div>
-      <BottomCta label={submitLabel} disabled={nickname.trim() === ''} onClick={onSubmit} />
+      <BottomCta
+        label={submitLabel}
+        disabled={nickname.trim() === '' || isSubmitting}
+        onClick={onSubmit}
+      />
     </main>
   );
 }

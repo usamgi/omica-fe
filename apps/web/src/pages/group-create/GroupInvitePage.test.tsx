@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Toast } from '@/shared/ui/toast';
@@ -9,10 +9,25 @@ import { useToastStore } from '@/shared/ui/toast/toast-store';
 import { useGroupCreateStore } from './group-create-store';
 import { GroupInvitePage } from './GroupInvitePage';
 
+const CREATED_ROOM = {
+  roomId: 'room-1',
+  name: '우3기',
+  emoji: '🐣',
+  myNickname: '서현',
+  memberCount: 1,
+  maxMembers: 8,
+  inviteCode: 'AB12CD34',
+  inviteUrl: 'https://omica.app/i/AB12CD34',
+  createdAt: '2026-12-11T03:00:00Z',
+};
+
 function renderInvitePage() {
   render(
-    <MemoryRouter>
-      <GroupInvitePage />
+    <MemoryRouter initialEntries={['/groups/new/invite']}>
+      <Routes>
+        <Route path="/groups/new" element={<p>그룹 이름 화면</p>} />
+        <Route path="/groups/new/invite" element={<GroupInvitePage />} />
+      </Routes>
       <Toast />
     </MemoryRouter>,
   );
@@ -20,16 +35,27 @@ function renderInvitePage() {
 
 describe('GroupInvitePage', () => {
   beforeEach(() => {
-    useGroupCreateStore.setState({ name: '우3기', emoji: '🐣', nickname: '서현' });
+    useGroupCreateStore.setState({ createdRoom: CREATED_ROOM });
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   });
 
-  it('만든 그룹 이름으로 완료를 안내한다', () => {
+  it('만든 그룹 이름으로 완료를 안내하고, 서버가 준 최대 인원, 초대 링크, 개설일을 보여 준다', () => {
     renderInvitePage();
 
     expect(
       screen.getByRole('heading', { name: "'우3기' 그룹이 만들어졌어요" }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/8명까지 참여할 수 있어요/)).toBeInTheDocument();
+    expect(screen.getByText('https://omica.app/i/AB12CD34')).toBeInTheDocument();
+    expect(screen.getByText('개설일: 2026.12.11')).toBeInTheDocument();
+  });
+
+  it('만든 그룹이 없으면(새로고침 등) 그룹 만들기 처음으로 돌려보낸다', () => {
+    useGroupCreateStore.setState({ createdRoom: null });
+
+    renderInvitePage();
+
+    expect(screen.getByText('그룹 이름 화면')).toBeInTheDocument();
   });
 
   it('복사 버튼을 누르면 초대 문구를 클립보드에 넣고 복사 완료를 알린다', async () => {
@@ -40,7 +66,8 @@ describe('GroupInvitePage', () => {
 
     const copied = await navigator.clipboard.readText();
     expect(copied).toContain("서현님이 '우3기' 그룹에 초대했어요.");
-    expect(copied).toContain('초대 코드: WN38ZO19');
+    expect(copied).toContain('초대 코드: AB12CD34');
+    expect(copied).toContain('https://omica.app/i/AB12CD34');
     expect(screen.getByRole('status')).toHaveTextContent('링크 복사 완료');
   });
 
