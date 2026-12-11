@@ -399,14 +399,124 @@ describe('GroupPhotoDetailPage', () => {
     expect(within(sheet).queryByRole('listitem')).not.toBeInTheDocument();
   });
 
-  it('댓글의 더보기를 누르면 아직 준비 중이라고 알린다', async () => {
+  it('내 댓글의 더보기에는 삭제하기만 있고, 누르면 확인 없이 지우고 지웠다고 알린다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
+    await user.type(
+      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
+      '지울 댓글{Enter}',
+    );
 
+    await user.click(within(sheet).getByRole('button', { name: '지우 댓글 메뉴' }));
+    const menu = screen.getByRole('menu', { name: '지우 댓글 메뉴' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['삭제하기']);
+    await user.click(within(menu).getByRole('menuitem', { name: '삭제하기' }));
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('댓글을 지웠어요');
+    await waitFor(() => expect(within(sheet).getAllByRole('listitem')).toHaveLength(1));
+    expect(sheet).not.toHaveTextContent('지울 댓글');
+  });
+
+  it('남의 댓글의 더보기에는 신고하기와 차단하기가 있고, Esc를 누르면 메뉴만 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    const menu = screen.getByRole('menu', { name: '민지 댓글 메뉴' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['신고하기', '차단하기']);
+    expect(within(menu).getByRole('menuitem', { name: '신고하기' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
+  });
+
+  it('메뉴에서 위아래 방향키로 항목을 옮기고, 끝에서는 반대쪽 끝으로 돈다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
     await user.click(screen.getByRole('button', { name: '댓글 1개' }));
     await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    const report = screen.getByRole('menuitem', { name: '신고하기' });
+    const block = screen.getByRole('menuitem', { name: '차단하기' });
 
-    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    await user.keyboard('{ArrowDown}');
+    expect(block).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(report).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(block).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(report).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(block).toHaveFocus();
+  });
+
+  it('신고하기를 누르면 확인을 묻고, 신고하면 접수됐다고 알리며 댓글은 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '신고하기' }));
+
+    const confirm = screen.getByRole('alertdialog', { name: '이 댓글을 신고할까요?' });
+    expect(confirm).toHaveTextContent('누가 신고했는지는 알리지 않아요');
+    await user.click(within(confirm).getByRole('button', { name: '신고' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
+    expect(screen.getByRole('dialog', { name: '댓글 1' })).toHaveTextContent('양말 너무 귀엽다');
+  });
+
+  it('신고나 차단을 취소하면 아무것도 하지 않고 댓글 시트는 열린 채로 둔다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '댓글 1' })).toHaveTextContent('양말 너무 귀엽다');
+    expect(screen.queryByText('민지님을 차단했어요')).not.toBeInTheDocument();
+  });
+
+  it('차단하면 그 사람의 댓글이 다른 사진에서도 빠지고, 시트는 열린 채로 차단했다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+    await user.click(screen.getByRole('button', { name: '댓글 4개' }));
+
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+    const confirm = screen.getByRole('alertdialog', { name: '민지님을 차단할까요?' });
+    expect(confirm).toHaveTextContent('민지님에게는 알리지 않아요');
+    await user.click(within(confirm).getByRole('button', { name: '차단' }));
+
+    const sheet = screen.getByRole('dialog', { name: '댓글 3' });
+    expect(await screen.findByRole('status')).toHaveTextContent('민지님을 차단했어요');
+    await waitFor(() => expect(within(sheet).getAllByRole('listitem')).toHaveLength(3));
+    expect(sheet).not.toHaveTextContent('민지');
+
+    await user.click(within(sheet).getByRole('button', { name: '댓글 3 닫기' }));
+    await swipe(300, 200);
+
+    expect(screen.getByRole('button', { name: '댓글 0개' })).toBeInTheDocument();
   });
 
   it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {

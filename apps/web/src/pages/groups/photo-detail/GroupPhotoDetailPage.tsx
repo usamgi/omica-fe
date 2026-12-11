@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
+import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { TopBar } from '@/shared/ui/top-bar';
 
+import type { CommentAction } from './CommentMenu';
 import { CommentSheet } from './CommentSheet';
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
@@ -30,7 +32,7 @@ import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 
-/** 댓글 메뉴와 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
+/** 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
@@ -53,6 +55,12 @@ interface TrashState extends TrashNearness {
 /** 끌기 전 휴지통 상태 */
 const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
 
+/** 남의 댓글 메뉴에서 신고나 차단을 고르면 뜨는 확인 팝업 (ROM-04u1, 04u3) */
+interface CommentConfirm {
+  action: Exclude<CommentAction, 'delete'>;
+  comment: PhotoComment;
+}
+
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
 
@@ -63,7 +71,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 댓글 메뉴와 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
+ * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -128,7 +136,15 @@ function PhotoDetail({
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   // 댓글 시트에서 방금 남긴 댓글. 시트를 닫으면 지운다
   const [sentInSheetId, setSentInSheetId] = useState<string | null>(null);
-  const { commentsOf, send: sendCommentTo } = usePhotoComments(initialComments, me);
+  const {
+    commentsOf,
+    send: sendCommentTo,
+    remove: removeComment,
+    block: blockAuthor,
+  } = usePhotoComments(initialComments, me);
+  // 닫히는 동안에도 글이 남도록 팝업 내용과 열림을 따로 둔다
+  const [confirm, setConfirm] = useState<CommentConfirm | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const { toast, show: showToast } = usePhotoToast();
   const { photos, attach, move, remove, lastAttached } = usePhotoStickers(initialPhotos, me);
   const [trash, setTrash] = useState(FAR_FROM_TRASH);
@@ -184,6 +200,28 @@ function PhotoDetail({
   const closeComments = () => {
     setIsCommentsOpen(false);
     setSentInSheetId(null);
+  };
+
+  // 내 댓글은 확인 없이 바로 지우고, 남의 댓글은 확인 팝업을 띄운다 (ROM-04n3, 04u1, 04u3)
+  const selectCommentMenu = (action: CommentAction, comment: PhotoComment) => {
+    if (action === 'delete') {
+      removeComment(photo.id, comment.id);
+      showToast('댓글을 지웠어요');
+      return;
+    }
+    setConfirm({ action, comment });
+    setIsConfirmOpen(true);
+  };
+
+  const confirmComment = () => {
+    if (!confirm) return;
+    setIsConfirmOpen(false);
+    if (confirm.action === 'report') {
+      showToast('신고가 접수됐어요');
+      return;
+    }
+    blockAuthor(confirm.comment.author);
+    showToast(`${confirm.comment.author.name}님을 차단했어요`);
   };
 
   /** 화면에 그려진 사진 카드의 자리 */
@@ -342,12 +380,23 @@ function PhotoDetail({
       ) : null}
       <CommentSheet
         isOpen={isCommentsOpen}
-        onClose={closeComments}
+        // 확인 팝업이 열려 있으면 Esc는 팝업만 닫는다
+        onClose={isConfirmOpen ? () => setIsConfirmOpen(false) : closeComments}
         comments={comments}
         highlightId={sentInSheetId}
         onSend={(text) => setSentInSheetId(sendCommentTo(photo.id, text).id)}
-        onMore={() => showToast(NOT_READY_MESSAGE)}
+        onMenuSelect={selectCommentMenu}
       />
+      {/* 댓글 시트보다 위에 막과 팝업을 띄운다 */}
+      <div className="relative z-60">
+        <Dialog
+          isOpen={isConfirmOpen}
+          onClose={() => setIsConfirmOpen(false)}
+          {...confirmText(confirm)}
+          cancelLabel="취소"
+          onConfirm={confirmComment}
+        />
+      </div>
       <EmojiPickerSheet
         isOpen={isPickerOpen}
         onClose={() => setIsPickerOpen(false)}
@@ -356,6 +405,23 @@ function PhotoDetail({
       />
     </main>
   );
+}
+
+/** 신고(ROM-04u1)와 차단(ROM-04u3) 확인 팝업의 글 */
+function confirmText(confirm: CommentConfirm | null) {
+  if (confirm?.action === 'block') {
+    const { name } = confirm.comment.author;
+    return {
+      title: `${name}님을 차단할까요?`,
+      description: `서로의 사진과 반응, 댓글이 안 보여요\n${name}님에게는 알리지 않아요`,
+      confirmLabel: '차단',
+    };
+  }
+  return {
+    title: '이 댓글을 신고할까요?',
+    description: '운영팀이 확인하고 조치해요\n누가 신고했는지는 알리지 않아요',
+    confirmLabel: '신고',
+  };
 }
 
 /** 숨기기 버튼 아이콘. 켜면 0.2초 동안 감긴 눈(아이콘 자체가 50% 투명)으로 바뀝니다. */

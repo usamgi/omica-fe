@@ -36,6 +36,13 @@
   --animate-comment-enter: comment-enter 300ms ease both;
   /** 방금 남긴 댓글 줄이 0.64초 밝게 남았다가 흐려진다(ROM-04d2) */
   --animate-comment-highlight: comment-highlight 1.6s ease-out both;
+  /** 지운 댓글 줄이 0.2초 동안 투명해지며 왼쪽 12px로 빠진다(ROM-04n3) */
+  --animate-comment-leave: comment-leave 200ms ease both;
+  /** 댓글 ⋯를 누르면 그 줄이 0.15초 동안 회색 카드로 떠오른다(ROM-04n2) */
+  --animate-comment-lift: comment-lift 150ms ease both;
+  /** 댓글 메뉴가 92%에서 커지며 나타난다(ROM-04n2). 불투명도 0.16초, 크기 0.2초 */
+  --animate-comment-menu:
+    comment-menu-fade 160ms ease both, comment-menu-scale 200ms var(--ease-bounce) both;
   --animate-screen-enter:
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
@@ -127,6 +134,31 @@
     from {
       translate: 0 6px;
       opacity: 0;
+    }
+  }
+
+  @keyframes comment-leave {
+    to {
+      translate: -12px 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes comment-lift {
+    from {
+      background-color: var(--color-grey-800);
+    }
+  }
+
+  @keyframes comment-menu-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes comment-menu-scale {
+    from {
+      scale: 0.92;
     }
   }
 

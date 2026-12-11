@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 
 import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 import { ChevronUpIcon, MoreIcon } from '@/shared/icons';
 import { limitCharacters } from '@/shared/lib/text-length';
 
 import emptyIcon from './comment-empty.svg';
+import { CommentContent } from './CommentContent';
+import { CommentMenu, type CommentAction } from './CommentMenu';
 import type { PhotoComment } from './group-photo';
 import { PhotoSheet } from './PhotoSheet';
 import { MAX_COMMENT_LENGTH } from './PhotoInputBar';
@@ -16,6 +18,8 @@ const SHEET_HEIGHT = 470;
 const RAISED_TOP = 117;
 /** 손잡이와 제목 줄 높이(px). 구분선은 그 아래 목록 쪽에 붙습니다. */
 const HEADER_HEIGHT = 68;
+/** 지운 댓글 줄이 빠지는 시간(ms). 다 빠지면 남은 줄을 다시 그립니다 (ROM-04n3). */
+const LEAVE_DURATION = 200;
 
 interface CommentSheetProps {
   isOpen: boolean;
@@ -26,8 +30,8 @@ interface CommentSheetProps {
   highlightId: string | null;
   /** 보내기를 누르면 앞뒤 공백을 지운 글로 불립니다. */
   onSend: (text: string) => void;
-  /** 댓글의 ⋯를 누르면 불립니다. */
-  onMore: (comment: PhotoComment) => void;
+  /** 댓글 메뉴에서 고르면 불립니다. 메뉴는 먼저 닫힙니다 (ROM-04n2, 04u). */
+  onMenuSelect: (action: CommentAction, comment: PhotoComment) => void;
 }
 
 /**
@@ -36,6 +40,7 @@ interface CommentSheetProps {
  * @remarks
  * 최신 댓글이 맨 위입니다. 열 때마다 줄이 아래 6px에서 떠오르고, 아래에 가려진 댓글이 있으면 '이전 댓글 n개'를 띄웁니다.
  * 입력하다 키보드가 올라오면 시트 위 끝이 화면 위 117px까지 올라와 키보드 위에 붙습니다. 보내면 목록 맨 위로 스크롤합니다.
+ * 댓글의 ⋯를 누르면 메뉴가 뜹니다. 열린 동안 댓글이 빠지면 그 줄이 왼쪽으로 빠진 뒤 남은 줄이 다시 떠오릅니다.
  */
 export function CommentSheet({
   isOpen,
@@ -43,13 +48,18 @@ export function CommentSheet({
   comments,
   highlightId,
   onSend,
-  onMore,
+  onMenuSelect,
 }: CommentSheetProps) {
   const [draft, setDraft] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
   const [openCount, setOpenCount] = useState(0);
   const [wasOpen, setWasOpen] = useState(isOpen);
+  const [menu, setMenu] = useState<{ comment: PhotoComment; anchor: DOMRect } | null>(null);
+  // 그리는 댓글. 빠지는 줄이 사라질 때까지는 빠지기 전 목록을 그린다
+  const [shownComments, setShownComments] = useState(comments);
+  const [prevComments, setPrevComments] = useState(comments);
+  const [leavingIds, setLeavingIds] = useState<string[]>([]);
   const keyboardHeight = useKeyboardHeight();
   const visibleHeight = useVisibleHeight();
   const isRaised = useKeyboardOpen(isTyping);
@@ -62,8 +72,27 @@ export function CommentSheet({
     if (isOpen) setOpenCount(openCount + 1);
   }
 
+  if (prevComments !== comments) {
+    setPrevComments(comments);
+    const kept = new Set(comments.map(({ id }) => id));
+    const goneIds = shownComments.filter(({ id }) => !kept.has(id)).map(({ id }) => id);
+    if (isOpen && goneIds.length > 0) setLeavingIds(goneIds);
+    else setShownComments(comments);
+  }
+
+  // 빠지는 줄이 사라지면 남은 줄을 새로 그려 다시 떠오르게 한다
+  useEffect(() => {
+    if (leavingIds.length === 0) return;
+    const timer = setTimeout(() => {
+      setLeavingIds([]);
+      setShownComments(comments);
+      setOpenCount((count) => count + 1);
+    }, LEAVE_DURATION);
+    return () => clearTimeout(timer);
+  }, [leavingIds, comments]);
+
   const sheetHeight = isRaised ? visibleHeight - RAISED_TOP : SHEET_HEIGHT;
-  const newestFirst = [...comments].reverse();
+  const newestFirst = [...shownComments].reverse();
   const hasText = draft.trim().length > 0;
 
   // 목록 아래로 가려진 댓글 수
@@ -74,7 +103,7 @@ export function CommentSheet({
     const rows = [...list.querySelectorAll('li')];
     setHiddenCount(rows.filter((row) => row.offsetTop + row.offsetHeight > bottom + 1).length);
   };
-  useLayoutEffect(measureHidden, [comments, sheetHeight, isOpen]);
+  useLayoutEffect(measureHidden, [shownComments, sheetHeight, isOpen]);
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -85,128 +114,145 @@ export function CommentSheet({
     listRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
+  const openMenu = (comment: PhotoComment, row: HTMLElement) => {
+    if ('vibrate' in navigator) navigator.vibrate(10);
+    setMenu({ comment, anchor: row.getBoundingClientRect() });
+  };
+
+  const selectMenu = (action: CommentAction) => {
+    if (!menu) return;
+    setMenu(null);
+    onMenuSelect(action, menu.comment);
+  };
+
   return (
-    <PhotoSheet
-      isOpen={isOpen}
-      onClose={onClose}
-      title={comments.length > 0 ? `댓글 ${comments.length}` : '댓글'}
-      keyboardHeight={isRaised ? keyboardHeight : 0}
-    >
-      <div
-        style={{ height: sheetHeight - HEADER_HEIGHT }}
-        className="flex flex-col border-t border-white-opacity-100 transition-[height] duration-250 ease-screen"
+    <>
+      <PhotoSheet
+        isOpen={isOpen}
+        // 메뉴가 열려 있으면 Esc는 메뉴만 닫는다
+        onClose={menu ? () => setMenu(null) : onClose}
+        title={comments.length > 0 ? `댓글 ${comments.length}` : '댓글'}
+        keyboardHeight={isRaised ? keyboardHeight : 0}
       >
         <div
-          ref={listRef}
-          data-sheet-scroll
-          onScroll={measureHidden}
-          className="relative min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain"
+          style={{ height: sheetHeight - HEADER_HEIGHT }}
+          className="flex flex-col border-t border-white-opacity-100 transition-[height] duration-250 ease-screen"
         >
-          {comments.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 pt-10.25">
-              <img src={emptyIcon} alt="" width={40} height={36} />
-              <div className="flex flex-col items-center gap-2 text-center">
-                <p className="text-title-month text-white">아직 댓글이 없어요</p>
-                <p className="text-body-s-medium text-grey-400">첫 마디를 남겨 보세요!</p>
+          <div
+            ref={listRef}
+            data-sheet-scroll
+            onScroll={measureHidden}
+            className="relative min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto overscroll-contain"
+          >
+            {shownComments.length === 0 ? (
+              <div className="flex flex-col items-center gap-4 pt-10.25">
+                <img src={emptyIcon} alt="" width={40} height={36} />
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <p className="text-title-month text-white">아직 댓글이 없어요</p>
+                  <p className="text-body-s-medium text-grey-400">첫 마디를 남겨 보세요!</p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <ul key={openCount} className="pt-2.25">
-              {newestFirst.map((comment) => (
-                <CommentRow
-                  key={comment.id}
-                  comment={comment}
-                  isHighlighted={comment.id === highlightId}
-                  onMore={() => onMore(comment)}
-                />
-              ))}
-            </ul>
-          )}
-          {hiddenCount > 0 ? (
-            <button
-              type="button"
-              onClick={() =>
-                listRef.current?.scrollTo?.({
-                  top: listRef.current.scrollHeight,
-                  behavior: 'smooth',
-                })
-              }
-              className="sticky bottom-0 h-5.5 w-full bg-grey-800 pt-0.5 text-center text-caption-m-medium whitespace-pre text-grey-400"
-            >
-              {`↓  이전 댓글 ${hiddenCount}개`}
-            </button>
-          ) : null}
-        </div>
-        {/* 키보드가 올라오면 키보드가 아래 여백을 대신한다 */}
-        <form
-          onSubmit={send}
-          className={`shrink-0 bg-grey-900 px-4 pt-2.5 transition-[padding] duration-250 ease-screen ${
-            isRaised ? 'pb-1' : 'pb-4.5'
-          }`}
-        >
-          <div className="relative h-12 rounded-3xl border border-white-opacity-100 bg-white-opacity-100">
-            <input
-              ref={inputRef}
-              value={draft}
-              onChange={(event) =>
-                setDraft(limitCharacters(event.target.value, MAX_COMMENT_LENGTH))
-              }
-              onFocus={() => setIsTyping(true)}
-              onBlur={() => setIsTyping(false)}
-              placeholder="사진에 한마디를 남겨보세요"
-              aria-label="댓글 남기기"
-              enterKeyHint="send"
-              autoComplete="off"
-              className="size-full rounded-3xl bg-transparent pr-12 pl-[1.0625rem] text-body-l-semibold text-white outline-none placeholder:text-grey-400"
-            />
-            <button
-              type="submit"
-              aria-label="댓글 보내기"
-              disabled={!hasText}
-              // 누르는 동안 입력이 포커스를 잃어 키보드가 내려가지 않게 한다
-              onPointerDown={(event) => event.preventDefault()}
-              className={`absolute top-1.25 right-1.75 flex size-9 items-center justify-center rounded-full ${
-                hasText ? 'bg-white text-grey-900' : 'bg-grey-100 text-grey-400'
-              }`}
-            >
-              <ChevronUpIcon />
-            </button>
+            ) : (
+              <ul key={openCount} className="pt-2.25">
+                {newestFirst.map((comment) => (
+                  <CommentRow
+                    key={comment.id}
+                    comment={comment}
+                    isHighlighted={comment.id === highlightId}
+                    isLeaving={leavingIds.includes(comment.id)}
+                    onMore={(row) => openMenu(comment, row)}
+                  />
+                ))}
+              </ul>
+            )}
+            {hiddenCount > 0 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  listRef.current?.scrollTo?.({
+                    top: listRef.current.scrollHeight,
+                    behavior: 'smooth',
+                  })
+                }
+                className="sticky bottom-0 h-5.5 w-full bg-grey-800 pt-0.5 text-center text-caption-m-medium whitespace-pre text-grey-400"
+              >
+                {`↓  이전 댓글 ${hiddenCount}개`}
+              </button>
+            ) : null}
           </div>
-        </form>
-      </div>
-    </PhotoSheet>
+          {/* 키보드가 올라오면 키보드가 아래 여백을 대신한다 */}
+          <form
+            onSubmit={send}
+            className={`shrink-0 bg-grey-900 px-4 pt-2.5 transition-[padding] duration-250 ease-screen ${
+              isRaised ? 'pb-1' : 'pb-4.5'
+            }`}
+          >
+            <div className="relative h-12 rounded-3xl border border-white-opacity-100 bg-white-opacity-100">
+              <input
+                ref={inputRef}
+                value={draft}
+                onChange={(event) =>
+                  setDraft(limitCharacters(event.target.value, MAX_COMMENT_LENGTH))
+                }
+                onFocus={() => setIsTyping(true)}
+                onBlur={() => setIsTyping(false)}
+                placeholder="사진에 한마디를 남겨보세요"
+                aria-label="댓글 남기기"
+                enterKeyHint="send"
+                autoComplete="off"
+                className="size-full rounded-3xl bg-transparent pr-12 pl-[1.0625rem] text-body-l-semibold text-white outline-none placeholder:text-grey-400"
+              />
+              <button
+                type="submit"
+                aria-label="댓글 보내기"
+                disabled={!hasText}
+                // 누르는 동안 입력이 포커스를 잃어 키보드가 내려가지 않게 한다
+                onPointerDown={(event) => event.preventDefault()}
+                className={`absolute top-1.25 right-1.75 flex size-9 items-center justify-center rounded-full ${
+                  hasText ? 'bg-white text-grey-900' : 'bg-grey-100 text-grey-400'
+                }`}
+              >
+                <ChevronUpIcon />
+              </button>
+            </div>
+          </form>
+        </div>
+      </PhotoSheet>
+      {menu ? (
+        <CommentMenu
+          comment={menu.comment}
+          anchor={menu.anchor}
+          onClose={() => setMenu(null)}
+          onSelect={selectMenu}
+        />
+      ) : null}
+    </>
   );
 }
 
 interface CommentRowProps {
   comment: PhotoComment;
   isHighlighted: boolean;
-  onMore: () => void;
+  /** 지워져 왼쪽으로 빠지는 중인지 (ROM-04n3) */
+  isLeaving: boolean;
+  /** ⋯를 누르면 이 줄과 함께 불립니다. 메뉴 카드가 줄 자리에 뜹니다. */
+  onMore: (row: HTMLElement) => void;
 }
 
-function CommentRow({ comment, isHighlighted, onMore }: CommentRowProps) {
-  const { author, text, timeText } = comment;
+function CommentRow({ comment, isHighlighted, isLeaving, onMore }: CommentRowProps) {
   return (
-    <li className="relative flex animate-comment-enter gap-3 px-5 py-2">
+    <li
+      className={`relative flex gap-3 px-5 py-2 ${isLeaving ? 'animate-comment-leave' : 'animate-comment-enter'}`}
+    >
       {isHighlighted ? (
         <span aria-hidden className="absolute inset-0 animate-comment-highlight" />
       ) : null}
-      <img
-        src={author.avatarUrl}
-        alt=""
-        className="relative size-9 shrink-0 rounded-full object-cover"
-      />
-      <div className="relative min-w-0 flex-1">
-        <p className="flex items-center gap-1.5">
-          <span className="text-body-l-semibold text-white">{author.name}</span>
-          <span className="text-body-s-medium text-grey-400">{timeText}</span>
-        </p>
-        <p className="text-body-l-semibold break-words text-grey-100">{text}</p>
-      </div>
+      <CommentContent comment={comment} />
       <button
         type="button"
-        aria-label={`${author.name} 댓글 메뉴`}
-        onClick={onMore}
+        aria-label={`${comment.author.name} 댓글 메뉴`}
+        aria-haspopup="menu"
+        onClick={(event) => onMore(event.currentTarget.closest('li') ?? event.currentTarget)}
         className="relative size-6 shrink-0 text-grey-400"
       >
         <MoreIcon />
