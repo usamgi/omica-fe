@@ -26,3 +26,16 @@ export interface MyInfo {
   roomCount: number;
   createdAt: string;
 }
+
+/** 내 정보 수정 요청. 바꿀 값만 보냅니다. 닉네임은 8자까지이고 이모지는 쓸 수 없습니다(`NICKNAME_INVALID`). */
+export interface MyInfoUpdateRequest {
+  nickname?: string;
+  language?: string;
+}
+
+/** 내 정보 수정 결과. 바뀐 뒤의 닉네임과 언어입니다. */
+export interface MyInfoUpdateResult {
+  memberId: string;
+  nickname: string;
+  language: string;
+}

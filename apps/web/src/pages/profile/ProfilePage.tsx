@@ -1,20 +1,22 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import type { MyInfo } from '@/services/members/member-types';
+import { useMyInfo } from '@/services/members/use-my-info';
+import { useUpdateNickname } from '@/services/members/use-update-nickname';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
 import { MOCK_CALENDAR, MOCK_TODAY } from './mock/calendar';
 import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
-import { saveMockNickname } from './mock/nickname';
-import { MOCK_PROFILE } from './mock/profile';
 import { NicknameSheet } from './nickname';
 import { useHasUnreadNotice } from './notice';
 import { PhotoCalendar } from './photo-calendar';
 import type { PhotoCropState } from './photo-crop';
-import { ProfileInfo } from './ProfileInfo';
+import { ProfileInfo, ProfileInfoFallback } from './ProfileInfo';
 import { ProfileMenu, type ProfileMenuItem } from './ProfileMenu';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
+import type { Profile } from './profile-types';
 
 /** 기본 이미지로 변경, 달 이동, 피드백 보내기가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
@@ -25,11 +27,16 @@ const MENU_PATHS: Partial<Record<ProfileMenuItem, string>> = {
   공지사항: '/profile/notices',
 };
 
+/** 서버의 내 정보를 프로필 위쪽에 보일 모양으로 바꿉니다. */
+function toProfile({ nickname, profileImageUrl, photoCount }: MyInfo): Profile {
+  return { nickname, avatarUrl: profileImageUrl, photoCount };
+}
+
 /**
  * @description 프로필 화면
  *
  * @remarks
- * 하단 탭이 없는 화면입니다. 서버가 붙기 전에는 `mock/`의 프로필과 2026년 11월 달력을 보여 주고, 바꾼 닉네임은 화면을 떠나면 사라집니다. 닉네임을 "실패"로 바꾸면 저장이 실패합니다.
+ * 하단 탭이 없는 화면입니다. 내 정보(프로필 사진, 닉네임, 올린 사진 수)는 서버에서 읽고, 바꾼 닉네임은 서버에 저장합니다. 달력은 아직 `mock/`의 2026년 11월을 보여 줍니다.
  * @internal
  * @name ProfilePage
  */
@@ -38,7 +45,9 @@ export function ProfilePage() {
   const hasUnreadNotice = useHasUnreadNotice();
   const showToast = useToast();
   const [isPhotoSheetOpen, setIsPhotoSheetOpen] = useState(false);
-  const [nickname, setNickname] = useState(MOCK_PROFILE.nickname);
+  const myInfo = useMyInfo(toProfile);
+  const updateNickname = useUpdateNickname();
+  const profile = myInfo.data;
   const [isNicknameSheetOpen, setIsNicknameSheetOpen] = useState(false);
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
@@ -53,11 +62,19 @@ export function ProfilePage() {
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div className="flex flex-col gap-2">
         <TopBar onBack={() => navigate(-1)} title="프로필" />
-        <ProfileInfo
-          profile={{ ...MOCK_PROFILE, nickname }}
-          onEditAvatar={() => setIsPhotoSheetOpen(true)}
-          onEditNickname={() => setIsNicknameSheetOpen(true)}
-        />
+        {profile ? (
+          <ProfileInfo
+            profile={profile}
+            onEditAvatar={() => setIsPhotoSheetOpen(true)}
+            onEditNickname={() => setIsNicknameSheetOpen(true)}
+          />
+        ) : (
+          <ProfileInfoFallback
+            isPending={!myInfo.error}
+            error={myInfo.error}
+            onRetry={() => void myInfo.refetch()}
+          />
+        )}
       </div>
       <div className="flex flex-col gap-4 px-4">
         <PhotoCalendar
@@ -89,16 +106,18 @@ export function ProfilePage() {
           navigate('/profile/photo-crop', { state: { photoUrl } satisfies PhotoCropState });
         }}
       />
-      <NicknameSheet
-        isOpen={isNicknameSheetOpen}
-        nickname={nickname}
-        onClose={() => setIsNicknameSheetOpen(false)}
-        onSubmit={async (next) => {
-          await saveMockNickname(next);
-          setNickname(next);
-          setIsNicknameSheetOpen(false);
-        }}
-      />
+      {/* 시트는 열 때의 닉네임으로 입력칸을 채우므로 내 정보를 읽은 뒤에 그린다 */}
+      {profile ? (
+        <NicknameSheet
+          isOpen={isNicknameSheetOpen}
+          nickname={profile.nickname}
+          onClose={() => setIsNicknameSheetOpen(false)}
+          onSubmit={async (next) => {
+            await updateNickname.mutateAsync(next);
+            setIsNicknameSheetOpen(false);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

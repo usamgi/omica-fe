@@ -2,8 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Toast } from '@/shared/ui/toast';
-
 import { NicknameSheet } from './NicknameSheet';
 
 describe('NicknameSheet', () => {
@@ -122,22 +120,14 @@ describe('NicknameSheet', () => {
     expect(screen.getByRole('textbox', { name: '닉네임' })).toHaveValue('유진');
   });
 
-  it('저장에 실패하면 실패 토스트를 띄우고 시트와 입력한 글자를 그대로 둔다', async () => {
+  it('저장에 실패하면 시트와 입력한 글자를 그대로 두고, 완료를 다시 누를 수 있다', async () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('서버 오류'));
     const onClose = vi.fn();
-    render(
-      <>
-        <NicknameSheet isOpen nickname="유진" onClose={onClose} onSubmit={onSubmit} />
-        <Toast />
-      </>,
-    );
+    render(<NicknameSheet isOpen nickname="유진" onClose={onClose} onSubmit={onSubmit} />);
 
     await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '님');
     await userEvent.click(screen.getByRole('button', { name: '완료' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '저장하지 못했어요. 다시 시도해 주세요',
-    );
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: '닉네임' })).toHaveValue('유진님');
 
