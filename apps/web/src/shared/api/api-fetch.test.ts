@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { ApiError, apiFetch, setSessionExpiredHandler } from './api-fetch';
+import { ApiError, apiFetch, renewAfterUnauthorized, setSessionExpiredHandler } from './api-fetch';
 
 const ok = (data: unknown) => Response.json({ success: true, data });
 const fail = (status: number, message: string) =>
@@ -346,5 +346,49 @@ describe('apiFetch 응답과 연결 처리', () => {
 
       await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
     });
+  });
+});
+
+describe('renewAfterUnauthorized', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const onExpired = vi.fn();
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
+    vi.stubGlobal('fetch', fetchMock);
+    setSessionExpiredHandler(onExpired);
+    tokenStorage.save({ accessToken: 'old', refreshToken: 'refresh-1' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+    onExpired.mockReset();
+    tokenStorage.clear();
+    setSessionExpiredHandler(null);
+  });
+
+  it('재발급되면 새 토큰을 넣고 로그인이 끝났다고 알리지 않는다', async () => {
+    fetchMock.mockResolvedValueOnce(ok({ accessToken: 'new', refreshToken: 'refresh-2' }));
+
+    await expect(renewAfterUnauthorized()).resolves.toBe('renewed');
+    expect(tokenStorage.getAccessToken()).toBe('new');
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it('재발급이 거절되면 로그인이 끝났다고 알린다', async () => {
+    fetchMock.mockResolvedValueOnce(fail(401, 'refresh 만료'));
+
+    await expect(renewAfterUnauthorized()).resolves.toBe('expired');
+    expect(onExpired).toHaveBeenCalledOnce();
+  });
+
+  it('서버 오류로 재발급하지 못하면 토큰을 남기고 알리지 않는다', async () => {
+    fetchMock.mockResolvedValueOnce(fail(503, '점검 중'));
+
+    await expect(renewAfterUnauthorized()).resolves.toBe('unavailable');
+    expect(tokenStorage.getRefreshToken()).toBe('refresh-1');
+    expect(onExpired).not.toHaveBeenCalled();
   });
 });

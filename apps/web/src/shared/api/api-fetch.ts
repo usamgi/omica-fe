@@ -143,7 +143,7 @@ async function readData<T>(
 }
 
 /** 재발급 결과. `renewed` 새 토큰을 받음, `expired` 다시 로그인해야 함, `unavailable` 네트워크·서버 오류로 지금은 알 수 없음 */
-type ReissueResult = 'renewed' | 'expired' | 'unavailable';
+export type ReissueResult = 'renewed' | 'expired' | 'unavailable';
 
 let reissuing: Promise<ReissueResult> | null = null;
 let onSessionExpired: (() => void) | null = null;
@@ -188,6 +188,18 @@ function reissueTokens() {
 }
 
 /**
+ * 401을 받은 요청이 부릅니다. 재발급하고, 로그인이 끝났으면 `setSessionExpiredHandler`로 정한 함수까지 부릅니다.
+ *
+ * @remarks
+ * `apiFetch`를 거치지 않는 연결(홈 실시간 SSE)도 같은 처리를 받으려고 내보냅니다.
+ */
+export async function renewAfterUnauthorized(): Promise<ReissueResult> {
+  const result = await reissueTokens();
+  if (result === 'expired') onSessionExpired?.();
+  return result;
+}
+
+/**
  * 백엔드 API를 부르고 응답의 `data`를 돌려줍니다. 실패하면 `ApiError`를 던집니다.
  *
  * @remarks
@@ -205,12 +217,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   let response = await send(path, options);
   let isSessionExpired = false;
   if (response.status === 401 && needsAuth) {
-    const result = await reissueTokens();
+    const result = await renewAfterUnauthorized();
     if (result === 'renewed') {
       response = await send(path, options);
     } else if (result === 'expired') {
       isSessionExpired = true;
-      onSessionExpired?.();
     }
   }
   return readData<T>(response, { signal: options.signal, isSessionExpired });
