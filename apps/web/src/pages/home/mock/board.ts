@@ -1,4 +1,4 @@
-import type { BoardPhoto, HomeBoard } from '@/pages/home/home-types';
+import type { BoardPhoto, BoardReaction, HomeBoard } from '@/pages/home/home-types';
 
 import chaewon from './photos/chaewon.jpg';
 import daeun from './photos/daeun.jpg';
@@ -61,15 +61,41 @@ const FRIENDS: [string, string][] = [
   ['지우', jiu],
 ];
 
+/** 가짜 반응이 달린 그룹. 뿅을 눌러도 아직 사진 상세로 가지 않아 어떤 값이든 됩니다. */
+const MOCK_GROUP_ID = 'mock-group';
+/** 모양이 서로 달라 어느 카드의 뿅인지 눈으로 구분하기 쉬운 것으로 골랐습니다. */
+const MOCK_EMOJIS = ['😍', '🔥', '😂', '👍', '🥹', '☁️'];
+/** 짧은 것과 8자를 넘는 것을 섞어, 말풍선 폭과 "…" 붙이기를 함께 봅니다. */
+const MOCK_COMMENTS = ['뭐야?!?!', '하늘 미쳤다', '여기 어디야 진짜로', '나도 가고 싶다'];
+/** 네 장에 한 장은 반응이 없어, 반응 없는 카드에는 뜨지 않는 것도 보입니다. */
+const NO_REACTION_EVERY = 4;
+
+function mockReactions(index: number): BoardReaction[] {
+  if (index % NO_REACTION_EVERY === NO_REACTION_EVERY - 1) return [];
+
+  return [
+    { kind: 'emoji', emoji: MOCK_EMOJIS[index % MOCK_EMOJIS.length], groupId: MOCK_GROUP_ID },
+    { kind: 'emoji', emoji: MOCK_EMOJIS[(index + 2) % MOCK_EMOJIS.length], groupId: MOCK_GROUP_ID },
+    { kind: 'comment', text: MOCK_COMMENTS[index % MOCK_COMMENTS.length], groupId: MOCK_GROUP_ID },
+  ];
+}
+
 const friendPhotos: BoardPhoto[] = FRIENDS.map(([authorName, photoUrl], index) => ({
   id: `friend-${index}`,
   authorName,
   photoUrl,
   isOpen: false,
+  reactions: mockReactions(index),
 }));
 const openFriendPhotos = friendPhotos.map((photo) => ({ ...photo, isOpen: true }));
 
-const myPhoto: BoardPhoto = { id: 'me', authorName: '나', photoUrl: me, isOpen: true };
+const myPhoto: BoardPhoto = {
+  id: 'me',
+  authorName: '나',
+  photoUrl: me,
+  isOpen: true,
+  reactions: mockReactions(0),
+};
 
 /** 개발 중에 주소의 `?mock=`으로 고르는 프레임 보드 상태입니다. */
 export const MOCK_BOARDS = {

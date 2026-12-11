@@ -11,6 +11,7 @@ function friend(photoId: string, memberId: string, uploadedAt: string): FriendPh
     thumbnailUrl: `https://img.test/${photoId}.jpg`,
     isOpen: true,
     uploadedAt,
+    previews: [],
   };
 }
 

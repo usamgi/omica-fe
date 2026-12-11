@@ -42,6 +42,13 @@ home/
 │   ├── fold-motion.ts        # 카드가 칩으로 빨려 들어가는 모션 (Web Animations)
 │   ├── countdown.ts          # 한국 시간 자정까지 남은 시간 (순수 함수)
 │   └── use-countdown.ts      # 1초마다 남은 시간 갱신
+├── reaction/                 # 반응 뿅. index.ts로 ReactionLayer만 내보낸다
+│   ├── ReactionLayer.tsx     # 프레임 보드 안에 깔리는 층. 떠 있는 뿅을 그리고 누르면 그 사진으로
+│   ├── ReactionPop.tsx       # 이모지나 한마디 하나. 튀며 커지고 줄며 사라진다 (Web Animations)
+│   ├── use-reaction-loop.ts  # 프레임 보드를 재서 시계에 넘기고, 새 사진이 오면 알린다
+│   ├── reaction-loop.ts      # 다음 뿅 시각, 동시 최대, 배율 단계, 새 사진 (React와 DOM을 모르는 시계)
+│   ├── reaction-rules.ts     # 배율 단계, 동시 최대, 간격, 종류, 자리 고르기, 한마디 줄임 (순수 함수)
+│   └── react-config.ts       # 조정값 REACT_CONFIG (시안 HOM-01p4)
 ├── intro/                    # 홈 인트로. index.ts로 useIntro와 willPlayIntro를 내보낸다
 │   ├── play-intro.ts         # 인트로 타임라인 (data-intro 표시가 붙은 요소를 움직인다)
 │   └── use-intro.ts          # 언제 틀지 정한다 (지금은 앱을 연 뒤 첫 진입 한 번)
@@ -129,9 +136,21 @@ useHasUnreadNotification ──────────────────�
 - 보내고 돌아온 홈에서는 인트로를 틀지 않는다(`useIntro`의 `isSkipped`). 디자이너 프로토타입처럼 촬영 화면이 걷히면 떠 있던 홈 위에서 바로 번쩍이고 내 사진이 내려앉는다. 인트로는 앱에 들어올 때만 돈다.
 - 보낸 뒤에도 친구 사진을 화면에서 열어 주지 않는다. 열림은 서버의 `isOpen`만 따르고, 보낸 뒤 다시 읽은 홈 보드가 내가 공유한 그룹의 사진을 연다. 화면에서 열면 고르지 않은 그룹의 사진까지 드러난다.
 
+### 반응 뿅
+
+- 친구 사진에 달린 이모지와 한마디(서버 `previews` → `BoardPhoto.reactions`)를 판 위로 하나씩 띄운다. 규칙과 숫자는 `reaction/react-config.ts`의 `REACT_CONFIG`에 모았다(Figma HOM-01p4).
+- 층은 `Board` 안에 프레임 보드와 같은 크기로 깔려 끌고 확대하면 카드와 함께 움직인다. 끄는 동안 React 상태를 바꾸지 않으려고, 차례마다 층의 화면 위 자리(`getBoundingClientRect`)로 배율과 보이는 카드를 잰다. 탭 바와 펼친 단어 카드는 `data-intro` 표시로, 판을 덮는 것(위쪽 칩, 단어 카드, 접힌 칩)은 `data-board-cover` 표시로 찾는다.
+- 보이는 카드의 25%(최소 1)까지 동시에 뜨고, 0.6배 미만은 없음, 0.85배 미만은 이모지만이다. 배율이 바뀐 것은 늦어도 0.5초 안에 알아채 안 되는 것을 지운다.
+- 자리는 프로토타입처럼 영역 안을 1px 간격으로 모두 보고, 일부라도 보이며(보이는 넓이 − 덮인 넓이 > 0) 어느 카드의 이름 칩도 가리지 않는 자리 중에서 고른다. 한마디 차례면 모든 카드에서 한마디를 먼저 찾는다.
+- 새 친구 사진이 맨 앞에 오면 떠 있던 것을 지우고 0.55초 뒤 그 카드에 먼저 띄운다. 내 사진을 막 올리고 들어온 홈은 2.8초 뒤 시작한다.
+- 뿅을 누르면 그 카드를 누른 것과 같다. 사진 상세가 아직 가짜 데이터라 지금은 "아직 준비 중이에요" 토스트다.
+- 촬영 후에는 내 카드에도 띄운다(서버 `myPhoto.previews`, 2026-12-12 백엔드 반영). 내 칸을 보낸 사진으로 바꿔 그릴 때도(`withSentShot`) 서버가 준 내 반응은 남긴다. 반응 층에 넘길 때 내 카드는 맨 뒤에 둔다. 맨 앞 카드로 새 친구 사진을 알아보기 때문이다.
+- 잠깐 떴다 사라지는 장식이라 스크린 리더와 Tab에서는 뺀다(`aria-hidden`, `tabIndex={-1}`). 같은 사진은 카드 버튼으로 연다.
+- `?mock=`의 가짜 보드에는 네 장에 세 장꼴로 가짜 반응이 있다.
+
 ### 순수 함수와 테스트
 
-배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 보낸 사진 넣기(`with-sent-shot`), 서버 응답 바꾸기(`home-board-mapper`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 기다림, 실패, 성공, `?mock=` 갈래는 `HomePage.test.tsx`가 훅을 바꿔 끼워 확인한다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
+배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 반응 뿅 규칙(`reaction-rules`)과 시계(`reaction-loop`), 보낸 사진 넣기(`with-sent-shot`), 서버 응답 바꾸기(`home-board-mapper`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 기다림, 실패, 성공, `?mock=` 갈래는 `HomePage.test.tsx`가 훅을 바꿔 끼워 확인한다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
 
 ---
 

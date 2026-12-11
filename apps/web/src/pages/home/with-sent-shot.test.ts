@@ -20,6 +20,22 @@ describe('withSentShot', () => {
     });
   });
 
+  it('보낸 사진으로 바꿔 그려도 서버가 준 내 사진의 반응은 남긴다', () => {
+    const reactions = [{ kind: 'emoji', emoji: '🔥', groupId: 'g-1' }] as const;
+    const withMine: HomeBoard = {
+      ...BOARD,
+      myPhoto: {
+        id: 'p-me',
+        authorName: '나',
+        photoUrl: 'me.jpg',
+        isOpen: true,
+        reactions: [...reactions],
+      },
+    };
+
+    expect(withSentShot(withMine, 'blob:sent', true).myPhoto.reactions).toEqual(reactions);
+  });
+
   it('열기 전에는 친구 사진을 모두 닫아 둔다', () => {
     const { friendPhotos } = withSentShot(BOARD, 'blob:sent', false);
 

@@ -17,7 +17,7 @@ import {
 } from './board-physics';
 
 /** 시안 화면의 폭. 이보다 좁은 폰에서는 프레임 보드 전체를 폭 비율만큼 줄여 시안과 같은 구성을 보여 줍니다. */
-const DESIGN_WIDTH = 402;
+export const DESIGN_WIDTH = 402;
 
 /** 이보다 적게 움직이면 끌기가 아니라 탭입니다. */
 const TAP_SLOP_PX = 6;

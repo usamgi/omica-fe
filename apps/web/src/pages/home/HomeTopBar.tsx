@@ -12,6 +12,8 @@ interface HomeTopBarProps {
 /**
  * @description 홈 화면 전용 상단 바. 알림과 프로필 화면으로 가는 링크가 있습니다.
  *
+ * @remarks
+ * 두 칩에 붙인 `data-board-cover`는 반응 뿅이 칩에 통째로 가려지는 자리를 피하는 표시입니다.
  * @internal
  * @name HomeTopBar
  */
@@ -20,10 +22,16 @@ export function HomeTopBar({ hasNewNotification }: HomeTopBarProps) {
 
   return (
     <header className="flex h-14 items-center justify-between px-4 py-2">
-      <h1 className="flex h-10 items-center rounded-full bg-white px-4 backdrop-blur-400">
+      <h1
+        data-board-cover
+        className="flex h-10 items-center rounded-full bg-white px-4 backdrop-blur-400"
+      >
         <OmicaLogoIcon className="h-6 w-auto" title="Omica" />
       </h1>
-      <nav className="flex h-10 items-center rounded-full bg-white px-2 text-grey-1000 backdrop-blur-400">
+      <nav
+        data-board-cover
+        className="flex h-10 items-center rounded-full bg-white px-2 text-grey-1000 backdrop-blur-400"
+      >
         <Link
           to="/notifications"
           aria-label={hasNewNotification ? '알림, 새 알림 있음' : '알림'}

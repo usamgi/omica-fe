@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 
 import type { BoardPhoto, HomeBoard } from '@/pages/home/home-types';
+import { ReactionLayer } from '@/pages/home/reaction';
 
 import {
   BOARD_HEIGHT,
@@ -148,6 +149,60 @@ function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
   );
 }
 
+interface FriendPhotoSlotsProps {
+  /** 친구 사진. `slots`와 같은 순서입니다. */
+  photos: BoardPhoto[];
+  slots: BoardSlot[];
+  /** 처음 그릴 때 있던 사진 id. 그 뒤에 들어온 사진만 커지며 나타납니다. */
+  initialIds: ReadonlySet<string>;
+  onOpenPhoto: (photo: BoardPhoto) => void;
+  onOpenLockedPhoto: (photo: BoardPhoto) => void;
+}
+
+/** 친구 사진 칸들. 사진 id로 그려서 새 사진이 오면 같은 카드가 새 자리로 미끄러집니다. */
+function FriendPhotoSlots({
+  photos,
+  slots,
+  initialIds,
+  onOpenPhoto,
+  onOpenLockedPhoto,
+}: FriendPhotoSlotsProps) {
+  return slots.map((slot, index) => {
+    const photo = photos[index];
+    const isNew = !initialIds.has(photo.id);
+
+    return (
+      <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isLatest={isNew && index === 0}>
+        <FriendPhotoCard
+          photo={photo}
+          onOpen={onOpenPhoto}
+          onOpenLocked={onOpenLockedPhoto}
+          revealDelayMs={revealDelay(slot)}
+        />
+      </PhotoSlot>
+    );
+  });
+}
+
+/**
+ * @description 반응 층에 넘길 카드와 보이는 카드 수를 셀 사진 칸
+ *
+ * @remarks
+ * 촬영 후(내 사진이 있으면)에는 내 칸도 뿅을 띄우고 셉니다. 내 칸은 맨 뒤에 둡니다. 반응 층은 맨 앞 카드로 새 친구 사진을 알아봅니다.
+ */
+function reactionTargets(board: HomeBoard, friendSlots: BoardSlot[], shotCount: number) {
+  const friendCards = friendSlots.map((slot, index) => ({
+    photo: board.friendPhotos[index],
+    slot,
+  }));
+
+  return {
+    cards: board.myPhoto ? [...friendCards, { photo: board.myPhoto, slot: MY_SLOT }] : friendCards,
+    photoSlots: board.myPhoto ? [MY_SLOT, ...friendSlots] : friendSlots,
+    isAfterShot: shotCount > 0,
+  };
+}
+
 interface BoardProps {
   board: HomeBoard;
   /** 촬영하기 칸을 누르면 불립니다. */
@@ -166,7 +221,7 @@ interface BoardProps {
  * @description 오늘의 단어로 찍은 사진이 벌집 모양으로 모이는 프레임 보드
  *
  * @remarks
- * 내 칸이 가운데이고 친구 사진은 최근 순으로 가까운 고리부터 채웁니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다.
+ * 내 칸이 가운데이고 친구 사진은 최근 순으로 가까운 고리부터 채웁니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다. 친구 사진에 달린 반응은 그 위로 하나씩 뿅 떠오르고, 누르면 그 사진을 누른 것과 같습니다.
  * @internal
  * @name Board
  */
@@ -195,26 +250,22 @@ export function Board({
           <InviteCard onInvite={onInvite} />
         </InviteMotion>
       </FixedSlot>
-      {friendSlots.map((slot, index) => {
-        const photo = board.friendPhotos[index];
-        const isNew = !initialIds.has(photo.id);
-
-        return (
-          <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isLatest={isNew && index === 0}>
-            <FriendPhotoCard
-              photo={photo}
-              onOpen={onOpenPhoto}
-              onOpenLocked={onOpenLockedPhoto}
-              revealDelayMs={revealDelay(slot)}
-            />
-          </PhotoSlot>
-        );
-      })}
+      <FriendPhotoSlots
+        photos={board.friendPhotos}
+        slots={friendSlots}
+        initialIds={initialIds}
+        onOpenPhoto={onOpenPhoto}
+        onOpenLockedPhoto={onOpenLockedPhoto}
+      />
       <MySlot
         myPhoto={board.myPhoto}
         shotCount={shotCount}
         onShoot={onShoot}
         onOpenPhoto={onOpenPhoto}
+      />
+      <ReactionLayer
+        {...reactionTargets(board, friendSlots, shotCount)}
+        onOpen={(photo) => (photo.isOpen ? onOpenPhoto(photo) : onOpenLockedPhoto(photo))}
       />
     </div>
   );
