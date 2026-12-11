@@ -1,10 +1,15 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
 import { attachBoardGesture } from './board-gesture';
 
 interface BoardViewportProps {
   /** 움직일 프레임 보드. 왼쪽 위를 기준으로 놓입니다. */
   children: ReactNode;
+  /**
+   * @description `true`면 이 화면을 마지막으로 떠날 때의 자리와 배율로 시작합니다. 처음 그릴 때만 읽습니다.
+   * @default false
+   */
+  canRestoreView?: boolean;
 }
 
 /**
@@ -15,15 +20,16 @@ interface BoardViewportProps {
  * @internal
  * @name BoardViewport
  */
-export function BoardViewport({ children }: BoardViewportProps) {
+export function BoardViewport({ children, canRestoreView = false }: BoardViewportProps) {
   const screenRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const [isRestoring] = useState(canRestoreView);
 
   useLayoutEffect(() => {
     if (!screenRef.current || !boardRef.current) return;
 
-    return attachBoardGesture(screenRef.current, boardRef.current);
-  }, []);
+    return attachBoardGesture(screenRef.current, boardRef.current, isRestoring);
+  }, [isRestoring]);
 
   return (
     <div

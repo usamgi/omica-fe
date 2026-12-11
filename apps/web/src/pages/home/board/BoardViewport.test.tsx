@@ -124,4 +124,27 @@ describe('BoardViewport', () => {
 
     expect(document.querySelector('[data-dragging]')).toBeNull();
   });
+
+  it('다른 화면에 다녀오면 보던 자리에서 시작하고, 되돌리지 않으면 처음 자리에서 시작한다', async () => {
+    const boardOf = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-intro="board"] > div');
+    const first = render(<BoardViewport>칸</BoardViewport>);
+    const homeTransform = boardOf(first.container)?.style.transform;
+    const target = first.getByText('칸');
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target, coords: { clientX: 0, clientY: 0 } },
+      { pointerName: 'TouchA', target, coords: { clientX: 200, clientY: 150 } },
+      { keys: '[/TouchA]', target, coords: { clientX: 200, clientY: 150 } },
+    ]);
+    const movedTransform = boardOf(first.container)?.style.transform;
+    expect(movedTransform).not.toBe(homeTransform);
+    first.unmount();
+
+    const restored = render(<BoardViewport canRestoreView>칸</BoardViewport>);
+    expect(boardOf(restored.container)?.style.transform).toBe(movedTransform);
+    restored.unmount();
+
+    const fresh = render(<BoardViewport>칸</BoardViewport>);
+    expect(boardOf(fresh.container)?.style.transform).toBe(homeTransform);
+  });
 });

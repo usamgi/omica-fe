@@ -39,6 +39,9 @@ const ZOOM_BOUNDS_EASE = 0.35;
 /** 목표 배율과 이만큼 가까워지면 도착으로 봅니다. */
 const ZOOM_ARRIVED = 0.002;
 
+/** 마지막으로 떼어 낸 프레임 보드의 보기 값. 다른 화면에 다녀와도 보던 자리로 돌아오려고 모듈에 둡니다. 앱을 새로 열면 비어 있습니다. */
+let lastView: BoardView | null = null;
+
 interface Press {
   start: Point;
   time: number;
@@ -362,6 +365,14 @@ function onClickCapture(state: GestureState, event: MouseEvent) {
   event.stopPropagation();
 }
 
+/** 마지막으로 뗐을 때의 자리를 지금 화면의 이동 범위 안으로 맞춰 돌려줍니다. 되돌리지 않거나 뗀 적이 없으면 처음 자리입니다. */
+function startView(screen: HTMLElement, fitScale: number, canRestoreView: boolean) {
+  const size = { x: screen.clientWidth / fitScale, y: screen.clientHeight / fitScale };
+  const restored = canRestoreView ? lastView : null;
+
+  return restored ? clampToBounds(restored, getBounds(size, restored.zoom)) : homeView(size);
+}
+
 /**
  * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
  *
@@ -369,16 +380,21 @@ function onClickCapture(state: GestureState, event: MouseEvent) {
  * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다.
  * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
- * @returns 붙인 이벤트를 떼는 함수
+ * @param canRestoreView `true`면 마지막으로 뗐을 때의 자리와 배율로 시작합니다. 뗀 적이 없으면 처음 자리입니다.
+ * @returns 붙인 이벤트를 떼는 함수. 뗄 때 지금 자리와 배율을 남깁니다.
  * @internal
  */
-export function attachBoardGesture(screen: HTMLElement, board: HTMLElement) {
+export function attachBoardGesture(
+  screen: HTMLElement,
+  board: HTMLElement,
+  canRestoreView: boolean,
+) {
   const fitScale = screen.clientWidth > 0 ? Math.min(1, screen.clientWidth / DESIGN_WIDTH) : 1;
   const state: GestureState = {
     screen,
     fitScale,
     board,
-    view: homeView({ x: screen.clientWidth / fitScale, y: screen.clientHeight / fitScale }),
+    view: startView(screen, fitScale, canRestoreView),
     pointers: new Map(),
     drag: null,
     pinch: null,
@@ -416,5 +432,6 @@ export function attachBoardGesture(screen: HTMLElement, board: HTMLElement) {
   return () => {
     controller.abort();
     cancelAnimationFrame(state.frame);
+    lastView = state.view;
   };
 }
