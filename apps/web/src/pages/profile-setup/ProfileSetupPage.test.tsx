@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { isAfterSignup } from '@/pages/home/after-signup';
+import { useTermsAgreementStore } from '@/pages/terms/terms-store';
 import { servCreateMember } from '@/services/members/member-services';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
@@ -40,6 +41,7 @@ function renderProfileSetup() {
 
 describe('ProfileSetupPage', () => {
   beforeEach(() => {
+    useTermsAgreementStore.setState({ agreed: ['age', 'service', 'privacy'] });
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   });
 
@@ -69,15 +71,53 @@ describe('ProfileSetupPage', () => {
     expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
-  it('닉네임을 입력하고 다음을 누르면 그 닉네임으로 가입을 마치고, 방 추가 시트를 띄우도록 홈으로 간다', async () => {
-    vi.mocked(servCreateMember).mockResolvedValue();
+  it('다음을 누르면 닉네임과 약관 동의를 함께 보내 가입을 마치고, 방 추가 시트를 띄우도록 홈으로 간다', async () => {
+    vi.mocked(servCreateMember).mockResolvedValue('created');
+    useTermsAgreementStore.setState({ agreed: ['age', 'service', 'privacy', 'marketing'] });
     renderProfileSetup();
 
     await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '셀린');
     await userEvent.click(screen.getByRole('button', { name: '다음' }));
 
-    expect(servCreateMember).toHaveBeenCalledWith({ nickname: '셀린' });
+    expect(servCreateMember).toHaveBeenCalledWith({
+      nickname: '셀린',
+      language: 'ko',
+      terms: { age: true, service: true, privacy: true, marketing: true },
+    });
     expect(await screen.findByText('홈 화면 (가입 직후)')).toBeInTheDocument();
+  });
+
+  it('마케팅에 동의하지 않았으면 marketing을 false로 보낸다', async () => {
+    vi.mocked(servCreateMember).mockResolvedValue('created');
+    renderProfileSetup();
+
+    await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '셀린');
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    expect(servCreateMember).toHaveBeenCalledWith(
+      expect.objectContaining({
+        terms: { age: true, service: true, privacy: true, marketing: false },
+      }),
+    );
+  });
+
+  it('이미 가입한 계정이면 실패를 알리지 않고, 방 추가 시트 없이 홈으로 간다', async () => {
+    vi.mocked(servCreateMember).mockResolvedValue('exists');
+    renderProfileSetup();
+
+    await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '셀린');
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    expect(await screen.findByText('홈 화면')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('약관 동의가 없으면(새로고침 등) 약관 동의로 돌려보낸다', () => {
+    useTermsAgreementStore.setState({ agreed: [] });
+
+    renderProfileSetup();
+
+    expect(screen.getByText('약관 동의 화면')).toBeInTheDocument();
   });
 
   it('가입에 실패하면 프로필 설정에 남아 실패를 알린다', async () => {

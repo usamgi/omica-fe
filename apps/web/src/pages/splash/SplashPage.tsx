@@ -1,14 +1,15 @@
 import { useEffect, type CSSProperties } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { startScreenTransition } from '@/shared/hooks/use-transition-navigate';
 import { OmicaWordmarkIcon } from '@/shared/icons';
 
 import { isInApp } from './is-in-app';
+import { resolveStartPath } from './start-path';
 
-/** 모션 시안(Figma 07 Motion System · Splash)의 길이. 로그인 상태 확인 API가 붙으면 모션이 끝난 뒤 그 응답까지 기다린다 */
+/** 모션 시안(Figma 07 Motion System · Splash)의 길이. 내 정보 조회가 더 늦으면 모션이 끝난 뒤 그 응답까지 기다린다 */
 export const SPLASH_DURATION_MS = 3400;
-/** 끝에서 로그인으로 넘어가며 흐려지는 시간. `effects.css`의 `fade` 화면 전환과 같다 */
+/** 끝에서 다음 화면으로 넘어가며 흐려지는 시간. `effects.css`의 `fade` 화면 전환과 같다 */
 export const SPLASH_FADE_MS = 400;
 
 /**
@@ -26,7 +27,7 @@ const PETALS = [
 const MARK_CENTER_Y = '44.2%';
 
 /**
- * @description 브라우저로 처음 들어오면 보이는 스플래시. 앱 안에서는 네이티브 스플래시가 대신하므로 바로 로그인으로 보냅니다.
+ * @description 브라우저로 처음 들어오면 보이는 스플래시. 그동안 내 정보를 조회해 로그인 상태에 맞는 화면(`resolveStartPath`)으로 보냅니다. 앱 안에서는 네이티브 스플래시가 대신하므로 조회가 끝나는 대로 보냅니다.
  *
  * @remarks
  * 앱 실행 = 셔터 한 번. 흐린 보케가 초점을 잡고, 셔터가 닫혔다 열리며 마크와 글자가 나타납니다. 값은 `styles/tokens/effects.css`의 `splash-*` 키프레임에 있습니다.
@@ -38,17 +39,27 @@ export function SplashPage() {
   const inApp = isInApp(navigator.userAgent);
 
   useEffect(() => {
-    if (inApp) return;
+    let isCancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // 마지막 화면을 잠시 보여 준 뒤 흐려지기 시작해, 3.4초에 다음 화면만 남게 한다
+    const motionEnd = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, inApp ? 0 : SPLASH_DURATION_MS - SPLASH_FADE_MS);
+    });
 
-    // 마지막 화면을 잠시 보여 준 뒤 흐려지기 시작해, 3.4초에 로그인만 남게 한다
-    const timer = setTimeout(
-      () => startScreenTransition('fade', () => void navigate('/login', { replace: true })),
-      SPLASH_DURATION_MS - SPLASH_FADE_MS,
-    );
-    return () => clearTimeout(timer);
+    void Promise.all([resolveStartPath(), motionEnd]).then(([path]) => {
+      if (isCancelled) return;
+      const go = () => void navigate(path, { replace: true });
+      if (inApp) go();
+      else startScreenTransition('fade', go);
+    });
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
   }, [inApp, navigate]);
 
-  if (inApp) return <Navigate to="/login" replace />;
+  if (inApp) return null;
 
   return (
     <main className="relative h-full overflow-hidden bg-[#f5f5f4]">
