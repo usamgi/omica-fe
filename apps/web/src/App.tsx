@@ -4,6 +4,8 @@ import { CameraPage } from './pages/camera/CameraPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
 import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
+import { GroupDetailPage } from './pages/groups/GroupDetailPage';
+import { GroupListPage } from './pages/groups/GroupListPage';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
@@ -33,6 +35,7 @@ export function App() {
             <Route path="/profile-setup" element={<ProfileSetupPage />} />
             <Route element={<TabLayout />}>
               <Route path="/home" element={<HomePage />} />
+              <Route path="/groups" element={<GroupListPage />} />
             </Route>
             <Route path="/camera" element={<CameraPage />} />
             <Route path="/profile" element={<ProfilePage />} />
@@ -45,6 +48,7 @@ export function App() {
             <Route path="/withdrawn" element={<WithdrawDonePage />} />
             <Route path="/groups/new" element={<GroupNamePage />} />
             <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
+            <Route path="/groups/:groupId" element={<GroupDetailPage />} />
             <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
             <Route path="/groups/new/invite" element={<GroupInvitePage />} />
           </Routes>
