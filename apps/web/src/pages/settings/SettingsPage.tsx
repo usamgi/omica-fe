@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { LoginPageState } from '@/pages/login/login-state';
+import { tokenStorage } from '@/shared/auth/token-storage';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
 import { useToast } from '@/shared/ui/toast';
@@ -20,7 +21,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  * @description 설정 화면
  *
  * @remarks
- * 프로필 메뉴의 "설정"으로 들어옵니다. 서버가 붙기 전에는 `mock/`의 값을 보여 주고, 알림 스위치는 화면 안에서만 바뀝니다. 로그아웃도 서버 요청과 푸시 알림 중단 없이 로그인 화면으로만 넘어갑니다.
+ * 프로필 메뉴의 "설정"으로 들어옵니다. 서버가 붙기 전에는 `mock/`의 값을 보여 주고, 알림 스위치는 화면 안에서만 바뀝니다. 로그아웃은 이 기기의 로그인 토큰만 지우고 로그인 화면으로 넘어갑니다. 서버 요청과 푸시 알림 중단은 아직 없습니다.
  * @internal
  * @name SettingsPage
  */
@@ -36,6 +37,7 @@ export function SettingsPage() {
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
   const logout = () => {
+    tokenStorage.clear();
     // 로그아웃한 뒤 뒤로 가기로 설정에 돌아오지 않도록 기록을 바꿔 넘어간다
     navigate('/login', { replace: true, state: { isLoggedOut: true } satisfies LoginPageState });
   };

@@ -14,23 +14,27 @@ import { PhotoCropPage } from './pages/profile/photo-crop';
 import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
+import { OAuthCallbackPage } from './pages/oauth/OAuthCallbackPage';
 import { SettingsPage } from './pages/settings';
 import { BlockedListPage } from './pages/settings/blocked';
 import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
 import { TermsPage } from './pages/terms/TermsPage';
+import { SessionExpiredRedirect } from './shared/auth/SessionExpiredRedirect';
 import { TabLayout } from './shared/ui/tab-layout';
 import { Toast } from './shared/ui/toast';
 
 export function App() {
   return (
     <BrowserRouter>
+      <SessionExpiredRedirect />
       <div className="relative mx-auto h-dvh max-w-100.5 transform-gpu overflow-hidden">
         <div className="h-full overflow-y-auto">
           <Routes>
             <Route path="/" element={<SplashPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/terms/:termId" element={<TermDetailPage />} />
             <Route path="/profile-setup" element={<ProfileSetupPage />} />
