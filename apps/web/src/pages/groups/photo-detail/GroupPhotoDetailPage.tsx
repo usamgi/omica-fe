@@ -8,15 +8,20 @@ import { TopBar } from '@/shared/ui/top-bar';
 
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
-import { MAX_MY_STICKERS, type GroupPhoto } from './group-photo';
+import { MAX_MY_STICKERS, type GroupPhoto, type StickerAuthor } from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { getMockGroupPhotos } from './mock/group-photos';
 import { PhotoErrorState } from './PhotoErrorState';
 import { PhotoInputBar } from './PhotoInputBar';
 import { PhotoToast } from './PhotoToast';
-import { clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placement';
+import { StickerBubble } from './StickerBubble';
+import { StickerDragGhost } from './StickerDragGhost';
+import { clientToPhoto, clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placement';
+import { StickerTrash } from './StickerTrash';
+import { measureTrashNearness, type TrashNearness } from './trash-zone';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
+import { useStickerPress, type StickerDrag } from './use-sticker-press';
 
 /** 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
@@ -29,6 +34,17 @@ const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있�
 
 /** 더보기 시트에서 이모티콘을 탭하면 시트가 닫히고 이만큼(ms) 뒤에 붙습니다 (ROM-04e). */
 const PICK_ATTACH_DELAY = 220;
+
+/** 휴지통에 놓은 이모티콘이 줄어 사라지는 시간(ms). 다 사라지면 지우고 토스트를 띄웁니다 (ROM-04c). */
+const REMOVE_DURATION = 280;
+
+/** 휴지통에 가까운 정도와 휴지통 가운데의 화면 좌표. 근처에 오면 이모티콘이 가운데로 끌려간다 */
+interface TrashState extends TrashNearness {
+  center: PhotoPoint;
+}
+
+/** 끌기 전 휴지통 상태 */
+const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
 
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
@@ -66,6 +82,7 @@ export function GroupPhotoDetailPage() {
     <PhotoDetail
       groupName={data.groupName}
       photos={data.photos}
+      me={data.me}
       startIndex={startIndex}
       onBack={goBack}
       // 사진 상세를 닫고 카메라로 간다. 카메라에서 뒤로 가면 그룹 상세다
@@ -77,6 +94,8 @@ export function GroupPhotoDetailPage() {
 interface PhotoDetailProps {
   groupName: string;
   photos: GroupPhoto[];
+  /** 내가 붙이는 이모티콘의 붙인 사람 */
+  me: StickerAuthor;
   startIndex: number;
   onBack: () => void;
   onShoot: () => void;
@@ -85,6 +104,7 @@ interface PhotoDetailProps {
 function PhotoDetail({
   groupName,
   photos: initialPhotos,
+  me,
   startIndex,
   onBack,
   onShoot,
@@ -94,10 +114,21 @@ function PhotoDetail({
   const [isHidden, setIsHidden] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { toast, show: showToast } = usePhotoToast();
-  const { photos, attach, lastAttached } = usePhotoStickers(initialPhotos);
+  const { photos, attach, move, remove, lastAttached } = usePhotoStickers(initialPhotos, me);
+  const [trash, setTrash] = useState(FAR_FROM_TRASH);
+  // 휴지통에 놓아 줄어드는 중인 이모티콘
+  const [removing, setRemoving] = useState<StickerDrag | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const trashRef = useRef<HTMLDivElement>(null);
   const pickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(pickTimerRef.current), []);
+  const removeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(pickTimerRef.current);
+      clearTimeout(removeTimerRef.current);
+    },
+    [],
+  );
   const photo = photos[index];
   const showNotReady = () => showToast(photo.isLocked ? LOCKED_MESSAGE : NOT_READY_MESSAGE);
 
@@ -123,22 +154,59 @@ function PhotoDetail({
     showToast(`${target} 반응을 보냈어요`, { emoji });
   };
 
-  /** 사진 카드 밖에 놓으면 아무 일도 없다. 카드 위에 놓았으면 `true` */
-  const dropSticker = (emoji: string, client: PhotoPoint) => {
+  /** 화면에 그려진 사진 카드의 자리 */
+  const getCardRect = () => {
     const wrapper = carouselRef.current?.getBoundingClientRect();
-    if (!wrapper) return false;
+    if (!wrapper) return null;
     const width = wrapper.width - CARD_SIDE_INSET * 2;
-    const card = {
+    return {
       left: wrapper.left + CARD_SIDE_INSET,
       top: wrapper.top,
       width,
       height: (width * 4) / 3,
     };
+  };
+
+  /** 사진 카드 밖에 놓으면 아무 일도 없다. 카드 위에 놓았으면 `true` */
+  const dropSticker = (emoji: string, client: PhotoPoint) => {
+    const card = getCardRect();
+    if (!card) return false;
     const point = clientToPhotoPoint(client, card);
     if (!point) return false;
     attachSticker(emoji, point, true);
     return true;
   };
+
+  const measureTrash = (point: PhotoPoint): TrashState => {
+    const rect = trashRef.current?.getBoundingClientRect();
+    if (!rect) return FAR_FROM_TRASH;
+    const center = { x: rect.left, y: rect.top };
+    return { ...measureTrashNearness(point, center), center };
+  };
+
+  // 휴지통에 놓으면 줄어 사라진 뒤 지우고, 다른 곳에 놓으면 그 자리로 옮긴다 (ROM-04c)
+  const dropOwnSticker = (drag: StickerDrag) => {
+    setTrash(FAR_FROM_TRASH);
+    const dropped = measureTrash(drag.point);
+    if (dropped.isOver) {
+      // 휴지통 가운데로 빨려 들어가며 사라진다
+      setRemoving({ ...drag, point: dropped.center });
+      removeTimerRef.current = setTimeout(() => {
+        remove(drag.photoId, drag.sticker.id);
+        setRemoving(null);
+        showToast('이모티콘을 지웠어요');
+      }, REMOVE_DURATION);
+      return;
+    }
+    const card = getCardRect();
+    if (card) move(drag.photoId, drag.sticker.id, clientToPhoto(drag.point, card));
+  };
+
+  const stickerPress = useStickerPress({
+    onDragMove: (point) => setTrash(measureTrash(point)),
+    onDrop: dropOwnSticker,
+  });
+  const lifted = stickerPress.drag ?? removing;
 
   // 다 찼으면 시트를 열지 않고 한도를 알린다 (ROM-04l)
   const openPicker = () => {
@@ -180,6 +248,12 @@ function PhotoDetail({
               photo={item}
               isHidden={isHidden}
               attached={lastAttached}
+              interaction={{
+                press: stickerPress.press,
+                isPressShown: stickerPress.isPressShown,
+                liftedStickerId: lifted?.sticker.id ?? null,
+                onPointerDown: stickerPress.startPress,
+              }}
               onMore={() => showToast(NOT_READY_MESSAGE)}
               onShoot={onShoot}
             />
@@ -192,22 +266,37 @@ function PhotoDetail({
         <PageIndicator count={photos.length} current={index} />
       </div>
       {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다 */}
-      <div className="relative z-60 flex flex-col gap-4 px-4">
-        <EmojiDock
-          isLocked={photo.isLocked}
-          isHidden={isHidden}
-          isCountHidden={isPickerOpen}
-          myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
-          onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
-          onDrop={dropSticker}
-          onMore={openPicker}
-        />
-        <PhotoInputBar
-          commentCount={photo.commentCount}
-          onCaption={showNotReady}
-          onComments={showNotReady}
-        />
+      <div className="relative z-60 px-4">
+        {/* 내 이모티콘을 끄는 동안은 휴지통이 잘 보이게 흐려진다 (ROM-04c) */}
+        <div
+          className={`flex flex-col gap-4 transition-opacity duration-200 ${stickerPress.drag ? 'opacity-25' : ''}`}
+        >
+          <EmojiDock
+            isLocked={photo.isLocked}
+            isHidden={isHidden}
+            isCountHidden={isPickerOpen}
+            myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
+            onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
+            onDrop={dropSticker}
+            onMore={openPicker}
+          />
+          <PhotoInputBar
+            commentCount={photo.commentCount}
+            onCaption={showNotReady}
+            onComments={showNotReady}
+          />
+        </div>
+        {stickerPress.drag ? <StickerTrash ref={trashRef} nearness={trash} /> : null}
       </div>
+      <StickerBubble press={stickerPress.press} isShown={stickerPress.isPressShown} />
+      {lifted ? (
+        <StickerDragGhost
+          sticker={lifted.sticker}
+          point={stickerPress.drag && trash.isOver ? trash.center : lifted.point}
+          isSnapped={trash.isOver || !stickerPress.drag}
+          isRemoving={!stickerPress.drag}
+        />
+      ) : null}
       <EmojiPickerSheet
         isOpen={isPickerOpen}
         onClose={() => setIsPickerOpen(false)}

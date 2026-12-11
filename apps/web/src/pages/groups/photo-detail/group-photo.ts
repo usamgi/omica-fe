@@ -1,7 +1,16 @@
+/** 이모티콘을 붙인 사람. 꾹 누르면 말풍선에 보입니다 (ROM-04o). */
+export interface StickerAuthor {
+  name: string;
+  avatarUrl: string;
+}
+
 /** 사진 위에 붙은 이모티콘 한 개 */
 export interface PhotoSticker {
   id: string;
   emoji: string;
+  author: StickerAuthor;
+  /** "1시간 전"처럼 화면에 그대로 보이는 붙인 시각 */
+  timeText: string;
   /** 이모티콘 가운데의 가로 위치. 사진 폭에 대한 0~1 비율입니다. */
   x: number;
   /** 이모티콘 가운데의 세로 위치. 사진 높이에 대한 0~1 비율입니다. */

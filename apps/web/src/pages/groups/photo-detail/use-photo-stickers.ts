@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { MAX_MY_STICKERS, type GroupPhoto, type PhotoSticker } from './group-photo';
+import {
+  MAX_MY_STICKERS,
+  type GroupPhoto,
+  type PhotoSticker,
+  type StickerAuthor,
+} from './group-photo';
 import {
   clampToPhoto,
   findFreeSpot,
@@ -33,13 +38,14 @@ export function countMyStickers(stickers: readonly PhotoSticker[]) {
 }
 
 /**
- * @description 사진마다 붙은 이모티콘을 들고, 새 이모티콘을 붙입니다.
+ * @description 사진마다 붙은 이모티콘을 들고, 붙이고 옮기고 지웁니다.
  *
  * @remarks
  * 서버가 붙기 전이라 화면 안에서만 기억합니다. 붙일 자리는 `findFreeSpot`으로 겹치지 않게 고릅니다.
- * 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다.
+ * 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다. 옮길 때는 겹쳐도 비키지 않습니다 (ROM-04p).
+ * @param me 새로 붙이는 이모티콘의 붙인 사람
  */
-export function usePhotoStickers(initialPhotos: readonly GroupPhoto[]) {
+export function usePhotoStickers(initialPhotos: readonly GroupPhoto[], me: StickerAuthor) {
   const [stickersByPhoto, setStickersByPhoto] = useState<Record<string, PhotoSticker[]>>(() =>
     Object.fromEntries(initialPhotos.map(({ id, stickers }) => [id, stickers])),
   );
@@ -64,6 +70,8 @@ export function usePhotoStickers(initialPhotos: readonly GroupPhoto[]) {
       emoji,
       ...pointToRatio(spot),
       isMine: true,
+      author: me,
+      timeText: '방금',
       rotation: (Math.random() * 2 - 1) * MAX_ROTATION,
     };
 
@@ -76,10 +84,24 @@ export function usePhotoStickers(initialPhotos: readonly GroupPhoto[]) {
     return 'attached';
   };
 
+  const updateStickers = (photoId: string, update: (stickers: PhotoSticker[]) => PhotoSticker[]) =>
+    setStickersByPhoto((prev) => ({ ...prev, [photoId]: update(prev[photoId] ?? []) }));
+
+  /** 붙은 이모티콘을 놓은 자리로 옮깁니다. 사진 밖이면 안쪽 범위로 당깁니다. */
+  const move = (photoId: string, stickerId: string, dropped: PhotoPoint) => {
+    const ratio = pointToRatio(clampToPhoto(dropped));
+    updateStickers(photoId, (stickers) =>
+      stickers.map((sticker) => (sticker.id === stickerId ? { ...sticker, ...ratio } : sticker)),
+    );
+  };
+
+  const remove = (photoId: string, stickerId: string) =>
+    updateStickers(photoId, (stickers) => stickers.filter(({ id }) => id !== stickerId));
+
   const photos = initialPhotos.map((photo) => ({
     ...photo,
     stickers: stickersByPhoto[photo.id] ?? photo.stickers,
   }));
 
-  return { photos, attach, lastAttached };
+  return { photos, attach, move, remove, lastAttached };
 }

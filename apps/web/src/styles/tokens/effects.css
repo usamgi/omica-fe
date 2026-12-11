@@ -30,6 +30,8 @@
   --animate-sticker-ring: sticker-ring 700ms var(--ease-screen) both;
   /** 겹쳐서 비켜 붙었을 때 손 뗀 자리의 터치 자국(ROM-04p) */
   --animate-sticker-touch: sticker-touch 700ms ease-out both;
+  /** 이모티콘을 끄는 동안 휴지통이 위아래로 떠다니며 살짝 커졌다 줄어든다(ROM-04c). transform이라 translate·scale과 겹쳐 쓴다 */
+  --animate-trash-float: trash-float 1.6s ease-in-out infinite;
   --animate-screen-enter:
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
@@ -104,6 +106,16 @@
     to {
       scale: 1.2;
       opacity: 0;
+    }
+  }
+
+  @keyframes trash-float {
+    0%,
+    100% {
+      transform: translateY(0) scale(1);
+    }
+    50% {
+      transform: translateY(-5px) scale(1.06);
     }
   }
 

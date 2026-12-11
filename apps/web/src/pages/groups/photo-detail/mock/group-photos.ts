@@ -1,20 +1,77 @@
 import { buildSlots } from '@/pages/groups/mission-day';
 import { MOCK_GROUPS } from '@/pages/groups/mock/groups';
 import { getMockMissionDays, MY_ID } from '@/pages/groups/mock/mission-days';
+import gyeonghyeon from '@/pages/home/mock/photos/gyeonghyeon.jpg';
+import jiho from '@/pages/home/mock/photos/jiho.jpg';
+import me from '@/pages/home/mock/photos/me.jpg';
+import minji from '@/pages/home/mock/photos/minji.jpg';
+import sangeun from '@/pages/home/mock/photos/sangeun.jpg';
 
-import type { GroupPhoto, PhotoSticker } from '@/pages/groups/photo-detail/group-photo';
+import type {
+  GroupPhoto,
+  PhotoSticker,
+  StickerAuthor,
+} from '@/pages/groups/photo-detail/group-photo';
 
 type PhotoExtra = Pick<GroupPhoto, 'timeText' | 'caption' | 'stickers' | 'commentCount'>;
 
-/** 시안 ROM-04의 이모티콘 자리를 사진 비율로 옮긴 값 */
+/** 나. 내가 붙이는 이모티콘의 말풍선에 보입니다. 내 정보 API가 붙기 전까지 씁니다. */
+const ME: StickerAuthor = { name: '지우', avatarUrl: me };
+
+const JONGYEON: StickerAuthor = { name: '종연', avatarUrl: jiho };
+const MINJI: StickerAuthor = { name: '민지', avatarUrl: minji };
+const GYEONGHYEON: StickerAuthor = { name: '경현', avatarUrl: gyeonghyeon };
+const SANGEUN: StickerAuthor = { name: '상은', avatarUrl: sangeun };
+
+/** 시안 ROM-04의 이모티콘 자리를 사진 비율로 옮긴 값. 😮의 붙인 사람은 시안 ROM-04o 그대로입니다. */
 const CHRISTMAS_STICKERS: PhotoSticker[] = [
-  { id: 's1', emoji: '😮', x: 0.168, y: 0.235, isMine: false },
-  { id: 's2', emoji: '⭐', x: 0.94, y: 0.057, isMine: false },
-  { id: 's3', emoji: '🎀', x: 0.703, y: 0.288, isMine: false },
-  { id: 's4', emoji: '🎀', x: 0.946, y: 0.657, isMine: false },
-  { id: 's5', emoji: '🔴', x: 0.946, y: 0.436, isMine: false },
-  { id: 's6', emoji: '🟢', x: 0.632, y: 0.578, isMine: false },
-  { id: 's7', emoji: '🎀', x: 0.054, y: 0.684, isMine: false },
+  {
+    id: 's1',
+    emoji: '😮',
+    x: 0.168,
+    y: 0.235,
+    isMine: false,
+    author: JONGYEON,
+    timeText: '1시간 전',
+  },
+  { id: 's2', emoji: '⭐', x: 0.94, y: 0.057, isMine: false, author: MINJI, timeText: '방금' },
+  {
+    id: 's3',
+    emoji: '🎀',
+    x: 0.703,
+    y: 0.288,
+    isMine: false,
+    author: GYEONGHYEON,
+    timeText: '20분 전',
+  },
+  {
+    id: 's4',
+    emoji: '🎀',
+    x: 0.946,
+    y: 0.657,
+    isMine: false,
+    author: GYEONGHYEON,
+    timeText: '20분 전',
+  },
+  {
+    id: 's5',
+    emoji: '🔴',
+    x: 0.946,
+    y: 0.436,
+    isMine: false,
+    author: SANGEUN,
+    timeText: '40분 전',
+  },
+  {
+    id: 's6',
+    emoji: '🟢',
+    x: 0.632,
+    y: 0.578,
+    isMine: false,
+    author: SANGEUN,
+    timeText: '40분 전',
+  },
+  { id: 's7', emoji: '🎀', x: 0.054, y: 0.684, isMine: false, author: MINJI, timeText: '1시간 전' },
 ];
 
 /** 사진마다 돌려 가며 붙이는 시간, 한마디, 이모티콘, 댓글 수 */
@@ -29,8 +86,16 @@ const PHOTO_EXTRAS: PhotoExtra[] = [
     timeText: '3시간 전',
     caption: '오늘 하늘 진짜 맑다',
     stickers: [
-      { id: 's1', emoji: '😍', x: 0.3, y: 0.4, isMine: true },
-      { id: 's2', emoji: '👍', x: 0.7, y: 0.55, isMine: false },
+      { id: 's1', emoji: '😍', x: 0.3, y: 0.4, isMine: true, author: ME, timeText: '30분 전' },
+      {
+        id: 's2',
+        emoji: '👍',
+        x: 0.7,
+        y: 0.55,
+        isMine: false,
+        author: MINJI,
+        timeText: '2시간 전',
+      },
     ],
     commentCount: 1,
   },
@@ -40,7 +105,7 @@ const PHOTO_EXTRAS: PhotoExtra[] = [
 /**
  * @description 그룹 API가 없어서 쓰는 사진 상세 목록입니다. 그룹 상세의 목 데이터에서 그날 올린 사진을 가져옵니다.
  *
- * @remarks 순서와 가려짐은 그룹 상세 화면과 같습니다(`buildSlots`). 그룹이나 날짜가 없으면 `undefined`입니다.
+ * @remarks 순서와 가려짐은 그룹 상세 화면과 같습니다(`buildSlots`). `me`는 새로 붙이는 이모티콘의 붙인 사람입니다. 그룹이나 날짜가 없으면 `undefined`입니다.
  */
 export function getMockGroupPhotos(groupId: string, date: string) {
   const group = MOCK_GROUPS.find(({ id }) => id === groupId);
@@ -62,5 +127,5 @@ export function getMockGroupPhotos(groupId: string, date: string) {
         ]
       : [],
   );
-  return { groupName: group.name, photos };
+  return { groupName: group.name, photos, me: ME };
 }

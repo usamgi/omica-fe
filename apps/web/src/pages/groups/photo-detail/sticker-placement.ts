@@ -82,12 +82,23 @@ interface CardRect {
 }
 
 /**
+ * @description 화면 좌표를 시안 사진 px로 바꿉니다. 사진 카드 밖이면 0보다 작거나 사진 크기보다 큰 값이 됩니다.
+ * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
+ */
+export function clientToPhoto(client: PhotoPoint, card: CardRect): PhotoPoint {
+  return {
+    x: ((client.x - card.left) / card.width) * PHOTO_SIZE.width,
+    y: ((client.y - card.top) / card.height) * PHOTO_SIZE.height,
+  };
+}
+
+/**
  * @description 손가락을 뗀 화면 좌표를 시안 사진 px로 바꿉니다. 사진 카드 밖이면 `null`입니다.
  * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
  */
 export function clientToPhotoPoint(client: PhotoPoint, card: CardRect): PhotoPoint | null {
-  const x = client.x - card.left;
-  const y = client.y - card.top;
-  if (x < 0 || y < 0 || x > card.width || y > card.height) return null;
-  return { x: (x / card.width) * PHOTO_SIZE.width, y: (y / card.height) * PHOTO_SIZE.height };
+  const point = clientToPhoto(client, card);
+  const isInside =
+    point.x >= 0 && point.y >= 0 && point.x <= PHOTO_SIZE.width && point.y <= PHOTO_SIZE.height;
+  return isInside ? point : null;
 }
