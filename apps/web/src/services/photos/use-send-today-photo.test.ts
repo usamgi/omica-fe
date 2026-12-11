@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 describe('useSendTodayPhoto', () => {
-  it('업로드 주소를 받아 두 파일을 올린 뒤 받은 키로 등록하고, 홈과 그룹을 다시 읽는다', async () => {
+  it('업로드 주소를 받아 두 파일을 올린 뒤 받은 키로 등록하고, 홈과 그룹과 그룹 사진을 다시 읽는다', async () => {
     givenUploadTargets();
     vi.mocked(uploadToStorage).mockResolvedValue();
     vi.mocked(servCreatePhoto).mockResolvedValue({ photoId: 'p1' });
@@ -69,7 +69,7 @@ describe('useSendTodayPhoto', () => {
       roomIds: ['room-1'],
       caption: '컵',
     });
-    expect(invalidatedKeys()).toEqual([['home'], ['rooms']]);
+    expect(invalidatedKeys()).toEqual([['home'], ['rooms'], ['photos']]);
   });
 
   it('저장소에 올리다 실패하면 등록하지 않는다', async () => {
