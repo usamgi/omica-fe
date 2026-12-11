@@ -20,7 +20,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /**
  * @description 그룹 만들기의 마지막 화면. 만든 그룹을 보여 주고 친구를 초대합니다.
  *
- * @remarks 그룹 이름, 이모지, 최대 인원, 초대 코드와 링크, 개설일은 그룹 만들기 응답(`createdRoom`)을 씁니다. QR은 아직 시안 이미지입니다.
+ * @remarks 그룹 이름, 이모지, 최대 인원, 초대 코드와 링크, 개설일은 그룹 만들기 응답(`createdRoom`)을 씁니다. QR은 초대 링크로 그립니다.
  * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다.
  * @name GroupInvitePage
  */
@@ -92,7 +92,13 @@ export function GroupInvitePage() {
         </div>
       </div>
       <BottomCta label="완료" onClick={showNotReady} />
-      <QrModal isOpen={isQrOpen} onClose={closeQr} emoji={emoji} name={name} />
+      <QrModal
+        isOpen={isQrOpen}
+        onClose={closeQr}
+        emoji={emoji}
+        name={name}
+        link={room.inviteUrl}
+      />
     </main>
   );
 }
