@@ -14,6 +14,7 @@ export { default as CopyIcon } from './CopyIcon';
 export { default as DownloadIcon } from './DownloadIcon';
 export { default as EditIcon } from './EditIcon';
 export { default as EmojiIcon } from './EmojiIcon';
+export { default as ErrorIcon } from './ErrorIcon';
 export { default as EyeClosedIcon } from './EyeClosedIcon';
 export { default as EyeIcon } from './EyeIcon';
 export { default as GoogleIcon } from './GoogleIcon';

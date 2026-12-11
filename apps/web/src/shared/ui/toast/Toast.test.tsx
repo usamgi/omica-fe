@@ -7,7 +7,13 @@ import { TOAST_DURATION_MS, useToastStore } from './toast-store';
 describe('Toast', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
+    useToastStore.setState({
+      showCount: 0,
+      message: '',
+      hasCheck: true,
+      hasError: false,
+      isOpen: false,
+    });
   });
 
   afterEach(() => {
@@ -44,5 +50,15 @@ describe('Toast', () => {
     act(() => useToastStore.getState().show('연결하지 못했어요', { hasCheck: false }));
 
     expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('느낌표를 붙여 띄우면 체크 대신 느낌표 아이콘 하나만 보인다', () => {
+    const { container } = render(<Toast />);
+
+    act(() => useToastStore.getState().show('아직 잠긴 그룹이에요', { hasError: true }));
+
+    const icons = container.querySelectorAll('svg');
+    expect(icons).toHaveLength(1);
+    expect(icons[0]).toHaveAttribute('viewBox', '0 0 16 16');
   });
 });
