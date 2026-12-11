@@ -1,26 +1,28 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { useAgreeTerms } from '@/services/members/use-agree-terms';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
 import { AgreementList } from './AgreementList';
 import { isFromLogin } from './from-login';
-import { hasAgreedRequired } from './terms';
+import { hasAgreedRequired, toTermsAgreementRequest } from './terms';
 import { useTermsAgreementStore } from './terms-store';
 
 /**
  * @description 첫 로그인 직후, 가입을 마치기 전에 약관에 동의하는 화면
  *
- * @remarks 필수 약관 3개에 모두 동의해야 다음(프로필 설정)으로 갈 수 있습니다.
+ * @remarks 필수 약관 3개에 모두 동의해야 다음을 누를 수 있습니다. 다음을 누르면 동의를 서버에 저장하고, 저장되면 프로필 설정으로 갑니다.
  * @name TermsPage
  */
 export function TermsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const showToast = useToast();
-  const canProceed = useTermsAgreementStore((state) => hasAgreedRequired(state.agreed));
+  const agreed = useTermsAgreementStore((state) => state.agreed);
+  const agreeTerms = useAgreeTerms();
   const fromLogin = isFromLogin(location.state);
 
   // 로그인 직후 한 번만 알린다. 상태를 지워 약관 상세에서 돌아왔을 때 다시 뜨지 않게 한다
@@ -40,7 +42,15 @@ export function TermsPage() {
           <AgreementList />
         </div>
       </div>
-      <BottomCta label="다음" disabled={!canProceed} onClick={() => navigate('/profile-setup')} />
+      <BottomCta
+        label="다음"
+        disabled={!hasAgreedRequired(agreed) || agreeTerms.isPending}
+        onClick={() =>
+          agreeTerms.mutate(toTermsAgreementRequest(agreed), {
+            onSuccess: () => navigate('/profile-setup'),
+          })
+        }
+      />
     </main>
   );
 }
