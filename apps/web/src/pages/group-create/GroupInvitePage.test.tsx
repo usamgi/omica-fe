@@ -1,20 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { useGroupCreateStore } from './group-create-store';
-import { createInviteQrImage } from './invite-qr';
-import { shareInviteToKakao } from './kakao-share';
 import { GroupInvitePage } from './GroupInvitePage';
-
-vi.mock('./invite-qr', () => ({ createInviteQrImage: vi.fn() }));
-vi.mock('./kakao-share', () => ({ preloadKakaoSdk: vi.fn(), shareInviteToKakao: vi.fn() }));
-
-const QR_IMAGE = 'data:image/png;base64,qr';
 
 const CREATED_ROOM = {
   roomId: 'room-1',
@@ -43,13 +36,7 @@ function renderInvitePage() {
 describe('GroupInvitePage', () => {
   beforeEach(() => {
     useGroupCreateStore.setState({ createdRoom: CREATED_ROOM });
-    vi.mocked(createInviteQrImage).mockResolvedValue(QR_IMAGE);
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
-  });
-
-  afterEach(() => {
-    vi.mocked(createInviteQrImage).mockReset();
-    vi.mocked(shareInviteToKakao).mockReset();
   });
 
   it('만든 그룹 이름으로 완료를 안내하고, 서버가 준 최대 인원, 초대 링크, 개설일을 보여 준다', () => {
@@ -94,53 +81,25 @@ describe('GroupInvitePage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('링크를 복사하지 못했어요');
   });
 
-  it('카카오톡으로 공유하기를 누르면 링크를 뺀 초대 문구와 초대 링크를 카카오톡으로 보낸다', async () => {
-    vi.mocked(shareInviteToKakao).mockResolvedValue();
+  it('카카오톡 공유는 아직 준비 중이라고 알린다', async () => {
     renderInvitePage();
 
     await userEvent.click(screen.getByRole('button', { name: '카카오톡으로 공유하기' }));
 
-    expect(shareInviteToKakao).toHaveBeenCalledWith({
-      text: "서현님이 '우3기' 그룹에 초대했어요.\n오미카에서 함께 오늘의 미션을 찍어봐요!📸\n초대 코드: AB12CD34",
-      link: 'https://omica.app/i/AB12CD34',
-    });
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
   });
 
-  it('카카오톡으로 공유하지 못하면 알린다', async () => {
-    vi.mocked(shareInviteToKakao).mockRejectedValue(new Error('no key'));
-    renderInvitePage();
-
-    await userEvent.click(screen.getByRole('button', { name: '카카오톡으로 공유하기' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent('카카오톡으로 공유하지 못했어요');
-  });
-
-  it('QR코드로 초대하기를 누르면 초대 링크로 그린 QR 팝업이 열리고, 그 이미지로 저장할 수 있다', async () => {
+  it('QR코드로 초대하기를 누르면 QR 팝업이 열리고, 이미지로 저장할 수 있다', async () => {
     renderInvitePage();
 
     await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
 
     const dialog = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
-    expect(createInviteQrImage).toHaveBeenCalledWith('https://omica.app/i/AB12CD34');
-    expect(await within(dialog).findByRole('img', { name: '초대 QR코드' })).toHaveAttribute(
-      'src',
-      QR_IMAGE,
+    expect(within(dialog).getByRole('img', { name: '초대 QR코드' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: '이미지로 저장하기' })).toHaveAttribute(
+      'download',
+      'omica-invite-qr.png',
     );
-    const save = within(dialog).getByRole('link', { name: '이미지로 저장하기' });
-    expect(save).toHaveAttribute('href', QR_IMAGE);
-    expect(save).toHaveAttribute('download', 'omica-invite-qr.png');
-  });
-
-  it('QR을 그리지 못하면 안내하고 저장 버튼을 보이지 않는다', async () => {
-    vi.mocked(createInviteQrImage).mockRejectedValueOnce(new Error('canvas'));
-    renderInvitePage();
-
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent('QR코드를 만들지 못했어요');
-    expect(screen.queryByRole('img', { name: '초대 QR코드' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '이미지로 저장하기' })).not.toBeInTheDocument();
   });
 
   it('QR 팝업은 닫기 버튼과 Esc로 닫힌다', async () => {
@@ -158,7 +117,6 @@ describe('GroupInvitePage', () => {
   it('QR 팝업이 열려 있으면 Tab이 팝업 안에서만 돌고, 닫으면 QR코드로 초대하기로 돌아온다', async () => {
     renderInvitePage();
     await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
-    await screen.findByRole('img', { name: '초대 QR코드' });
 
     expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
     await userEvent.tab();
