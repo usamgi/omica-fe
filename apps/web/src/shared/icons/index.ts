@@ -22,6 +22,7 @@ export { default as LockIcon } from './LockIcon';
 export { default as LockOpenIcon } from './LockOpenIcon';
 export { default as MoreIcon } from './MoreIcon';
 export { default as OmicaLogoIcon } from './OmicaLogoIcon';
+export { default as OmicaWordmarkIcon } from './OmicaWordmarkIcon';
 export { default as PlusIcon } from './PlusIcon';
 export { default as QrIcon } from './QrIcon';
 export { default as SettingsIcon } from './SettingsIcon';
