@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RoomSummaryResponse } from '@/services/rooms/rooms-types';
+
 import {
   countGroups,
   describeToday,
   filterGroups,
   type GroupSummary,
-  sortGroups,
+  toGroupSummary,
 } from './group-list';
 
 function makeGroup(overrides: Partial<GroupSummary> & Pick<GroupSummary, 'id'>): GroupSummary {
@@ -54,21 +56,54 @@ describe('countGroups', () => {
   });
 });
 
-describe('sortGroups', () => {
-  it('즐겨찾기 그룹을 위로 올리고, 나머지는 받은 순서를 지킨다', () => {
-    const groups = [
-      makeGroup({ id: '최근' }),
-      makeGroup({ id: '즐겨찾기1', isFavorite: true }),
-      makeGroup({ id: '오래전' }),
-      makeGroup({ id: '즐겨찾기2', isFavorite: true }),
-    ];
+describe('toGroupSummary', () => {
+  it('서버 그룹을 카드 모양으로 바꾸고, 오늘 올린 멤버만 사진을 둔다', () => {
+    const room: RoomSummaryResponse = {
+      roomId: 'r-1',
+      name: '대학 동기',
+      emoji: '🐣',
+      memberCount: 2,
+      maxMembers: 10,
+      uploadedToday: true,
+      isOpen: true,
+      todayUploadedCount: 1,
+      newReactionCount: 0,
+      members: [
+        {
+          memberId: 'm-1',
+          nickname: '유진',
+          profileImageUrl: null,
+          uploadedToday: true,
+          uploadedAt: '2026-12-12T03:00:00Z',
+          thumbnailUrl: 'https://cdn.example.com/yujin.jpg',
+          isOpen: true,
+        },
+        {
+          memberId: 'm-2',
+          nickname: '상은',
+          profileImageUrl: null,
+          uploadedToday: false,
+          uploadedAt: null,
+          thumbnailUrl: null,
+          isOpen: false,
+        },
+      ],
+      isFavorite: true,
+      shareCount: 3,
+      joinedAt: '2026-12-01T00:00:00Z',
+      createdAt: '2026-12-01T00:00:00Z',
+    };
 
-    expect(sortGroups(groups).map((group) => group.id)).toEqual([
-      '즐겨찾기1',
-      '즐겨찾기2',
-      '최근',
-      '오래전',
-    ]);
+    expect(toGroupSummary(room)).toEqual({
+      id: 'r-1',
+      name: '대학 동기',
+      isFavorite: true,
+      isOpen: true,
+      members: [
+        { id: 'm-1', name: '유진', photo: 'https://cdn.example.com/yujin.jpg' },
+        { id: 'm-2', name: '상은' },
+      ],
+    });
   });
 });
 

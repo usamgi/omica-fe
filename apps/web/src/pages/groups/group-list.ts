@@ -1,3 +1,5 @@
+import type { RoomSummaryResponse } from '@/services/rooms/rooms-types';
+
 /** 그룹 카드의 멤버 한 명. 오늘 사진을 올렸으면 `photo`가 있습니다. */
 export interface GroupMember {
   id: string;
@@ -31,12 +33,22 @@ export function countGroups(groups: readonly GroupSummary[]): Record<GroupFilter
 }
 
 /**
- * @description 즐겨찾기 그룹을 위로 올립니다.
+ * @description 서버의 내 그룹 하나를 카드 모양으로 바꿉니다.
  *
- * @remarks 명세 M대로 즐겨찾기 안과 밖에서는 받은 순서(최근 들어간 순)를 그대로 둡니다.
+ * @remarks 오늘 올린 멤버만 사진을 둡니다. 순서는 서버가 정렬해 준 그대로입니다.
  */
-export function sortGroups(groups: readonly GroupSummary[]) {
-  return [...groups].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
+export function toGroupSummary(room: RoomSummaryResponse): GroupSummary {
+  return {
+    id: room.roomId,
+    name: room.name,
+    isFavorite: room.isFavorite,
+    isOpen: room.isOpen,
+    members: room.members.map((member) => ({
+      id: member.memberId,
+      name: member.nickname,
+      ...(member.uploadedToday && member.thumbnailUrl ? { photo: member.thumbnailUrl } : {}),
+    })),
+  };
 }
 
 /** 카드 이름 아래의 오늘 상태 문구입니다. */

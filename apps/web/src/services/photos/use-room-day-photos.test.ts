@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/shared/api/api-fetch';
 import { servFetchRoomDetail } from '@/services/rooms/rooms-services';
+import type { RoomDetailResponse } from '@/services/rooms/rooms-types';
 
 import {
   servFetchPhotoComments,
@@ -49,7 +50,17 @@ function renderDay(
   return { result, queryClient };
 }
 
-const ROOM = { roomId: 'r-1', name: '대학 동기', myNickname: '유녕' };
+const ROOM: RoomDetailResponse = {
+  roomId: 'r-1',
+  name: '대학 동기',
+  myNickname: '유녕',
+  emoji: '🐣',
+  memberCount: 4,
+  maxMembers: 10,
+  isFavorite: false,
+  joinedAt: '2026-12-01T00:00:00Z',
+  createdAt: '2026-12-01T00:00:00Z',
+};
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -57,11 +68,7 @@ afterEach(() => {
 
 describe('useRoomDayPhotos', () => {
   it('열린 사진만 이모티콘과 댓글을 읽어 사진 id마다 모은다', async () => {
-    vi.mocked(servFetchRoomDetail).mockResolvedValue({
-      roomId: 'r-1',
-      name: '대학 동기',
-      myNickname: '유녕',
-    });
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
     vi.mocked(servFetchRoomPhotos).mockResolvedValue({
       content: [photo('open', true), photo('locked', false)],
     });
@@ -86,11 +93,7 @@ describe('useRoomDayPhotos', () => {
   });
 
   it('하나라도 실패하면 그 에러를 돌려주고 읽는 중이 아니다', async () => {
-    vi.mocked(servFetchRoomDetail).mockResolvedValue({
-      roomId: 'r-1',
-      name: '대학 동기',
-      myNickname: '유녕',
-    });
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
     vi.mocked(servFetchRoomPhotos).mockRejectedValue(
       new ApiError(403, '', { code: 'NOT_ROOM_MEMBER' }),
     );

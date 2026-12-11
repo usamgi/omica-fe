@@ -2,7 +2,12 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
-import { servFetchMyRooms, servFetchRoomDetail } from './rooms-services';
+import {
+  servFetchMyRooms,
+  servFetchRoomDetail,
+  servFetchRoomMembers,
+  servFetchRoomMissions,
+} from './rooms-services';
 
 /** 오늘 올린 인원이 언제든 바뀌어 화면에 다시 들어오면 새로 읽습니다. */
 const ROOMS_STALE_TIME_MS = 30_000;
@@ -24,5 +29,18 @@ export const roomsQueries = {
       queryKey: ['rooms', 'detail', roomId] as const,
       queryFn: ({ signal }) => servFetchRoomDetail(roomId, signal),
       staleTime: ROOM_DETAIL_STALE_TIME_MS,
+    }),
+  missions: (roomId: string) =>
+    queryOptions({
+      queryKey: ['rooms', 'missions', roomId] as const,
+      queryFn: ({ signal }) => servFetchRoomMissions(roomId, signal),
+      staleTime: ROOMS_STALE_TIME_MS,
+    }),
+  members: (roomId: string) =>
+    queryOptions({
+      queryKey: ['rooms', 'members', roomId] as const,
+      queryFn: ({ signal }) => servFetchRoomMembers(roomId, signal),
+      staleTime: ROOMS_STALE_TIME_MS,
+      ...PHOTO_URL_CACHE,
     }),
 };

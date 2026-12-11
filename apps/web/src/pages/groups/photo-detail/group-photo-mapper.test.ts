@@ -29,7 +29,17 @@ function photo(overrides: Partial<RoomPhotoResponse>): RoomPhotoResponse {
 
 function day(overrides: Partial<RoomDayPhotos> = {}): RoomDayPhotos {
   return {
-    room: { roomId: 'r-1', name: '대학 동기', myNickname: '유녕' },
+    room: {
+      roomId: 'r-1',
+      name: '대학 동기',
+      myNickname: '유녕',
+      emoji: '🐣',
+      memberCount: 4,
+      maxMembers: 10,
+      isFavorite: false,
+      joinedAt: '2026-12-01T00:00:00Z',
+      createdAt: '2026-12-01T00:00:00Z',
+    },
     photos: [photo({})],
     reactions: {
       'p-1': [

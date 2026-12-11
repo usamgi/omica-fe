@@ -1,86 +1,269 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { servFetchRoomPhotos } from '@/services/photos/photo-services';
+import type { RoomPhotoResponse } from '@/services/photos/photo-types';
+import {
+  servFetchRoomDetail,
+  servFetchRoomMembers,
+  servFetchRoomMissions,
+} from '@/services/rooms/rooms-services';
+import type {
+  RoomDetailResponse,
+  RoomMemberResponse,
+  RoomMissionResponse,
+} from '@/services/rooms/rooms-types';
+import { ApiError } from '@/shared/api/api-fetch';
 import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { GroupDetailPage } from './GroupDetailPage';
 
+vi.mock('@/services/rooms/rooms-services', () => ({
+  servFetchRoomDetail: vi.fn(),
+  servFetchRoomMissions: vi.fn(),
+  servFetchRoomMembers: vi.fn(),
+}));
+vi.mock('@/services/photos/photo-services', () => ({ servFetchRoomPhotos: vi.fn() }));
+
+const ROOM: RoomDetailResponse = {
+  roomId: 'r-1',
+  name: '대학 동기',
+  emoji: '🐣',
+  myNickname: '셀린',
+  memberCount: 3,
+  maxMembers: 10,
+  isFavorite: true,
+  joinedAt: '2026-11-01T00:00:00Z',
+  createdAt: '2026-11-01T00:00:00Z',
+};
+
+const TODAY: RoomMissionResponse = {
+  dailyMissionId: 3,
+  missionDate: '2026-11-26',
+  word: '하늘',
+  participantCount: 1,
+  isToday: true,
+  uploadedByMe: false,
+};
+const EMPTY_DAY: RoomMissionResponse = {
+  dailyMissionId: 2,
+  missionDate: '2026-11-25',
+  word: '붕어빵',
+  participantCount: 0,
+  isToday: false,
+  uploadedByMe: false,
+};
+const PAST_DAY: RoomMissionResponse = {
+  dailyMissionId: 1,
+  missionDate: '2026-11-24',
+  word: '가위바위보',
+  participantCount: 2,
+  isToday: false,
+  uploadedByMe: true,
+};
+
+function member(memberId: string, nickname: string, isMe = false): RoomMemberResponse {
+  return {
+    memberId,
+    nickname,
+    profileImageUrl: null,
+    uploadedToday: false,
+    uploadedAt: null,
+    joinedAt: '2026-11-01T00:00:00Z',
+    isMe,
+  };
+}
+
+const MEMBERS = [member('me', '셀린', true), member('sangeun', '상은'), member('yujin', '유진')];
+const ME = { memberId: 'me', nickname: '셀린' };
+const SANGEUN = { memberId: 'sangeun', nickname: '상은' };
+
+function photo(
+  photoId: string,
+  author: { memberId: string; nickname: string },
+  overrides: Partial<RoomPhotoResponse> = {},
+): RoomPhotoResponse {
+  return {
+    photoId,
+    author: { ...author, profileImageUrl: null },
+    caption: null,
+    thumbnailUrl: `https://cdn.example.com/${photoId}.jpg`,
+    originalUrl: null,
+    isOpen: true,
+    isMine: false,
+    commentCount: 0,
+    uploadedAt: '2026-11-26T03:00:00Z',
+    ...overrides,
+  };
+}
+
+/** 오늘은 상은만 올렸고(내가 안 올려 가려짐), 지난 가위바위보 날은 나와 상은이 올렸습니다. */
+function serveRoom({ today = TODAY }: { today?: RoomMissionResponse } = {}) {
+  vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+  vi.mocked(servFetchRoomMissions).mockResolvedValue([today, EMPTY_DAY, PAST_DAY]);
+  vi.mocked(servFetchRoomMembers).mockResolvedValue(MEMBERS);
+  vi.mocked(servFetchRoomPhotos).mockImplementation((_roomId, date) => {
+    if (date === TODAY.missionDate) {
+      return Promise.resolve({
+        content: today.uploadedByMe
+          ? [photo('p-me', ME, { isMine: true }), photo('p-sangeun', SANGEUN)]
+          : [photo('p-sangeun', SANGEUN, { isOpen: false })],
+      });
+    }
+    if (date === PAST_DAY.missionDate) {
+      return Promise.resolve({
+        content: [photo('p-old-me', ME, { isMine: true }), photo('p-old', SANGEUN)],
+      });
+    }
+    return Promise.resolve({ content: [] });
+  });
+}
+
 function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
-function renderDetail(groupId: string, previousPath?: string) {
-  const entries = previousPath ? [previousPath, `/groups/${groupId}`] : [`/groups/${groupId}`];
+function renderDetail(previousPath?: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const entries = previousPath ? [previousPath, '/groups/r-1'] : ['/groups/r-1'];
   render(
-    <MemoryRouter initialEntries={entries}>
-      <Routes>
-        <Route path="/groups/:groupId" element={<GroupDetailPage />} />
-        <Route path="*" element={<CurrentPath />} />
-      </Routes>
-      <Toast />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <Routes>
+          <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+          <Route path="*" element={<CurrentPath />} />
+        </Routes>
+        <Toast />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
 describe('GroupDetailPage', () => {
   afterEach(() => {
+    vi.resetAllMocks();
     useToastStore.setState({ isOpen: false, message: '' });
   });
 
-  it('제목에 그룹 이름과 즐겨찾기 별을 보여 준다', () => {
-    renderDetail('family');
+  it('주소의 그룹을 읽어 제목에 이름과 즐겨찾기 별을 보여 준다', async () => {
+    serveRoom();
+    renderDetail();
 
-    const title = screen.getByRole('heading', { level: 1 });
-    expect(title).toHaveTextContent('우리 가족');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('대학 동기');
+    expect(servFetchRoomDetail).toHaveBeenCalledWith('r-1', expect.anything());
     expect(screen.getByRole('img', { name: '즐겨찾기' })).toBeInTheDocument();
   });
 
-  it('잠긴 그룹에서 공유를 누르면 아직 잠긴 그룹이라고 알린다', async () => {
-    const user = userEvent.setup();
-    renderDetail('family');
+  it('오늘 내가 안 올렸으면 촬영하기 칸이 맨 앞이고, 친구 사진이 가려지고, 안 올린 친구 칸이 있다', async () => {
+    serveRoom();
+    renderDetail();
 
-    await user.click(screen.getByRole('button', { name: '공유하기' }));
+    expect(await screen.findByRole('figure', { name: '상은의 가려진 사진' })).toBeInTheDocument();
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('촬영하기');
+    expect(items[2]).toHaveTextContent('유진');
+  });
+
+  it('오늘 내가 올렸으면 내 사진이 맨 앞이고 친구 사진이 열린다', async () => {
+    serveRoom({ today: { ...TODAY, uploadedByMe: true, participantCount: 2 } });
+    renderDetail();
+
+    expect(await screen.findByRole('figure', { name: '나의 사진' })).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: '상은의 사진' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /촬영하기/ })).not.toBeInTheDocument();
+  });
+
+  it('오늘 안 올렸는데 공유를 누르면 아직 잠긴 그룹이라고 알린다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '공유하기' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('아직 잠긴 그룹이에요');
   });
 
-  it('열린 그룹에서 공유를 누르면 오늘의 공유하기 화면으로 간다', async () => {
+  it('올린 날을 고르고 공유를 누르면 그날의 공유하기 화면으로 간다', async () => {
     const user = userEvent.setup();
-    renderDetail('company');
+    serveRoom();
+    renderDetail();
 
+    await user.click(await screen.findByRole('button', { name: /가위바위보/ }));
     await user.click(screen.getByRole('button', { name: '공유하기' }));
 
-    expect(screen.getByText('현재 경로: /groups/company/share/2026-11-26')).toBeInTheDocument();
+    expect(screen.getByText('현재 경로: /groups/r-1/share/2026-11-24')).toBeInTheDocument();
   });
 
-  it('다른 날을 고르고 공유를 누르면 그날의 공유하기 화면으로 간다', async () => {
+  it('날짜 탭을 누르면 그날 단어와 사진으로 바뀐다', async () => {
     const user = userEvent.setup();
-    renderDetail('company');
+    serveRoom();
+    renderDetail();
 
-    await user.click(screen.getByRole('button', { name: /가위바위보/ }));
-    await user.click(screen.getByRole('button', { name: '공유하기' }));
+    await user.click(await screen.findByRole('button', { name: /가위바위보/ }));
 
-    expect(screen.getByText('현재 경로: /groups/company/share/2026-11-24')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /가위바위보/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('가위바위보');
+    expect(screen.getByText('11. 24 미션 · 2명 참여')).toBeInTheDocument();
+    expect(await screen.findAllByRole('figure')).toHaveLength(2);
+    expect(servFetchRoomPhotos).toHaveBeenCalledWith('r-1', '2026-11-24', expect.anything());
   });
 
-  it('아무도 안 올린 날에 공유를 누르면 참여한 멤버가 없다고 알린다', async () => {
+  it('아무도 안 올린 날을 고르면 참여한 멤버가 없다고 알린다', async () => {
     const user = userEvent.setup();
-    renderDetail('company');
+    serveRoom();
+    renderDetail();
 
-    await user.click(screen.getByRole('button', { name: /붕어빵/ }));
-    await user.click(screen.getByRole('button', { name: '공유하기' }));
+    await user.click(await screen.findByRole('button', { name: /붕어빵/ }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('참여한 멤버가 없어요');
-    expect(screen.queryByText(/현재 경로/)).not.toBeInTheDocument();
+    expect(await screen.findByText('참여한 멤버가 없어요')).toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('사진 칸을 누르면 그날 그 사진 id의 상세로 간다', async () => {
+    const user = userEvent.setup();
+    serveRoom({ today: { ...TODAY, uploadedByMe: true, participantCount: 2 } });
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '상은의 사진 크게 보기' }));
+
+    expect(
+      screen.getByText('현재 경로: /groups/r-1/photos/2026-11-26/p-sangeun'),
+    ).toBeInTheDocument();
+  });
+
+  it('촬영하기를 누르면 카메라로 간다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: /촬영하기/ }));
+
+    expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
+  });
+
+  it('설정 아이콘을 누르면 그 그룹의 설정으로 간다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '그룹 설정' }));
+
+    expect(screen.getByText('현재 경로: /groups/r-1/settings')).toBeInTheDocument();
   });
 
   it('앞 화면에서 들어왔으면 뒤로 가기가 그 화면으로 돌아간다', async () => {
     const user = userEvent.setup();
-    renderDetail('family', '/home');
+    serveRoom();
+    renderDetail('/home');
 
+    await screen.findByRole('heading', { level: 1 });
     await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
     expect(screen.getByText('현재 경로: /home')).toBeInTheDocument();
@@ -88,92 +271,33 @@ describe('GroupDetailPage', () => {
 
   it('주소로 바로 들어왔으면 뒤로 가기가 그룹 리스트로 간다', async () => {
     const user = userEvent.setup();
-    renderDetail('family');
+    serveRoom();
+    renderDetail();
 
+    await screen.findByRole('heading', { level: 1 });
     await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
     expect(screen.getByText('현재 경로: /groups')).toBeInTheDocument();
   });
 
-  it('없는 그룹이면 찾을 수 없다고 알리고 뒤로 갈 수 있다', async () => {
-    const user = userEvent.setup();
-    renderDetail('unknown');
-
-    expect(screen.getByText('그룹을 찾을 수 없어요')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
-    expect(screen.getByText('현재 경로: /groups')).toBeInTheDocument();
-  });
-
-  it('오늘 내가 안 올린 그룹은 촬영하기 칸이 맨 앞이고 친구 사진이 가려진다', () => {
-    renderDetail('college');
-
-    const slots = screen.getAllByRole('listitem');
-    expect(slots[0]).toHaveTextContent('촬영하기');
-    expect(screen.getByRole('figure', { name: '채원의 가려진 사진' })).toBeInTheDocument();
-    expect(screen.getByText('서현')).toBeInTheDocument();
-  });
-
-  it('오늘 내가 올린 그룹은 내 사진이 맨 앞이고 친구 사진이 열린다', () => {
-    renderDetail('company');
-
-    expect(screen.queryByRole('button', { name: /촬영하기/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')[0]).toContainElement(
-      screen.getByRole('figure', { name: '나의 사진' }),
+  it('내 그룹이 아니면 찾을 수 없다고 알린다', async () => {
+    serveRoom();
+    vi.mocked(servFetchRoomDetail).mockRejectedValue(
+      new ApiError(403, '', { code: 'NOT_ROOM_MEMBER' }),
     );
-    expect(screen.getByRole('figure', { name: '도윤의 사진' })).toBeInTheDocument();
+    renderDetail();
+
+    expect(await screen.findByText('그룹을 찾을 수 없어요')).toBeInTheDocument();
   });
 
-  it('설정 아이콘을 누르면 그 그룹의 설정으로 간다', async () => {
+  it('서버 오류로 읽지 못하면 다시 시도할 수 있다', async () => {
     const user = userEvent.setup();
-    renderDetail('college');
+    serveRoom();
+    vi.mocked(servFetchRoomMissions).mockRejectedValueOnce(new ApiError(500, ''));
+    renderDetail();
 
-    await user.click(screen.getByRole('button', { name: '그룹 설정' }));
+    await user.click(await screen.findByRole('button', { name: '다시 시도' }));
 
-    expect(screen.getByText('현재 경로: /groups/college/settings')).toBeInTheDocument();
-  });
-
-  it('촬영하기를 누르면 카메라로 간다', async () => {
-    const user = userEvent.setup();
-    renderDetail('college');
-
-    await user.click(screen.getByRole('button', { name: /촬영하기/ }));
-
-    expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
-  });
-
-  it('사진 칸을 누르면 그날 그 사진의 상세로 간다', async () => {
-    const user = userEvent.setup();
-    renderDetail('company');
-
-    await user.click(screen.getByRole('button', { name: '도윤의 사진 크게 보기' }));
-
-    expect(
-      screen.getByText('현재 경로: /groups/company/photos/2026-11-26/doyun'),
-    ).toBeInTheDocument();
-  });
-
-  it('날짜 탭을 누르면 그날 단어와 사진으로 바뀐다', async () => {
-    const user = userEvent.setup();
-    renderDetail('college');
-
-    await user.click(screen.getByRole('button', { name: /가위바위보/ }));
-
-    expect(screen.getByRole('button', { name: /가위바위보/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('가위바위보');
-    expect(screen.getByText('11. 24 미션 · 4명 참여')).toBeInTheDocument();
-    expect(screen.getAllByRole('figure')).toHaveLength(4);
-  });
-
-  it('아무도 안 올린 날을 고르면 참여한 멤버가 없다고 알린다', async () => {
-    const user = userEvent.setup();
-    renderDetail('college');
-
-    await user.click(screen.getByRole('button', { name: /붕어빵/ }));
-
-    expect(screen.getByText('참여한 멤버가 없어요')).toBeInTheDocument();
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('대학 동기');
   });
 });
