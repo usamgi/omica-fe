@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampToPhoto, clientToPhotoPoint, findFreeSpot } from './sticker-placement';
+import { clampToPhoto, clientToPhoto, clientToPhotoPoint, findFreeSpot } from './sticker-placement';
 
 describe('clampToPhoto', () => {
   it('사진 안쪽 범위의 자리는 그대로 둔다', () => {
@@ -66,5 +66,13 @@ describe('clientToPhotoPoint', () => {
   it('카드 밖에서 떼면 null이다', () => {
     expect(clientToPhotoPoint({ x: 10, y: 300 }, card)).toBeNull();
     expect(clientToPhotoPoint({ x: 200, y: 700 }, card)).toBeNull();
+  });
+});
+
+describe('clientToPhoto', () => {
+  it('카드 밖의 자리도 잘라 내지 않고 사진 px로 바꾼다', () => {
+    const card = { left: 16, top: 134, width: 370, height: 493 };
+
+    expect(clientToPhoto({ x: 6, y: 700 }, card)).toEqual({ x: -10, y: 566 });
   });
 });

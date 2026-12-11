@@ -98,6 +98,80 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('남의 이모티콘을 꾹 누르면 붙인 사람을 보여 주고, 손을 떼면 감춘다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const thumb = within(currentSlide()).getByText('👍');
+
+    await user.pointer({ keys: '[TouchA>]', target: thumb });
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('민지2시간 전');
+
+    await user.pointer({ keys: '[/TouchA]', target: thumb });
+
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+  });
+
+  it('내 이모티콘을 꾹 누르면 끌어서 옮길 수 있다고 알린다', async () => {
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await userEvent.pointer({ keys: '[TouchA>]', target: within(currentSlide()).getByText('😍') });
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('지우30분 전 · 끌어서 옮기기');
+  });
+
+  it('남의 이모티콘은 끌어도 휴지통이 나오지 않는다', async () => {
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const thumb = within(currentSlide()).getByText('👍');
+
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target: thumb, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: thumb, coords: { clientX: 100, clientY: 150 } },
+    ]);
+
+    expect(screen.queryByText('놓으면 지워져요')).not.toBeInTheDocument();
+  });
+
+  // jsdom은 화면 자리를 모두 0으로 내므로 휴지통 가운데가 (0, 0)이다
+  it('내 이모티콘을 휴지통에 놓으면 지우고, 지웠다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const heart = within(currentSlide()).getByText('😍');
+
+    await user.pointer([
+      { keys: '[TouchA>]', target: heart, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: heart, coords: { clientX: 60, clientY: 60 } },
+    ]);
+    expect(screen.getByText('놓으면 지워져요')).toBeInTheDocument();
+
+    await user.pointer([
+      { pointerName: 'TouchA', target: heart, coords: { clientX: 0, clientY: 0 } },
+      { keys: '[/TouchA]', target: heart, coords: { clientX: 0, clientY: 0 } },
+    ]);
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('이모티콘을 지웠어요'),
+    );
+    expect(within(currentSlide()).queryByText('😍')).not.toBeInTheDocument();
+    expect(screen.getByText('내 이모티콘 0 / 5')).toBeInTheDocument();
+    expect(screen.queryByText('놓으면 지워져요')).not.toBeInTheDocument();
+  });
+
+  it('내 이모티콘을 휴지통 밖에 놓으면 지우지 않는다', async () => {
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const heart = within(currentSlide()).getByText('😍');
+
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target: heart, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: heart, coords: { clientX: 400, clientY: 400 } },
+      { keys: '[/TouchA]', target: heart, coords: { clientX: 400, clientY: 400 } },
+    ]);
+
+    expect(within(currentSlide()).getByText('😍')).toBeInTheDocument();
+    expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
+    expect(screen.queryByText('놓으면 지워져요')).not.toBeInTheDocument();
+  });
+
   it('더보기를 누르면 시트가 열리고, 탭을 바꾸면 그 탭의 이모티콘을 보여 준다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');

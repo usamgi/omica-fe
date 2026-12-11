@@ -1,3 +1,5 @@
+import type { PointerEvent } from 'react';
+
 import { EmojiIcon, CommentIcon, LockIcon, MoreIcon } from '@/shared/icons';
 import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PhotoAuthor } from '@/shared/ui/photo-author';
@@ -5,6 +7,18 @@ import { PhotoAuthor } from '@/shared/ui/photo-author';
 import type { GroupPhoto, PhotoSticker } from './group-photo';
 import type { PhotoPoint } from './sticker-placement';
 import type { AttachedSticker } from './use-photo-stickers';
+import type { StickerPress } from './use-sticker-press';
+
+/** 사진 위 이모티콘을 꾹 누르거나 끄는 상태 (ROM-04o, 04c) */
+export interface StickerInteraction {
+  /** 꾹 누른 이모티콘. 이 사진의 것이면 사진을 어둡게 덮고 그 이모티콘만 위로 올립니다. */
+  press: StickerPress | null;
+  /** `false`가 되면 덮개가 걷힙니다. */
+  isPressShown: boolean;
+  /** 끌고 있거나 지우는 중이라 제자리를 비워 둘 이모티콘 */
+  liftedStickerId: string | null;
+  onPointerDown: (photoId: string, sticker: PhotoSticker, event: PointerEvent<HTMLElement>) => void;
+}
 
 interface GroupPhotoSlideProps {
   photo: GroupPhoto;
@@ -12,6 +26,7 @@ interface GroupPhotoSlideProps {
   isHidden: boolean;
   /** 방금 붙은 이모티콘. 이 사진의 것이면 붙는 움직임을 그립니다. */
   attached: AttachedSticker | null;
+  interaction: StickerInteraction;
   onMore: () => void;
   onShoot: () => void;
 }
@@ -25,11 +40,13 @@ export function GroupPhotoSlide({
   photo,
   isHidden,
   attached,
+  interaction,
   onMore,
   onShoot,
 }: GroupPhotoSlideProps) {
   const { isLocked } = photo;
   const justAttached = attached?.photoId === photo.id ? attached : null;
+  const press = interaction.press?.photoId === photo.id ? interaction.press : null;
 
   return (
     <>
@@ -44,7 +61,7 @@ export function GroupPhotoSlide({
       <div className="absolute inset-0 bg-linear-to-b from-[#1f2124b8] to-transparent to-31%" />
       <div className={`absolute inset-0 ${isLocked ? 'opacity-60 blur-[5px]' : ''}`}>
         <div
-          className={`absolute inset-0 transition-opacity duration-200 ${isHidden ? 'opacity-0' : ''}`}
+          className={`absolute inset-0 transition-opacity duration-200 ${isHidden ? 'pointer-events-none opacity-0' : ''}`}
         >
           {justAttached?.touch ? (
             <TouchMark key={`touch-${justAttached.stickerId}`} point={justAttached.touch} />
@@ -54,6 +71,13 @@ export function GroupPhotoSlide({
               key={sticker.id}
               sticker={sticker}
               isNew={sticker.id === justAttached?.stickerId}
+              isLifted={sticker.id === interaction.liftedStickerId}
+              // 가려진 사진의 이모티콘은 누를 수 없다
+              onPointerDown={
+                isLocked
+                  ? undefined
+                  : (event) => interaction.onPointerDown(photo.id, sticker, event)
+              }
             />
           ))}
         </div>
@@ -82,6 +106,7 @@ export function GroupPhotoSlide({
       >
         <MoreIcon />
       </button>
+      {press ? <PressOverlay press={press} isShown={interaction.isPressShown} /> : null}
     </>
   );
 }
@@ -95,10 +120,13 @@ interface StickerProps {
   sticker: PhotoSticker;
   /** 방금 붙었으면 커졌다 자리 잡고, 둘레에 흰 원이 퍼집니다 (ROM-04b). */
   isNew: boolean;
+  /** 끌려 나간 동안은 제자리를 비웁니다. */
+  isLifted?: boolean;
+  onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
 }
 
 /** 사진 위 이모티콘 한 개. 52px 칸 가운데에 34px 글자로 그립니다. */
-function Sticker({ sticker, isNew }: StickerProps) {
+function Sticker({ sticker, isNew, isLifted = false, onPointerDown }: StickerProps) {
   return (
     <>
       {isNew ? (
@@ -111,11 +139,43 @@ function Sticker({ sticker, isNew }: StickerProps) {
       <span
         aria-hidden
         style={{ ...positionOf(sticker), rotate: `${sticker.rotation ?? 0}deg` }}
-        className={`absolute flex size-13 -translate-1/2 items-center justify-center text-[34px] leading-[34px] drop-shadow-[0_2px_8px_#10346614] ${isNew ? 'animate-sticker-attach motion-reduce:animate-none' : ''}`}
+        onPointerDown={onPointerDown}
+        // 꾹 누를 때 휴대폰의 길게 누르기 메뉴가 뜨지 않게 한다
+        onContextMenu={(event) => event.preventDefault()}
+        className={`absolute flex size-13 -translate-1/2 items-center justify-center text-[34px] leading-[34px] drop-shadow-[0_2px_8px_#10346614] [-webkit-touch-callout:none] ${
+          sticker.isMine ? 'touch-none' : ''
+        } ${isNew ? 'animate-sticker-attach motion-reduce:animate-none' : ''} ${isLifted ? 'invisible' : ''}`}
       >
         {sticker.emoji}
       </span>
     </>
+  );
+}
+
+interface PressOverlayProps {
+  press: StickerPress;
+  isShown: boolean;
+}
+
+/** 꾹 누르는 동안 사진을 0.18초 동안 어둡게 덮고, 누른 이모티콘만 덮개 위로 올려 흰 링을 두릅니다 (ROM-04o). */
+function PressOverlay({ press, isShown }: PressOverlayProps) {
+  const { sticker } = press;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div
+        className={`absolute inset-0 bg-grey-opacity-400 transition-opacity duration-180 starting:opacity-0 ${isShown ? '' : 'opacity-0'}`}
+      />
+      {/* 손을 떼거나 끌기로 넘어가면 바로 내려놓는다. 덮개만 걷히며 사라진다 */}
+      {isShown ? (
+        <>
+          <span
+            style={positionOf(sticker)}
+            className="absolute size-11 -translate-1/2 rounded-full border-2 border-white bg-white-opacity-100"
+          />
+          <Sticker sticker={sticker} isNew={false} />
+        </>
+      ) : null}
+    </div>
   );
 }
 
