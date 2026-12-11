@@ -30,6 +30,7 @@ vi.mock('@/services/rooms/rooms-services', () => ({
   servSetRoomFavorite: vi.fn(),
 }));
 vi.mock('@/services/photos/photo-services', () => ({ servFetchRoomPhotos: vi.fn() }));
+vi.mock('@/services/rooms/use-room-realtime', () => ({ useRoomRealtime: vi.fn() }));
 
 const ROOM: RoomDetailResponse = {
   roomId: 'r-1',

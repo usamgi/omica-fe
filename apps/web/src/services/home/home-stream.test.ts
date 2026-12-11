@@ -81,6 +81,23 @@ describe('connectHomeStream', () => {
     expect(onNewPhoto).not.toHaveBeenCalled();
   });
 
+  it('신호가 온 그룹 id를 넘기고, 읽지 못하면 null을 넘긴다', async () => {
+    fetchMock.mockResolvedValue(
+      streamResponse(
+        'event: new-photo\ndata: {"roomId":"r-1","photoId":"p1"}\n\n' +
+          'event: photo-removed\ndata: {"roomId":"r-2","reason":"DELETED"}\n\n' +
+          'event: new-photo\ndata: not-json\n\n',
+      ),
+    );
+    const { controller, onNewPhoto, onPhotoRemoved } = connect();
+
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+
+    expect(onNewPhoto.mock.calls).toEqual([['r-1'], [null]]);
+    expect(onPhotoRemoved).toHaveBeenCalledExactlyOnceWith('r-2');
+  });
+
   it('지운 신호의 내용을 읽지 못하면 지운 것으로 본다', async () => {
     fetchMock.mockResolvedValue(streamResponse('event: photo-removed\ndata: not-json\n\n'));
     const { controller, onPhotoRemoved } = connect();
@@ -88,7 +105,7 @@ describe('connectHomeStream', () => {
     await vi.advanceTimersByTimeAsync(0);
     controller.abort();
 
-    expect(onPhotoRemoved).toHaveBeenCalledOnce();
+    expect(onPhotoRemoved).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it('서버가 닫으면 다시 연결하고, 그때의 토큰을 붙인다', async () => {

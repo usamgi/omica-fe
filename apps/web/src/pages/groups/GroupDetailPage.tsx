@@ -7,6 +7,7 @@ import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
 import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
 import { useRoomFavorite } from '@/services/rooms/use-room-favorite';
+import { useRoomRealtime } from '@/services/rooms/use-room-realtime';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
@@ -25,6 +26,7 @@ import { isMissingRoom } from './room-error';
  * 그룹 상세(`GET /rooms/{roomId}`)로 제목과 즐겨찾기를(별을 누르면 켜고 끔), 미션 날짜와 멤버로 탭과 아직 안 올린 친구 칸을, 고른 날의 그룹 사진으로 사진 칸을 그립니다.
  * 명세 N대로 그날 내가 안 올렸으면 친구 사진이 가려지고, 그 날에 공유를 누르면 잠겼다고 알립니다. 아무도 안 올린 날은 참여한 멤버가 없다고 알립니다.
  * 공유를 누르면 고른 날의 공유하기 화면(ROM-03)으로, 설정 아이콘을 누르면 그룹 내 설정으로 갑니다.
+ * 이 그룹 친구가 사진을 올리거나 지우면 실시간으로 탭, 멤버, 사진을 다시 읽습니다.
  * @name GroupDetailPage
  */
 export function GroupDetailPage() {
@@ -38,6 +40,7 @@ export function GroupDetailPage() {
   const missions = useQuery(roomsQueries.missions(groupId));
   const members = useQuery(roomsQueries.members(groupId));
   const favorite = useRoomFavorite(groupId);
+  useRoomRealtime(groupId);
   // 앞 화면이 있으면 기록을 쌓지 않고 돌아가고, 주소로 상세에 바로 들어왔으면 리스트로 바꿔 끼운다
   const goBack = () =>
     location.key === 'default' ? navigate('/groups', { replace: true }) : navigate(-1);

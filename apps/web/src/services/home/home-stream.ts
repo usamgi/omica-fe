@@ -18,23 +18,39 @@ class StreamStopped extends Error {}
 class StreamRetry extends Error {}
 
 interface HomeStreamOptions {
-  /** 같은 그룹 친구가 사진을 올렸다는 신호마다 불립니다. 내용은 넘기지 않습니다. */
-  onNewPhoto: () => void;
-  /** 같은 그룹 친구가 사진을 지웠다는 신호마다 불립니다. 다시 올려 바뀐 것에는 불리지 않습니다. */
-  onPhotoRemoved: () => void;
+  /** 같은 그룹 친구가 사진을 올렸다는 신호마다 그 그룹 id로 불립니다. id를 읽지 못하면 `null`입니다. */
+  onNewPhoto: (roomId: string | null) => void;
+  /** 같은 그룹 친구가 사진을 지웠다는 신호마다 그 그룹 id로 불립니다. 다시 올려 바뀐 것에는 불리지 않습니다. */
+  onPhotoRemoved: (roomId: string | null) => void;
   /** 연결이 열리면 `true`, 끊기면 `false`로 불립니다. */
   onOpenChange: (isOpen: boolean) => void;
   /** 끊으면 연결을 닫고 다시 연결하지 않습니다. */
   signal: AbortSignal;
 }
 
-/** 내용을 읽지 못하면 지운 것으로 봅니다. 보드를 한 번 더 읽는 것이 칸을 남겨 두는 것보다 낫습니다. */
-function isDeletion(data: string) {
+interface PhotoSignal {
+  roomId?: unknown;
+  reason?: unknown;
+}
+
+/** 신호 내용. 읽지 못하면 `null`입니다. */
+function parseSignal(data: string): PhotoSignal | null {
   try {
-    return (JSON.parse(data) as { reason?: unknown }).reason === DELETED_REASON;
+    const parsed: unknown = JSON.parse(data);
+    return typeof parsed === 'object' && parsed !== null ? parsed : null;
   } catch {
-    return true;
+    return null;
   }
+}
+
+/** 신호가 온 그룹. 읽지 못하면 `null`이라 받는 쪽이 어느 그룹이든 다시 읽습니다. */
+function roomIdOf(signal: PhotoSignal | null) {
+  return typeof signal?.roomId === 'string' ? signal.roomId : null;
+}
+
+/** 내용을 읽지 못하면 지운 것으로 봅니다. 한 번 더 읽는 것이 칸을 남겨 두는 것보다 낫습니다. */
+function isDeletion(signal: PhotoSignal | null) {
+  return signal === null || signal.reason === DELETED_REASON;
 }
 
 /** 라이브러리는 헤더를 처음 한 번만 만들어, 다시 연결할 때마다 그때의 토큰을 여기서 붙입니다. */
@@ -80,8 +96,11 @@ export async function connectHomeStream({
         throw new StreamRetry();
       },
       onmessage(message) {
-        if (message.event === 'new-photo') onNewPhoto();
-        if (message.event === 'photo-removed' && isDeletion(message.data)) onPhotoRemoved();
+        if (message.event === 'new-photo') onNewPhoto(roomIdOf(parseSignal(message.data)));
+        if (message.event === 'photo-removed') {
+          const signal = parseSignal(message.data);
+          if (isDeletion(signal)) onPhotoRemoved(roomIdOf(signal));
+        }
       },
       onclose() {
         throw new StreamRetry();
