@@ -30,6 +30,26 @@ describe('TermDetailPage', () => {
     expect(screen.getByRole('heading', { name: '개인정보처리방침' })).toBeInTheDocument();
   });
 
+  it('약관마다 노션에서 옮긴 본문을 조 제목과 함께 보여 준다', () => {
+    renderAt('/terms/marketing');
+
+    expect(screen.getByRole('heading', { name: '제1조 (목적)' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '③ 운영팀은 오후 9시부터 다음 날 오전 8시까지 광고성 정보를 발송하지 않습니다.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('노션의 게시 전 확인 메모는 본문에 보여 주지 않는다', () => {
+    renderAt('/terms/privacy');
+
+    expect(
+      screen.getByRole('heading', { name: '제13조 (개인정보 처리방침의 변경)' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/TODO/)).not.toBeInTheDocument();
+  });
+
   it('동의를 누르면 그 항목이 체크된 채로 약관 동의로 돌아간다', async () => {
     renderAt('/terms/service');
 

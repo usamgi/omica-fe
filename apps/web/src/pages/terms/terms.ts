@@ -1,8 +1,13 @@
+import { MARKETING_TERMS } from './documents/marketing';
+import { PRIVACY_TERMS } from './documents/privacy';
+import { SERVICE_TERMS } from './documents/service';
+import type { TermSection } from './documents/term-document';
+
 interface TermDetail {
   /** 약관 상세 화면의 상단 바 제목 */
   title: string;
-  /** 약관 본문 웹 페이지 주소. 정해지기 전에는 `null`이고, 그동안 상세 화면은 자리 표시를 보여 줍니다. */
-  url: string | null;
+  /** 약관 본문. 노션에서 옮겨 온 것이라, 노션을 고치면 `documents/`도 함께 고칩니다. */
+  body: readonly TermSection[];
 }
 
 /** 약관 동의 화면의 항목. 필수 3개와 선택 1개입니다. `detail`이 없으면 상세로 가는 > 가 없습니다. */
@@ -12,19 +17,19 @@ export const TERMS = [
     id: 'service',
     label: '서비스 이용약관에 동의',
     isRequired: true,
-    detail: { title: '서비스 이용 약관', url: null },
+    detail: { title: '서비스 이용 약관', body: SERVICE_TERMS },
   },
   {
     id: 'privacy',
     label: '개인정보 수집 및 이용에 동의',
     isRequired: true,
-    detail: { title: '개인정보처리방침', url: null },
+    detail: { title: '개인정보처리방침', body: PRIVACY_TERMS },
   },
   {
     id: 'marketing',
     label: '광고 및 마케팅 수신에 동의',
     isRequired: false,
-    detail: { title: '광고 및 마케팅 수신', url: null },
+    detail: { title: '광고 및 마케팅 수신', body: MARKETING_TERMS },
   },
 ] as const satisfies readonly {
   id: string;
