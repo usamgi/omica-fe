@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router';
 
+import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { OmicaLogoIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 
@@ -11,7 +12,7 @@ import { SocialLoginButtons } from './SocialLoginButtons';
 /**
  * @description 스플래시 다음에 오는 로그인 화면. 위에 로고, 가운데에 소개 슬라이드, 아래에 로그인 버튼을 둡니다.
  *
- * @remarks 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을 띄웁니다.
+ * @remarks 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을 띄웁니다. 실제 로그인이 붙기 전까지 로그인 버튼은 약관 동의로만 넘어갑니다.
  * @name LoginPage
  */
 export function LoginPage() {
@@ -30,7 +31,10 @@ export function LoginPage() {
       <div className="min-h-0 flex-1">
         <OnboardingCarousel />
       </div>
-      <SocialLoginButtons showApple={isIosApp(navigator.userAgent)} />
+      <SocialLoginButtons
+        showApple={isIosApp(navigator.userAgent)}
+        onLogin={() => navigate('/terms', { state: TERMS_FROM_LOGIN_STATE })}
+      />
       <Dialog
         isOpen={isLoggedOut}
         onClose={closeLoggedOutDialog}
