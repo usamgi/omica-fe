@@ -1,16 +1,21 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GroupEmojiEditPage } from '@/pages/group-create/GroupEmojiEditPage';
 import { GroupNameEditPage } from '@/pages/group-create/GroupNameEditPage';
 import { GroupNicknameEditPage } from '@/pages/group-create/GroupNicknameEditPage';
+import { createInviteQrImage } from '@/pages/group-create/invite-qr';
 import { useGroupProfileStore } from '@/shared/stores/group-profile';
 import { Toast } from '@/shared/ui/toast';
 
 import { GroupMembersPage } from './GroupMembersPage';
 import { GroupSettingsPage } from './GroupSettingsPage';
+
+vi.mock('@/pages/group-create/invite-qr', () => ({
+  createInviteQrImage: vi.fn(() => Promise.resolve('data:image/png;base64,qr')),
+}));
 
 function renderGroupSettings() {
   return render(
@@ -95,7 +100,8 @@ describe('GroupSettingsPage', () => {
 
     const qr = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
     expect(within(qr).getByText('우3기')).toBeInTheDocument();
-    expect(within(qr).getByRole('img', { name: '초대 QR코드' })).toBeInTheDocument();
+    expect(await within(qr).findByRole('img', { name: '초대 QR코드' })).toBeInTheDocument();
+    expect(createInviteQrImage).toHaveBeenCalledWith('https://omica.app/i/WN38ZO19');
   });
 
   it('QR 팝업이 열린 채 Esc를 누르면 QR만 닫히고 초대 시트는 남는다', async () => {

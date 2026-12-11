@@ -71,7 +71,13 @@ export function InviteSheet({ isOpen, onClose, groupName, emoji, nickname }: Inv
       </BottomSheet>
       {/* QR 팝업의 막(z-40)이 시트(z-50)까지 덮도록 한 층 위에 둔다 */}
       <div className="relative z-60">
-        <QrModal isOpen={isQrOpen} onClose={closeQr} emoji={emoji} name={groupName} />
+        <QrModal
+          isOpen={isQrOpen}
+          onClose={closeQr}
+          emoji={emoji}
+          name={groupName}
+          link={INVITE_MOCK.link}
+        />
       </div>
     </>
   );

@@ -4,16 +4,24 @@ export const INVITE_MOCK = {
   link: 'https://omica.app/i/WN38ZO19',
 } as const;
 
-interface InviteMessageInput {
+interface InviteTextInput {
   nickname: string;
   groupName: string;
   code: string;
+}
+
+interface InviteMessageInput extends InviteTextInput {
   link: string;
 }
 
+/** 링크를 뺀 초대 문구입니다. 카카오톡 공유는 링크를 버튼으로 붙이므로 이것만 보냅니다. */
+export function buildInviteText({ nickname, groupName, code }: InviteTextInput) {
+  return `${nickname}님이 '${groupName}' 그룹에 초대했어요.\n오미카에서 함께 오늘의 미션을 찍어봐요!📸\n초대 코드: ${code}`;
+}
+
 /** 초대 링크를 복사할 때 클립보드에 넣는 초대 문구입니다. */
-export function buildInviteMessage({ nickname, groupName, code, link }: InviteMessageInput) {
-  return `${nickname}님이 '${groupName}' 그룹에 초대했어요.\n오미카에서 함께 오늘의 미션을 찍어봐요!📸\n초대 코드: ${code}\n${link}`;
+export function buildInviteMessage({ link, ...text }: InviteMessageInput) {
+  return `${buildInviteText(text)}\n${link}`;
 }
 
 /** 개설일을 `개설일: 2026.11.24` 모양으로 씁니다. */
