@@ -71,7 +71,7 @@ export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
       onClick={() => onOpen(photo)}
       className={`${CARD} ${PRESSABLE} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
     >
-      <img src={photo.photoUrl} alt="" className="size-full object-cover" />
+      <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
       <NameChip name={photo.authorName} />
     </button>
   );
@@ -109,7 +109,12 @@ export function FriendPhotoCard({
       onClick={() => (isOpen ? onOpen(photo) : onOpenLocked(photo))}
       className={`${CARD} ${isOpen ? PRESSABLE : DRAGGABLE} shadow-400`}
     >
-      <img src={photo.photoUrl} alt="" className="absolute inset-0 size-full object-cover" />
+      <img
+        src={photo.photoUrl}
+        alt=""
+        decoding="async"
+        className="absolute inset-0 size-full object-cover"
+      />
       <span
         aria-hidden
         className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
@@ -118,10 +123,11 @@ export function FriendPhotoCard({
         <img
           src={photo.photoUrl}
           alt=""
+          decoding="async"
           className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
         />
         <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
-          <img src={photo.photoUrl} alt="" className="size-full object-cover" />
+          <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
           <span className="absolute inset-0 bg-grey-50 opacity-20" />
         </span>
       </span>
