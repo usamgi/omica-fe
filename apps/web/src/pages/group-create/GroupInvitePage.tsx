@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 
 import { KakaoIcon, QrIcon } from '@/shared/icons';
 import { BottomCta } from '@/shared/ui/bottom-cta';
@@ -10,7 +10,7 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
-import { buildInviteMessage, formatCreatedDate, INVITE_MOCK } from './invite';
+import { buildInviteMessage, formatCreatedDate } from './invite';
 import { InviteLinkField } from './InviteLinkField';
 import { QrModal } from './QrModal';
 
@@ -20,20 +20,30 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /**
  * @description 그룹 만들기의 마지막 화면. 만든 그룹을 보여 주고 친구를 초대합니다.
  *
- * @remarks 그룹 만들기 API가 없어서 초대 코드, 링크, QR은 목 데이터이고 개설일은 이 화면을 연 날입니다.
+ * @remarks 그룹 이름, 이모지, 최대 인원, 초대 코드와 링크, 개설일은 그룹 만들기 응답(`createdRoom`)을 씁니다. QR은 아직 시안 이미지입니다.
+ * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다.
  * @name GroupInvitePage
  */
 export function GroupInvitePage() {
   const navigate = useNavigate();
   const showToast = useToast();
-  const name = useGroupCreateStore((state) => state.name);
-  const emoji = useGroupCreateStore((state) => state.emoji) ?? '';
-  const nickname = useGroupCreateStore((state) => state.nickname);
-  const [createdDate] = useState(() => formatCreatedDate(new Date()));
+  const room = useGroupCreateStore((state) => state.createdRoom);
   const [isQrOpen, setIsQrOpen] = useState(false);
 
+  /** QrModal이 Esc 리스너를 다시 붙이지 않도록 같은 함수를 넘깁니다. */
+  const closeQr = useCallback(() => setIsQrOpen(false), []);
+
+  if (!room) return <Navigate to="/groups/new" replace />;
+
+  const { name, emoji } = room;
+
   const copyInviteMessage = () => {
-    const message = buildInviteMessage({ nickname, groupName: name, ...INVITE_MOCK });
+    const message = buildInviteMessage({
+      nickname: room.myNickname,
+      groupName: name,
+      code: room.inviteCode,
+      link: room.inviteUrl,
+    });
     navigator.clipboard
       .writeText(message)
       .then(() => showToast('링크 복사 완료'))
@@ -41,9 +51,6 @@ export function GroupInvitePage() {
   };
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
-
-  /** QrModal이 Esc 리스너를 다시 붙이지 않도록 같은 함수를 넘깁니다. */
-  const closeQr = useCallback(() => setIsQrOpen(false), []);
 
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
@@ -56,17 +63,21 @@ export function GroupInvitePage() {
               <>
                 친구들을 초대하고 함께 미션을 시작해요
                 <br />
-                10명까지 참여할 수 있어요
+                {room.maxMembers}명까지 참여할 수 있어요
               </>
             }
           />
         </div>
         <div className="flex flex-col items-center gap-10 px-4">
-          <GroupProfile emoji={emoji} name={name} createdDate={createdDate} />
+          <GroupProfile
+            emoji={emoji}
+            name={name}
+            createdDate={formatCreatedDate(new Date(room.createdAt))}
+          />
           <div className="flex w-full flex-col gap-4">
             <InviteLinkField
               label="초대 링크 및 코드"
-              link={INVITE_MOCK.link}
+              link={room.inviteUrl}
               onCopy={copyInviteMessage}
             />
             <Button variant="kakao" onClick={showNotReady}>

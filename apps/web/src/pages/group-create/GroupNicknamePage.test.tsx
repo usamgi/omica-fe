@@ -36,7 +36,7 @@ function renderNicknamePage() {
 
 describe('GroupNicknamePage', () => {
   beforeEach(() => {
-    useGroupCreateStore.setState({ name: '우3기', emoji: '🐣', nickname: '' });
+    useGroupCreateStore.setState({ name: '우3기', emoji: '🐣', nickname: '', createdRoom: null });
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   });
 
@@ -58,7 +58,7 @@ describe('GroupNicknamePage', () => {
     expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
   });
 
-  it('다음을 누르면 이름, 이모지, 닉네임으로 그룹을 만들고 멤버 초대 화면으로 간다', async () => {
+  it('다음을 누르면 이름, 이모지, 닉네임으로 그룹을 만들고, 만든 그룹을 들고 멤버 초대 화면으로 간다', async () => {
     const room = {
       roomId: 'room-1',
       name: '우3기',
@@ -78,6 +78,7 @@ describe('GroupNicknamePage', () => {
 
     expect(servCreateRoom).toHaveBeenCalledWith({ name: '우3기', emoji: '🐣', nickname: '셀린' });
     expect(await screen.findByText('멤버 초대 화면')).toBeInTheDocument();
+    expect(useGroupCreateStore.getState().createdRoom).toEqual(room);
   });
 
   it('그룹을 만들지 못하면 닉네임 화면에 남아 실패를 알린다', async () => {
