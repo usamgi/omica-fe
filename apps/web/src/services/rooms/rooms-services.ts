@@ -1,6 +1,6 @@
 import { apiFetch } from '@/shared/api/api-fetch';
 
-import type { RoomSummaryResponse } from './rooms-types';
+import type { RoomCreateRequest, RoomCreateResponse, RoomSummaryResponse } from './rooms-types';
 
 /**
  * @description 내가 속한 그룹 목록을 읽습니다.
@@ -11,4 +11,14 @@ import type { RoomSummaryResponse } from './rooms-types';
  */
 export function servFetchMyRooms(signal?: AbortSignal) {
   return apiFetch<RoomSummaryResponse[]>('/api/v1/rooms', { signal });
+}
+
+/**
+ * @description 이름, 대표 이모지, 내 닉네임을 한 번에 보내 그룹을 만듭니다.
+ *
+ * @remarks 만든 그룹의 초대 코드와 링크, 개설일을 돌려줍니다.
+ * @public
+ */
+export function servCreateRoom(body: RoomCreateRequest) {
+  return apiFetch<RoomCreateResponse>('/api/v1/rooms', { method: 'POST', body });
 }
