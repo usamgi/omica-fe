@@ -7,6 +7,7 @@ function friend(photoId: string, memberId: string, uploadedAt: string): FriendPh
   return {
     photoId,
     memberId,
+    roomId: 'r-1',
     authorName: memberId,
     thumbnailUrl: `https://img.test/${photoId}.jpg`,
     isOpen: true,
@@ -16,7 +17,14 @@ function friend(photoId: string, memberId: string, uploadedAt: string): FriendPh
 }
 
 function board(friendPhotos: FriendPhotoResponse[], extra: Partial<HomeBoardResponse> = {}) {
-  return { word: '컵', friendCount: 2, myPhoto: null, friendPhotos, ...extra };
+  return {
+    missionDate: '2026-12-11',
+    word: '컵',
+    friendCount: 2,
+    myPhoto: null,
+    friendPhotos,
+    ...extra,
+  };
 }
 
 describe('mergeNewFriendPhotos', () => {
@@ -58,7 +66,7 @@ describe('mergeNewFriendPhotos', () => {
 
   it('단어, 내 사진, 친구 수는 새 응답 것을 쓴다', () => {
     const current = board([], { friendCount: 1 });
-    const myPhoto = { photoId: 'me', thumbnailUrl: 'https://img.test/me.jpg' };
+    const myPhoto = { photoId: 'me', thumbnailUrl: 'https://img.test/me.jpg', rooms: [] };
     const newer = board([], { friendCount: 3, myPhoto });
 
     expect(mergeNewFriendPhotos(current, newer)).toMatchObject({ friendCount: 3, myPhoto });

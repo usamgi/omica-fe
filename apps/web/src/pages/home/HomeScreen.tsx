@@ -16,13 +16,14 @@ import { useToast } from '@/shared/ui/toast';
 import { isAfterSignup } from './after-signup';
 import { AddRoomSheet } from './AddRoomSheet';
 import { Board, BoardViewport } from './board';
-import type { HomeBoard, TodayMission } from './home-types';
+import type { BoardPhoto, HomeBoard, TodayMission } from './home-types';
 import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
+import { photoDetailPath } from './photo-detail-path';
 import { TodayWord } from './today-word';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
-/** 사진 상세가 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
+/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
@@ -109,7 +110,7 @@ interface HomeScreenProps {
  * @description 데이터를 받은 뒤의 홈 화면
  *
  * @remarks
- * 인트로가 처음 그릴 때 보드 칸을 찾아 움직이므로 데이터가 온 뒤에 마운트합니다.
+ * 인트로가 처음 그릴 때 보드 칸을 찾아 움직이므로 데이터가 온 뒤에 마운트합니다. 사진 상세에 다녀오면 보던 자리와 배율에서 다시 시작하고, 사진을 보내고 돌아왔을 때만 내 칸이 내려앉는 처음 자리에서 시작합니다.
  * @internal
  * @name HomeScreen
  */
@@ -119,7 +120,12 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
   const { shownBoard, changeBoard } = useDevBoard(board);
   const [shotCount, setShotCount] = useState(0);
   const landing = useSentShotLanding(shownBoard, shotCount);
-  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+  const openPhoto = (photo: BoardPhoto) => {
+    const path = photoDetailPath(shownBoard, photo);
+
+    if (path) navigate(path, 'rise');
+    else showToast(NOT_READY_MESSAGE, { hasCheck: false });
+  };
 
   const addRoom = useAddRoomSheet();
 
@@ -129,12 +135,12 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
-      <BoardViewport>
+      <BoardViewport canRestoreView={!landing.isLanding}>
         <Board
           board={landing.shownBoard}
           onShoot={() => navigate('/camera')}
-          onOpenPhoto={showNotReady}
-          onOpenLockedPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
+          onOpenPhoto={openPhoto}
+          onOpenLockedPhoto={openPhoto}
           onInvite={addRoom.open}
           shotCount={landing.landingCount}
         />

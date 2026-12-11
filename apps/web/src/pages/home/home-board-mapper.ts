@@ -27,9 +27,15 @@ function toReactions(previews: PreviewResponse[] | undefined) {
   return (previews ?? []).map(toReaction).filter((reaction) => reaction !== null);
 }
 
-/** 홈 보드 응답을 프레임 보드 모양으로 바꿉니다. 친구 사진은 서버 순서(최근 순)를 그대로 둡니다. */
+/**
+ * @description 홈 보드 응답을 프레임 보드 모양으로 바꿉니다.
+ *
+ * @remarks
+ * 친구 사진은 서버 순서(최근 순)를 그대로 두고, 눌렀을 때 서버가 고른 대표 그룹으로 들어갑니다. 내 사진은 오늘 올린 그룹 중 첫 그룹으로 들어갑니다.
+ * @internal
+ */
 export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
-  const { myPhoto, friendPhotos, friendCount } = response;
+  const { myPhoto, friendPhotos, friendCount, missionDate } = response;
 
   return {
     myPhoto: myPhoto
@@ -39,6 +45,7 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
           photoUrl: myPhoto.thumbnailUrl,
           isOpen: true,
           reactions: toReactions(myPhoto.previews),
+          groupId: myPhoto.rooms.find((room) => room.shared)?.roomId,
         }
       : null,
     friendPhotos: friendPhotos.map((photo) => ({
@@ -47,8 +54,10 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
       photoUrl: photo.thumbnailUrl,
       isOpen: photo.isOpen,
       reactions: toReactions(photo.previews),
+      groupId: photo.roomId,
     })),
     friendCount,
+    missionDate,
   };
 }
 

@@ -19,7 +19,7 @@ interface ReactionLayerProps {
   photoSlots: readonly SlotPoint[];
   /** 처음 그릴 때 이미 내 사진을 막 올린 뒤이면 `true`. 그러면 2.8초 뒤 시작합니다. */
   isAfterShot: boolean;
-  /** 뿅을 누르면 그 반응이 달린 사진으로 불립니다. */
+  /** 뿅을 누르면 그 반응이 달린 사진으로 불립니다. 사진의 `groupId`는 반응이 달린 그룹으로 바뀌어 옵니다. */
   onOpen: (photo: BoardPhoto) => void;
 }
 
@@ -47,7 +47,11 @@ export function ReactionLayer({ cards, photoSlots, isAfterShot, onOpen }: Reacti
         const photo = photoById.get(pop.cardId);
 
         return (
-          <ReactionPop key={pop.key} pop={pop} onOpen={() => (photo ? onOpen(photo) : undefined)} />
+          <ReactionPop
+            key={pop.key}
+            pop={pop}
+            onOpen={() => (photo ? onOpen({ ...photo, groupId: pop.reaction.groupId }) : undefined)}
+          />
         );
       })}
     </div>

@@ -17,6 +17,8 @@ export interface BoardPhoto {
   isOpen: boolean;
   /** 이 사진에 달린 반응. 없으면 뿅이 뜨지 않습니다. */
   reactions?: BoardReaction[];
+  /** 누르면 이 그룹의 사진 상세로 들어갑니다. 없으면 상세를 열 수 없습니다(가짜 데이터). */
+  groupId?: string;
 }
 
 /** 홈 프레임 보드에 그리는 값 */
@@ -27,4 +29,6 @@ export interface HomeBoard {
   friendPhotos: BoardPhoto[];
   /** 내가 속한 방의 친구 수. 0이면 단어 카드가 접힌 채로 시작합니다. */
   friendCount: number;
+  /** 오늘 미션의 날짜(`YYYY-MM-DD`). 사진 상세 주소에 쓰고, 가짜 데이터에는 없습니다. */
+  missionDate?: string;
 }

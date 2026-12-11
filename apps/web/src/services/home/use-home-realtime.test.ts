@@ -18,6 +18,7 @@ function friend(photoId: string, memberId: string, uploadedAt: string): FriendPh
   return {
     photoId,
     memberId,
+    roomId: 'r-1',
     authorName: `${memberId} 이름`,
     thumbnailUrl: `https://img.test/${photoId}.jpg`,
     isOpen: true,
@@ -27,7 +28,13 @@ function friend(photoId: string, memberId: string, uploadedAt: string): FriendPh
 }
 
 function board(friendPhotos: FriendPhotoResponse[]): HomeBoardResponse {
-  return { word: '컵', friendCount: friendPhotos.length, myPhoto: null, friendPhotos };
+  return {
+    missionDate: '2026-12-11',
+    word: '컵',
+    friendCount: friendPhotos.length,
+    myPhoto: null,
+    friendPhotos,
+  };
 }
 
 interface StreamCallbacks {

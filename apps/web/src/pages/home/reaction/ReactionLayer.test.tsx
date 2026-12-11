@@ -70,7 +70,7 @@ describe('ReactionLayer', () => {
     expect(popButtons(container)[0]).toHaveTextContent('😍');
   });
 
-  it('뿅을 누르면 그 반응이 달린 사진으로 알린다', async () => {
+  it('뿅을 누르면 그 반응이 달린 사진과 그룹으로 알린다', async () => {
     stubLayout();
     const { container, onOpen } = renderLayer([{ photo, slot: { x: 100, y: 300 } }]);
     act(() => void vi.advanceTimersByTime(300));
@@ -78,7 +78,7 @@ describe('ReactionLayer', () => {
     vi.useRealTimers();
     await userEvent.click(popButtons(container)[0]);
 
-    expect(onOpen).toHaveBeenCalledExactlyOnceWith(photo);
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith({ ...photo, groupId: 'g-1' });
   });
 
   it('반응이 없는 카드에는 띄우지 않는다', () => {

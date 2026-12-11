@@ -5,13 +5,22 @@ import type { HomeBoardResponse } from '@/services/home/home-types';
 import { toHomeBoard, toTodayMission } from './home-board-mapper';
 
 const response: HomeBoardResponse = {
+  missionDate: '2026-12-11',
   word: '컵',
   friendCount: 3,
-  myPhoto: { photoId: 'p-me', thumbnailUrl: 'https://img.test/me.jpg' },
+  myPhoto: {
+    photoId: 'p-me',
+    thumbnailUrl: 'https://img.test/me.jpg',
+    rooms: [
+      { roomId: 'r-1', shared: false },
+      { roomId: 'r-2', shared: true },
+    ],
+  },
   friendPhotos: [
     {
       photoId: 'p-1',
       memberId: 'm-1',
+      roomId: 'r-1',
       authorName: '지우',
       thumbnailUrl: 'https://img.test/1.jpg',
       isOpen: true,
@@ -21,6 +30,7 @@ const response: HomeBoardResponse = {
     {
       photoId: 'p-2',
       memberId: 'm-2',
+      roomId: 'r-3',
       authorName: '경섭',
       thumbnailUrl: 'https://img.test/2.jpg',
       isOpen: false,
@@ -31,7 +41,7 @@ const response: HomeBoardResponse = {
 };
 
 describe('toHomeBoard', () => {
-  it('내 사진은 이름표 "나"로 늘 열고, 친구 사진은 서버 순서와 열림을 그대로 둔다', () => {
+  it('내 사진은 이름표 "나"로 늘 열고 올린 그룹으로, 친구 사진은 서버 순서와 열림, 대표 그룹을 그대로 둔다', () => {
     expect(toHomeBoard(response)).toEqual({
       myPhoto: {
         id: 'p-me',
@@ -39,6 +49,7 @@ describe('toHomeBoard', () => {
         photoUrl: 'https://img.test/me.jpg',
         isOpen: true,
         reactions: [],
+        groupId: 'r-2',
       },
       friendPhotos: [
         {
@@ -47,6 +58,7 @@ describe('toHomeBoard', () => {
           photoUrl: 'https://img.test/1.jpg',
           isOpen: true,
           reactions: [],
+          groupId: 'r-1',
         },
         {
           id: 'p-2',
@@ -54,18 +66,24 @@ describe('toHomeBoard', () => {
           photoUrl: 'https://img.test/2.jpg',
           isOpen: false,
           reactions: [],
+          groupId: 'r-3',
         },
       ],
       friendCount: 3,
+      missionDate: '2026-12-11',
     });
   });
 
   it('오늘 아직 안 올렸으면 내 사진이 null이고, 친구가 없으면 빈 목록이다', () => {
-    expect(toHomeBoard({ word: '컵', friendCount: 0, myPhoto: null, friendPhotos: [] })).toEqual({
-      myPhoto: null,
-      friendPhotos: [],
-      friendCount: 0,
-    });
+    expect(
+      toHomeBoard({
+        missionDate: '2026-12-11',
+        word: '컵',
+        friendCount: 0,
+        myPhoto: null,
+        friendPhotos: [],
+      }),
+    ).toEqual({ myPhoto: null, friendPhotos: [], friendCount: 0, missionDate: '2026-12-11' });
   });
 });
 
@@ -99,6 +117,7 @@ describe('toHomeBoard 내 사진 반응', () => {
       myPhoto: {
         photoId: 'p-me',
         thumbnailUrl: 'https://img.test/me.jpg',
+        rooms: [],
         previews: [{ type: 'REACTION', emoji: '🔥', text: null, roomId: 'r-1' }],
       },
     } satisfies HomeBoardResponse;
@@ -116,6 +135,16 @@ describe('toHomeBoard 반응 필드가 없을 때', () => {
     const board = toHomeBoard({ ...response, friendPhotos: [withoutPreviews] });
 
     expect(board.friendPhotos[0].reactions).toEqual([]);
+  });
+});
+
+describe('toHomeBoard 내 사진 그룹', () => {
+  it('오늘 올린 그룹이 없으면 들어갈 그룹이 없다', () => {
+    const myPhoto = { photoId: 'p-me', thumbnailUrl: 'https://img.test/me.jpg', rooms: [] };
+
+    const board = toHomeBoard({ ...response, myPhoto });
+
+    expect(board.myPhoto?.groupId).toBeUndefined();
   });
 });
 
