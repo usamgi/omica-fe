@@ -51,6 +51,12 @@ async function readData<T>(response: Response): Promise<T> {
 type ReissueResult = 'renewed' | 'expired' | 'unavailable';
 
 let reissuing: Promise<ReissueResult> | null = null;
+let onSessionExpired: (() => void) | null = null;
+
+/** 재발급까지 실패해 다시 로그인해야 할 때 부를 함수를 정합니다. 앱에 하나만 둡니다(`SessionExpiredRedirect`). */
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  onSessionExpired = handler;
+}
 
 /**
  * refresh 토큰으로 새 토큰을 받아 보관함에 넣습니다.
@@ -89,7 +95,8 @@ function reissueTokens() {
  *
  * @remarks
  * access 토큰이 없고 refresh 토큰만 남아 있으면 먼저 재발급받고 보냅니다.
- * 401이 오면 한 번 재발급하고 다시 보냅니다. 재발급하지 못하면 401 `ApiError`를 던집니다.
+ * 401이 오면 한 번 재발급하고 다시 보내고, 백엔드가 재발급을 거절하면 `setSessionExpiredHandler`로 정한 함수를 부릅니다.
+ * 네트워크·서버 오류로 재발급하지 못하면 토큰을 남긴 채 401 `ApiError`만 던집니다.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const needsAuth = options.auth !== false;
@@ -99,8 +106,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
   let response = await send(path, options);
   if (response.status === 401 && needsAuth) {
-    if ((await reissueTokens()) === 'renewed') {
+    const result = await reissueTokens();
+    if (result === 'renewed') {
       response = await send(path, options);
+    } else if (result === 'expired') {
+      onSessionExpired?.();
     }
   }
   return readData<T>(response);

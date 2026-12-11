@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { ApiError, apiFetch } from './api-fetch';
+import { ApiError, apiFetch, setSessionExpiredHandler } from './api-fetch';
 
 const ok = (data: unknown) => Response.json({ success: true, data });
 const fail = (status: number, message: string) =>
@@ -21,6 +21,7 @@ describe('apiFetch', () => {
     vi.unstubAllGlobals();
     fetchMock.mockReset();
     tokenStorage.clear();
+    setSessionExpiredHandler(null);
   });
 
   it('백엔드 주소에 붙여 보내고, 응답에서 data만 돌려준다', async () => {
@@ -125,18 +126,49 @@ describe('apiFetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('재발급까지 실패하면 로그인이 끝났다고 알린다', async () => {
+    const onExpired = vi.fn();
+    setSessionExpiredHandler(onExpired);
+    tokenStorage.save({ accessToken: 'old', refreshToken: 'refresh-1' });
+    fetchMock
+      .mockResolvedValueOnce(fail(401, '만료'))
+      .mockResolvedValueOnce(fail(401, 'refresh 만료'));
+
+    await expect(apiFetch('/api/v1/members/me')).rejects.toMatchObject({ status: 401 });
+    expect(onExpired).toHaveBeenCalledOnce();
+  });
+
+  it('로그인 전 요청(auth: false)이 401이면 로그인이 끝났다고 알리지 않는다', async () => {
+    const onExpired = vi.fn();
+    setSessionExpiredHandler(onExpired);
+    fetchMock.mockResolvedValueOnce(fail(401, '잘못된 코드'));
+
+    await expect(
+      apiFetch('/api/v1/auth/exchange', { method: 'POST', body: { code: 'c' }, auth: false }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['서버 오류(502)', () => Promise.resolve(fail(502, 'Bad Gateway'))],
     ['네트워크 오류', () => Promise.reject(new TypeError('Failed to fetch'))],
-  ])('재발급이 %s로 실패하면 토큰을 남긴다', async (_, reissueResponse) => {
-    tokenStorage.save({ accessToken: 'old', refreshToken: 'refresh-1' });
-    fetchMock.mockResolvedValueOnce(fail(401, '만료')).mockImplementationOnce(reissueResponse);
+  ])(
+    '재발급이 %s로 실패하면 토큰을 남기고 로그인 만료를 알리지 않는다',
+    async (_, reissueResponse) => {
+      const onExpired = vi.fn();
+      setSessionExpiredHandler(onExpired);
+      tokenStorage.save({ accessToken: 'old', refreshToken: 'refresh-1' });
+      fetchMock.mockResolvedValueOnce(fail(401, '만료')).mockImplementationOnce(reissueResponse);
 
-    await expect(apiFetch('/api/v1/members/me')).rejects.toMatchObject({ status: 401 });
-    expect(tokenStorage.getRefreshToken()).toBe('refresh-1');
-  });
+      await expect(apiFetch('/api/v1/members/me')).rejects.toMatchObject({ status: 401 });
+      expect(tokenStorage.getRefreshToken()).toBe('refresh-1');
+      expect(onExpired).not.toHaveBeenCalled();
+    },
+  );
 
   it('재발급이 거절됐어도 그사이 다른 탭이 새 토큰을 넣었으면 지우지 않고 새 토큰으로 다시 보낸다', async () => {
+    const onExpired = vi.fn();
+    setSessionExpiredHandler(onExpired);
     tokenStorage.save({ accessToken: 'old', refreshToken: 'refresh-1' });
     fetchMock
       .mockResolvedValueOnce(fail(401, '만료'))
@@ -152,5 +184,6 @@ describe('apiFetch', () => {
       Authorization: 'Bearer other-tab',
     });
     expect(tokenStorage.getRefreshToken()).toBe('refresh-2');
+    expect(onExpired).not.toHaveBeenCalled();
   });
 });
