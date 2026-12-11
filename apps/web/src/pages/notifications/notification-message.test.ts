@@ -7,18 +7,33 @@ const BASE = {
   actorName: '지수',
   actorAvatarUrl: '',
   groupName: '대학 친구들',
+  groupId: 'college',
   createdAt: '2026-12-11T06:00:00.000Z',
   isRead: false,
 };
 
 describe('notificationMessage', () => {
   it('업로드는 단어의 받침에 맞춰 을/를을 붙인다', () => {
-    expect(notificationMessage({ ...BASE, kind: 'upload', word: '하늘', photoUrl: '' })).toBe(
-      "지수님이 '하늘'을 올렸어요",
-    );
-    expect(notificationMessage({ ...BASE, kind: 'upload', word: '바다', photoUrl: '' })).toBe(
-      "지수님이 '바다'를 올렸어요",
-    );
+    expect(
+      notificationMessage({
+        ...BASE,
+        kind: 'upload',
+        word: '하늘',
+        photoUrl: '',
+        photoDate: '2026-11-26',
+        photoId: 'p1',
+      }),
+    ).toBe("지수님이 '하늘'을 올렸어요");
+    expect(
+      notificationMessage({
+        ...BASE,
+        kind: 'upload',
+        word: '바다',
+        photoUrl: '',
+        photoDate: '2026-11-26',
+        photoId: 'p1',
+      }),
+    ).toBe("지수님이 '바다'를 올렸어요");
   });
 
   it('여러 명의 반응은 "외 N명"으로 묶는다', () => {
@@ -29,6 +44,8 @@ describe('notificationMessage', () => {
         kind: 'reaction',
         othersCount: 3,
         photoUrl: '',
+        photoDate: '2026-11-26',
+        photoId: 'p1',
       }),
     ).toBe('민지님 외 3명이 내 사진에 반응했어요');
   });
@@ -41,6 +58,8 @@ describe('notificationMessage', () => {
         kind: 'reaction',
         othersCount: 0,
         photoUrl: '',
+        photoDate: '2026-11-26',
+        photoId: 'p1',
       }),
     ).toBe('민지님이 내 사진에 반응했어요');
   });
@@ -52,6 +71,8 @@ describe('notificationMessage', () => {
         kind: 'comment',
         comment: '같은 하늘인데 완전 달라',
         photoUrl: '',
+        photoDate: '2026-11-26',
+        photoId: 'p1',
       }),
     ).toBe('지수님이 “같은 하늘인데 완전 달라” 댓글을 남겼어요');
   });

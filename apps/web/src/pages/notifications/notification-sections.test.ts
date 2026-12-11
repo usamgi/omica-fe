@@ -12,6 +12,7 @@ function join(id: string, createdAt: Date): AppNotification {
     actorName: '하람',
     actorAvatarUrl: '',
     groupName: '대학 친구들',
+    groupId: 'college',
     createdAt: createdAt.toISOString(),
     isRead: true,
   };

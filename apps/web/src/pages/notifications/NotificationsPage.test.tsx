@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { useTodayShotStore } from '@/shared/stores/today-shot';
@@ -8,12 +8,17 @@ import { useTodayShotStore } from '@/shared/stores/today-shot';
 import { useNotificationReadStore } from './notification-read-store';
 import { NotificationsPage } from './NotificationsPage';
 
+function CurrentPath() {
+  return <p>현재 경로: {useLocation().pathname}</p>;
+}
+
 function renderNotifications(path = '/notifications') {
   return render(
     <MemoryRouter initialEntries={['/home', path]} initialIndex={1}>
       <Routes>
         <Route path="/home" element={<p>홈 화면</p>} />
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="*" element={<CurrentPath />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -101,5 +106,36 @@ describe('NotificationsPage', () => {
 
     expect(screen.getByText('아직 알림이 없어요')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('친구 업로드 알림을 누르면 그 사진의 그룹 사진 상세로 간다', async () => {
+    renderNotifications();
+
+    await userEvent.click(within(rowOf("지수님이 '하늘'을 올렸어요")).getByRole('button'));
+
+    expect(
+      screen.getByText('현재 경로: /groups/college/photos/2026-11-26/chaewon'),
+    ).toBeInTheDocument();
+  });
+
+  it('내 사진 반응 알림을 누르면 내 사진의 그룹 사진 상세로 간다', async () => {
+    markTodayShot();
+    renderNotifications();
+
+    await userEvent.click(
+      within(rowOf('민지님 외 3명이 내 사진에 반응했어요')).getByRole('button'),
+    );
+
+    expect(screen.getByText('현재 경로: /groups/college/photos/2026-11-24/me')).toBeInTheDocument();
+  });
+
+  it('새 멤버 알림을 누르면 그 그룹 상세로 간다', async () => {
+    renderNotifications();
+
+    await userEvent.click(
+      within(rowOf("하람님이 '대학 친구들' 방에 들어왔어요")).getByRole('button'),
+    );
+
+    expect(screen.getByText('현재 경로: /groups/college')).toBeInTheDocument();
   });
 });

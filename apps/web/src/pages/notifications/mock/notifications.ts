@@ -8,6 +8,10 @@ import skySunset from './photos/sky-sunset.jpg';
 import skyWindow from './photos/sky-window.jpg';
 
 const GROUP_NAME = '대학 친구들';
+/** 그룹 목(`@/pages/groups/mock`)의 대학 친구들. 누르면 그 그룹 목의 사진으로 가도록 날짜와 사진도 그 목에 있는 것을 가리킵니다. */
+const GROUP_ID = 'college';
+/** 대학 친구들에서 내가 사진을 올린 날 */
+const MY_PHOTO = { photoDate: '2026-11-24', photoId: 'me' } as const;
 
 /** 지금부터 `minutes`분 전 */
 function minutesAgo(minutes: number) {
@@ -26,10 +30,12 @@ function daysAgoAt(days: number, hour: number) {
 const PAST: AppNotification[] = [
   {
     id: 'yesterday-upload',
+    ...{ photoDate: '2026-11-23', photoId: 'chaewon' },
     kind: 'upload',
     actorName: '하람',
     actorAvatarUrl: avatar1,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     word: '구름',
     photoUrl: skySunset,
     createdAt: daysAgoAt(1, 18),
@@ -41,15 +47,18 @@ const PAST: AppNotification[] = [
     actorName: '하람',
     actorAvatarUrl: avatar1,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     createdAt: daysAgoAt(1, 9),
     isRead: true,
   },
   {
     id: 'past-upload',
+    ...{ photoDate: '2026-11-24', photoId: 'chaewon' },
     kind: 'upload',
     actorName: '하람',
     actorAvatarUrl: avatar1,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     word: '바람',
     photoUrl: skySunset,
     createdAt: daysAgoAt(3, 20),
@@ -61,6 +70,7 @@ const PAST: AppNotification[] = [
     actorName: '서현',
     actorAvatarUrl: avatar1,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     createdAt: daysAgoAt(13, 12),
     isRead: true,
   },
@@ -69,10 +79,12 @@ const PAST: AppNotification[] = [
 const TODAY_UPLOADS: AppNotification[] = [
   {
     id: 'today-upload-jisu',
+    ...{ photoDate: '2026-11-26', photoId: 'chaewon' },
     kind: 'upload',
     actorName: '지수',
     actorAvatarUrl: avatar1,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     word: '하늘',
     photoUrl: skySunset,
     createdAt: minutesAgo(0),
@@ -85,10 +97,12 @@ const BEFORE_SHOOT: AppNotification[] = [
   ...TODAY_UPLOADS,
   {
     id: 'today-upload-minji',
+    ...{ photoDate: '2026-11-26', photoId: 'daeun' },
     kind: 'upload',
     actorName: '민지',
     actorAvatarUrl: avatar2,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     word: '하늘',
     photoUrl: skyWindow,
     createdAt: minutesAgo(60),
@@ -102,10 +116,12 @@ const AFTER_SHOOT: AppNotification[] = [
   ...TODAY_UPLOADS,
   {
     id: 'today-reaction',
+    ...MY_PHOTO,
     kind: 'reaction',
     actorName: '민지',
     actorAvatarUrl: avatar2,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     othersCount: 3,
     photoUrl: skyWindow,
     createdAt: minutesAgo(3),
@@ -113,10 +129,12 @@ const AFTER_SHOOT: AppNotification[] = [
   },
   {
     id: 'today-comment',
+    ...MY_PHOTO,
     kind: 'comment',
     actorName: '지수',
     actorAvatarUrl: avatar3,
     groupName: GROUP_NAME,
+    groupId: GROUP_ID,
     comment: '같은 하늘인데 완전 달라',
     photoUrl: skyBubble,
     createdAt: minutesAgo(12),
