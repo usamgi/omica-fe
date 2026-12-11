@@ -20,15 +20,15 @@ describe('withSentShot', () => {
     });
   });
 
-  it('열지 않으면 친구 사진의 열림 상태를 그대로 둔다', () => {
+  it('열기 전에는 친구 사진을 모두 닫아 둔다', () => {
     const { friendPhotos } = withSentShot(BOARD, 'blob:sent', false);
 
-    expect(friendPhotos.map(({ isOpen }) => isOpen)).toEqual([false, true]);
+    expect(friendPhotos.map(({ isOpen }) => isOpen)).toEqual([false, false]);
   });
 
-  it('열면 친구 사진을 모두 연다', () => {
+  it('열어도 서버가 가린 사진은 가린 채로 둔다', () => {
     const { friendPhotos } = withSentShot(BOARD, 'blob:sent', true);
 
-    expect(friendPhotos.every(({ isOpen }) => isOpen)).toBe(true);
+    expect(friendPhotos.map(({ isOpen }) => isOpen)).toEqual([false, true]);
   });
 });
