@@ -1,3 +1,4 @@
+import type { Shot } from '@/pages/camera/use-shot';
 import { useMyRooms } from '@/services/rooms/use-my-rooms';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
@@ -22,14 +23,16 @@ function groupIds(sections: GroupSections | undefined) {
 }
 
 interface ShareStepProps {
-  /** 보낼 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
-  photoUrl: string;
+  /** 보낼 사진과 미리보기 URL. URL을 만들고 해제하는 것은 호출부가 맡습니다. */
+  shot: Shot;
   caption: string;
+  /** 오늘 미션 id. 아직 못 읽었으면 `null`이고 전송 버튼이 꺼집니다. */
+  dailyMissionId: number | null;
   /** 헤더의 뒤로 가기. 보내는 중에는 불리지 않습니다. */
   onBack: () => void;
   /** 다시찍기. 보내는 중에는 불리지 않습니다. */
   onRetake: () => void;
-  /** 전송이 끝나면 고른 그룹 id로 불립니다. 보내는 동안 이 화면이 사라졌으면 불리지 않습니다. */
+  /** 서버에 등록되면 고른 그룹 id로 불립니다. 보내는 동안 이 화면이 사라졌으면 불리지 않습니다. */
   onSent: (groupIds: string[]) => void;
 }
 
@@ -41,11 +44,18 @@ interface ShareStepProps {
  * @internal
  * @name ShareStep
  */
-export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: ShareStepProps) {
+export function ShareStep({
+  shot,
+  caption,
+  dailyMissionId,
+  onBack,
+  onRetake,
+  onSent,
+}: ShareStepProps) {
   const { data: sections, isPending, error, refetch } = useMyRooms(toGroupSections);
   const ids = groupIds(sections);
   const { selectedIds, toggle, toggleAll } = useGroupSelection(ids.all, ids.initial);
-  const { isSending, send } = useSending(onSent);
+  const { isSending, send } = useSending({ photo: shot.photo, caption, dailyMissionId, onSent });
 
   return (
     <>
@@ -56,7 +66,7 @@ export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: Share
       >
         <div className="flex flex-col gap-8 pt-7 pb-40">
           <ShotSummary
-            photoUrl={photoUrl}
+            photoUrl={shot.url}
             caption={caption}
             onRetake={onRetake}
             isRetakeDisabled={isSending}
@@ -78,7 +88,7 @@ export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: Share
       <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
         <BottomCta
           label="다음"
-          disabled={selectedIds.size === 0 || isSending}
+          disabled={selectedIds.size === 0 || isSending || dailyMissionId === null}
           onClick={() => void send([...selectedIds])}
         />
       </div>
