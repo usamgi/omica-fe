@@ -1,23 +1,33 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
-import { EyeIcon } from '@/shared/icons';
+import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { TopBar } from '@/shared/ui/top-bar';
 
+import { EmojiDock } from './EmojiDock';
 import { MAX_MY_STICKERS, type GroupPhoto } from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { getMockGroupPhotos } from './mock/group-photos';
 import { PhotoErrorState } from './PhotoErrorState';
-import { PhotoReactionBar } from './PhotoReactionBar';
+import { PhotoInputBar } from './PhotoInputBar';
 import { PhotoToast } from './PhotoToast';
+import { clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placement';
+import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 
-/** 이모티콘 붙이기, 숨기기, 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
+/** 이모티콘 더보기, 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
-/** 가려진 사진에서 반응이나 한마디를 남기려 할 때의 안내 (ROM-04i) */
+/** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
+/** 가려진 사진에서 이모티콘 줄을 누를 때의 안내 (ROM-04k) */
+const LOCKED_REACTION_MESSAGE = '내 사진을 올리면 반응을 남길 수 있어요';
+/** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
+const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
+
+/** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
+const CARD_SIDE_INSET = 16;
 
 const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]';
 
@@ -68,12 +78,58 @@ interface PhotoDetailProps {
   onShoot: () => void;
 }
 
-function PhotoDetail({ groupName, photos, startIndex, onBack, onShoot }: PhotoDetailProps) {
+function PhotoDetail({
+  groupName,
+  photos: initialPhotos,
+  startIndex,
+  onBack,
+  onShoot,
+}: PhotoDetailProps) {
   const [index, setIndex] = useState(startIndex);
+  // 숨기기는 사진을 넘겨도 유지된다 (ROM-04j)
+  const [isHidden, setIsHidden] = useState(false);
   const { toast, show: showToast } = usePhotoToast();
+  const { photos, attach, lastAttached } = usePhotoStickers(initialPhotos);
+  const carouselRef = useRef<HTMLDivElement>(null);
   const photo = photos[index];
   const showNotReady = () => showToast(photo.isLocked ? LOCKED_MESSAGE : NOT_READY_MESSAGE);
-  const myStickerCount = photo.stickers.filter(({ isMine }) => isMine).length;
+
+  const toggleHidden = () => {
+    if (photo.isLocked) {
+      showToast(LOCKED_MESSAGE);
+      return;
+    }
+    setIsHidden(!isHidden);
+    showToast(isHidden ? '이모티콘이 다시 보여요' : '이모티콘을 숨겼어요');
+  };
+
+  const attachSticker = (emoji: string, point: PhotoPoint, isDropped = false) => {
+    if (photo.isLocked) {
+      showToast(LOCKED_REACTION_MESSAGE);
+      return;
+    }
+    if (attach(photo.id, emoji, point, { isDropped }) === 'full') {
+      showToast(LIMIT_MESSAGE);
+      return;
+    }
+    const target = photo.isMine ? '나에게' : `${photo.authorName}님에게`;
+    showToast(`${target} 반응을 보냈어요`, { emoji });
+  };
+
+  // 사진 카드 밖에 놓으면 아무 일도 없다
+  const dropSticker = (emoji: string, client: PhotoPoint) => {
+    const wrapper = carouselRef.current?.getBoundingClientRect();
+    if (!wrapper) return;
+    const width = wrapper.width - CARD_SIDE_INSET * 2;
+    const card = {
+      left: wrapper.left + CARD_SIDE_INSET,
+      top: wrapper.top,
+      width,
+      height: (width * 4) / 3,
+    };
+    const point = clientToPhotoPoint(client, card);
+    if (point) attachSticker(emoji, point, true);
+  };
 
   return (
     <main className={`${SCREEN} gap-4 pb-[max(2.875rem,env(safe-area-inset-bottom))]`}>
@@ -81,9 +137,13 @@ function PhotoDetail({ groupName, photos, startIndex, onBack, onShoot }: PhotoDe
         mode="dark"
         onBack={onBack}
         title={groupName}
-        action={{ icon: <EyeIcon />, label: '이모티콘 숨기기', onClick: showNotReady }}
+        action={{
+          icon: <HideIcon isHidden={isHidden} />,
+          label: isHidden ? '이모티콘 보이기' : '이모티콘 숨기기',
+          onClick: toggleHidden,
+        }}
       />
-      <div className="relative">
+      <div ref={carouselRef} className="relative">
         <PhotoCarousel
           items={photos}
           getKey={({ id }) => id}
@@ -92,6 +152,8 @@ function PhotoDetail({ groupName, photos, startIndex, onBack, onShoot }: PhotoDe
           renderSlide={(item) => (
             <GroupPhotoSlide
               photo={item}
+              isHidden={isHidden}
+              attached={lastAttached}
               onMore={() => showToast(NOT_READY_MESSAGE)}
               onShoot={onShoot}
             />
@@ -103,15 +165,36 @@ function PhotoDetail({ groupName, photos, startIndex, onBack, onShoot }: PhotoDe
       <div className="flex-1">
         <PageIndicator count={photos.length} current={index} />
       </div>
-      <PhotoReactionBar
-        isLocked={photo.isLocked}
-        myStickerCount={Math.min(myStickerCount, MAX_MY_STICKERS)}
-        commentCount={photo.commentCount}
-        onEmoji={showNotReady}
-        onMoreEmoji={showNotReady}
-        onCaption={showNotReady}
-        onComments={showNotReady}
-      />
+      <div className="flex flex-col gap-4 px-4">
+        <EmojiDock
+          isLocked={photo.isLocked}
+          isHidden={isHidden}
+          myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
+          onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
+          onDrop={dropSticker}
+          onMore={() => showToast(photo.isLocked ? LOCKED_REACTION_MESSAGE : NOT_READY_MESSAGE)}
+        />
+        <PhotoInputBar
+          commentCount={photo.commentCount}
+          onCaption={showNotReady}
+          onComments={showNotReady}
+        />
+      </div>
     </main>
+  );
+}
+
+/** 숨기기 버튼 아이콘. 켜면 0.2초 동안 감긴 눈(아이콘 자체가 50% 투명)으로 바뀝니다. */
+function HideIcon({ isHidden }: { isHidden: boolean }) {
+  const fade = 'absolute inset-0 transition-opacity duration-200';
+  return (
+    <span className="relative block size-6">
+      <span className={`${fade} ${isHidden ? 'opacity-0' : ''}`}>
+        <EyeIcon />
+      </span>
+      <span className={`${fade} text-grey-600 ${isHidden ? '' : 'opacity-0'}`}>
+        <EyeClosedIcon />
+      </span>
+    </span>
   );
 }

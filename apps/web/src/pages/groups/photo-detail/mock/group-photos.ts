@@ -55,6 +55,7 @@ export function getMockGroupPhotos(groupId: string, date: string) {
             authorName: slot.name,
             authorAvatarUrl: slot.photo,
             url: slot.photo,
+            isMine: slot.id === MY_ID,
             isLocked: slot.isLocked,
             ...PHOTO_EXTRAS[i % PHOTO_EXTRAS.length],
           },

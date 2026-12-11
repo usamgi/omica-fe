@@ -3,9 +3,15 @@ import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PhotoAuthor } from '@/shared/ui/photo-author';
 
 import type { GroupPhoto, PhotoSticker } from './group-photo';
+import type { PhotoPoint } from './sticker-placement';
+import type { AttachedSticker } from './use-photo-stickers';
 
 interface GroupPhotoSlideProps {
   photo: GroupPhoto;
+  /** 이모티콘 숨기기를 켜면 이모티콘만 흐려져 사라집니다. 한마디는 남습니다. */
+  isHidden: boolean;
+  /** 방금 붙은 이모티콘. 이 사진의 것이면 붙는 움직임을 그립니다. */
+  attached: AttachedSticker | null;
   onMore: () => void;
   onShoot: () => void;
 }
@@ -15,8 +21,15 @@ interface GroupPhotoSlideProps {
  *
  * @remarks 가려진 사진(ROM-04i)은 사진과 이모티콘을 흐리게 덮고 반응 수와 촬영하기를 올립니다. 카드 크기와 둥글기는 `PhotoCarousel`이 정합니다.
  */
-export function GroupPhotoSlide({ photo, onMore, onShoot }: GroupPhotoSlideProps) {
+export function GroupPhotoSlide({
+  photo,
+  isHidden,
+  attached,
+  onMore,
+  onShoot,
+}: GroupPhotoSlideProps) {
   const { isLocked } = photo;
+  const justAttached = attached?.photoId === photo.id ? attached : null;
 
   return (
     <>
@@ -30,9 +43,20 @@ export function GroupPhotoSlide({ photo, onMore, onShoot }: GroupPhotoSlideProps
       {/* 올린 사람과 …이 잘 보이게 위쪽을 어둡게 깝니다. */}
       <div className="absolute inset-0 bg-linear-to-b from-[#1f2124b8] to-transparent to-31%" />
       <div className={`absolute inset-0 ${isLocked ? 'opacity-60 blur-[5px]' : ''}`}>
-        {photo.stickers.map((sticker) => (
-          <Sticker key={sticker.id} sticker={sticker} />
-        ))}
+        <div
+          className={`absolute inset-0 transition-opacity duration-200 ${isHidden ? 'opacity-0' : ''}`}
+        >
+          {justAttached?.touch ? (
+            <TouchMark key={`touch-${justAttached.stickerId}`} point={justAttached.touch} />
+          ) : null}
+          {photo.stickers.map((sticker) => (
+            <Sticker
+              key={sticker.id}
+              sticker={sticker}
+              isNew={sticker.id === justAttached?.stickerId}
+            />
+          ))}
+        </div>
         {photo.caption ? (
           <div className="absolute inset-x-px bottom-4 flex justify-center">
             <CaptionChip caption={photo.caption} />
@@ -62,16 +86,47 @@ export function GroupPhotoSlide({ photo, onMore, onShoot }: GroupPhotoSlideProps
   );
 }
 
+/** 비율 좌표를 사진 위 절대 위치로 바꿉니다. */
+function positionOf({ x, y }: PhotoPoint) {
+  return { left: `${x * 100}%`, top: `${y * 100}%` };
+}
+
+interface StickerProps {
+  sticker: PhotoSticker;
+  /** 방금 붙었으면 커졌다 자리 잡고, 둘레에 흰 원이 퍼집니다 (ROM-04b). */
+  isNew: boolean;
+}
+
 /** 사진 위 이모티콘 한 개. 52px 칸 가운데에 34px 글자로 그립니다. */
-function Sticker({ sticker }: { sticker: PhotoSticker }) {
+function Sticker({ sticker, isNew }: StickerProps) {
+  return (
+    <>
+      {isNew ? (
+        <span
+          aria-hidden
+          style={positionOf(sticker)}
+          className="absolute size-16 -translate-1/2 animate-sticker-ring rounded-full border-[2.5px] border-white bg-white/22 motion-reduce:hidden"
+        />
+      ) : null}
+      <span
+        aria-hidden
+        style={{ ...positionOf(sticker), rotate: `${sticker.rotation ?? 0}deg` }}
+        className={`absolute flex size-13 -translate-1/2 items-center justify-center text-[34px] leading-[34px] drop-shadow-[0_2px_8px_#10346614] ${isNew ? 'animate-sticker-attach motion-reduce:animate-none' : ''}`}
+      >
+        {sticker.emoji}
+      </span>
+    </>
+  );
+}
+
+/** 놓은 자리가 차서 비켜 붙었을 때 손 뗀 자리에 남는 자국 (ROM-04p) */
+function TouchMark({ point }: { point: PhotoPoint }) {
   return (
     <span
       aria-hidden
-      style={{ left: `${sticker.x * 100}%`, top: `${sticker.y * 100}%` }}
-      className="absolute flex size-13 -translate-1/2 items-center justify-center text-[34px] leading-[34px] drop-shadow-[0_2px_8px_#10346614]"
-    >
-      {sticker.emoji}
-    </span>
+      style={positionOf(point)}
+      className="absolute size-11 -translate-1/2 animate-sticker-touch rounded-full border-[1.5px] border-white/80 bg-white/35 motion-reduce:hidden"
+    />
   );
 }
 
