@@ -1,13 +1,7 @@
 import { useNavigate } from 'react-router';
 
-import { MAX_NICKNAME_LENGTH } from '@/pages/profile/nickname/nickname-rules';
-import { limitCharacters } from '@/shared/lib/text-length';
-import { BottomCta } from '@/shared/ui/bottom-cta';
-import { PageTitle } from '@/shared/ui/page-title';
-import { TextField } from '@/shared/ui/text-field';
-import { TopBar } from '@/shared/ui/top-bar';
-
 import { useGroupCreateStore } from './group-create-store';
+import { GroupNicknameForm } from './GroupNicknameForm';
 
 /**
  * @description 그룹 만들기의 셋째 화면. 이 그룹에서만 쓸 닉네임을 정합니다.
@@ -21,35 +15,12 @@ export function GroupNicknamePage() {
   const setNickname = useGroupCreateStore((state) => state.setNickname);
 
   return (
-    <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
-      <div className="flex min-h-0 flex-1 flex-col gap-44 overflow-y-auto">
-        <div className="flex flex-col gap-2">
-          <TopBar onBack={() => navigate(-1)} />
-          <PageTitle
-            title="닉네임을 설정해주세요"
-            description={
-              <>
-                이 그룹에서만 사용하는 닉네임이에요
-                <br />
-                빈칸 포함 {MAX_NICKNAME_LENGTH}자까지 쓸 수 있어요
-              </>
-            }
-          />
-        </div>
-        <div className="px-4">
-          <TextField
-            aria-label="닉네임"
-            placeholder="닉네임을 입력해주세요"
-            value={nickname}
-            onChange={(next) => setNickname(limitCharacters(next, MAX_NICKNAME_LENGTH))}
-          />
-        </div>
-      </div>
-      <BottomCta
-        label="다음"
-        disabled={nickname.trim() === ''}
-        onClick={() => navigate('/groups/new/invite')}
-      />
-    </main>
+    <GroupNicknameForm
+      nickname={nickname}
+      onChange={setNickname}
+      submitLabel="다음"
+      onSubmit={() => navigate('/groups/new/invite')}
+      onBack={() => navigate(-1)}
+    />
   );
 }
