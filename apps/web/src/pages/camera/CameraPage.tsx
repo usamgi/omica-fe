@@ -39,8 +39,9 @@ export function CameraPage() {
     return (
       <main className="relative flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
         <ShareStep
-          photoUrl={shot.url}
+          shot={shot}
           caption={caption}
+          dailyMissionId={mission?.dailyMissionId ?? null}
           onBack={flow.backToPreview}
           onRetake={flow.retake}
           onSent={finishSending}

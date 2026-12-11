@@ -8,7 +8,7 @@
 
 카메라, 프리뷰, 공유 세 단계가 모두 `/camera` 한 주소 안에서 바뀐다.
 
-오늘의 단어(`services/missions`)와 내 그룹(`services/rooms`)은 서버에서 읽는다. 전송은 아직 가짜 함수다.
+오늘의 단어(`services/missions`)와 내 그룹(`services/rooms`)은 서버에서 읽고, 사진은 `services/photos`로 서버에 보낸다.
 
 ---
 
@@ -40,9 +40,9 @@ camera/
 │   ├── GroupListFallback.tsx # 그룹 목록을 읽는 중과 실패 안내, 다시 시도
 │   ├── share-group-mapper.ts # 그룹 목록 응답을 두 묶음으로 (순수 함수)
 │   ├── use-group-selection.ts # 고른 그룹, 하나 바꾸기, 전체 바꾸기
-│   ├── use-sending.ts        # 한 번만 보내기. 보내는 동안 화면이 사라지면 끝나도 알리지 않는다
-│   ├── group-order.ts        # 즐겨찾기와 다른 그룹 나누기, 맨 위 그룹 (순수 함수)
-│   └── send-photo.ts         # 가짜 전송
+│   ├── use-sending.ts        # 썸네일과 크기 확인 뒤 한 번만 보내기. 보내는 동안 화면이 사라지면 끝나도 알리지 않는다
+│   ├── make-thumbnail.ts     # 긴 변 400px JPEG 썸네일, 서버 크기 상한 확인 (크기 계산은 순수 함수)
+│   └── group-order.ts        # 즐겨찾기와 다른 그룹 나누기, 맨 위 그룹 (순수 함수)
 └── icons/                    # 촬영에서만 쓰는 아이콘 (촬영 버튼, 전환, 다시찍기, 체크, 별)
 ```
 
@@ -126,7 +126,9 @@ ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹)
 - 그룹을 받으면 맨 위 그룹(즐겨찾기의 첫 그룹, 없으면 다른 그룹의 첫 그룹) 하나를 골라 둔다(명세 D). `useGroupSelection`은 처음 고르기 전까지 그때의 맨 위 그룹을 골라 둔 것으로 보므로, 목록이 늦게 와도 effect 없이 골라진다. 프리뷰에 다녀오면 처음 선택으로 다시 시작한다.
 - 그룹 순서는 서버가 정한다(방금 만들거나 들어온 그룹, 즐겨찾기, 많이 공유한 순, 오늘 올린 인원 순). 화면은 즐겨찾기와 다른 그룹으로 나누기만 하고 다시 정렬하지 않는다. 카드 전체가 버튼(`aria-pressed`)이다.
 - 선택이 0개면 공통 `BottomCta`가 비활성이다. 보내는 중에도 비활성으로만 두고 로딩 모양은 없다. 뒤로 가기, 다시찍기, 그룹 선택도 막는다. 그룹 선택은 목록을 감싼 `<fieldset disabled>`가 한꺼번에 끈다. 막지 않으면 보내는 중에 바꾼 선택이 화면에만 보이고 실제로는 누른 순간의 그룹으로 보낸다.
-- 보내면 `today-shot` 스토어(`shared/stores`)에 사진과 한마디, 고른 그룹을 넘기고 `/home`으로 간다. 홈은 보낸 뒤 처음 그려질 때 한 번만 내 사진을 내려앉히고 친구 사진을 연다(`pages/home`의 `useSentShotLanding`).
+- 전송 버튼을 누르면 `useSending`이 썸네일을 만들어 서버 상한(원본 2 MiB, 썸네일 512 KiB) 안인지 본다. 만들지 못하거나 넘으면 보내지 않고 "다시 찍어 주세요" 토스트를 띄운다. 오늘 미션 id를 아직 못 읽었으면 전송 버튼이 꺼진다.
+- 보내기는 `useSendTodayPhoto` 뮤테이션 하나다. 업로드 주소를 받고, 원본과 썸네일을 저장소에 동시에 `PUT`하고, 사진을 등록한다. 실패 토스트는 `MutationCache`가 띄우고, 공유 단계는 고른 그룹과 한마디를 둔 채 버튼을 다시 켠다. 자정이 지났거나 그 사이 방을 나가 실패하면 뮤테이션이 오늘 미션이나 그룹 목록을 다시 읽는다.
+- 등록되면 뮤테이션이 홈 보드와 그룹 목록을 다시 읽고, 화면은 `today-shot` 스토어(`shared/stores`)에 사진과 한마디, 고른 그룹을 넘기고 `/home`으로 간다. 홈은 보낸 뒤 처음 그려질 때 한 번만 내 사진을 내려앉히고 친구 사진을 연다(`pages/home`의 `useSentShotLanding`).
 
 ### 짧은 화면
 
@@ -141,7 +143,7 @@ ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹)
 
 ### 순수 함수와 테스트
 
-헤더 문구(`camera-title`), 자르기 계산(`centerCrop`), 사진을 올릴 거리(`photoRaise`), 그룹 나누기(`splitGroups`, `topGroupId`, `toGroupSections`)는 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인하고, 한마디의 글자 수와 완료는 `CaptionInput.test.tsx`가, 그룹 선택과 보내는 중 막기는 `ShareStep.test.tsx`가 확인한다.
+헤더 문구(`camera-title`), 자르기 계산(`centerCrop`), 사진을 올릴 거리(`photoRaise`), 그룹 나누기(`splitGroups`, `topGroupId`, `toGroupSections`), 썸네일 크기와 상한(`thumbnailSize`, `fitsUploadLimit`)은 순수 함수로 떼어 옆에 테스트를 둔다. 카메라 상태와 버튼 동작은 `CameraView.test.tsx`가 `getUserMedia`를 바꿔 끼워 확인하고, 한마디의 글자 수와 완료는 `CaptionInput.test.tsx`가, 그룹 선택, 보내는 중 막기, 보내기 실패와 썸네일 실패는 `ShareStep.test.tsx`가, 보내기 차례와 다시 읽기는 `services/photos`의 테스트가 확인한다. 썸네일 그리기(`createImageBitmap`, canvas)는 jsdom에 없어 기기에서 본다.
 
 ---
 
