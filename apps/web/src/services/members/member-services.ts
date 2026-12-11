@@ -1,6 +1,6 @@
 import { apiFetch } from '@/shared/api/api-fetch';
 
-import type { MemberCreateRequest, TermsAgreementRequest } from './member-types';
+import type { MemberCreateRequest, MyInfo, TermsAgreementRequest } from './member-types';
 
 /**
  * @description 가입 중인 내 약관 동의를 저장합니다.
@@ -20,4 +20,14 @@ export async function servAgreeTerms(body: TermsAgreementRequest) {
  */
 export async function servCreateMember(body: MemberCreateRequest) {
   await apiFetch<unknown>('/api/v1/members', { method: 'POST', body });
+}
+
+/**
+ * @description 내 정보를 읽습니다.
+ *
+ * @remarks 가입을 마치지 않았으면 403, 토큰이 만료돼 재발급도 실패하면 401 `ApiError`를 던집니다.
+ * @public
+ */
+export function servGetMyInfo() {
+  return apiFetch<MyInfo>('/api/v1/members/me');
 }

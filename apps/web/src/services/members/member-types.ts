@@ -10,3 +10,14 @@ export interface TermsAgreementRequest {
 export interface MemberCreateRequest {
   nickname: string;
 }
+
+/** 내 정보. 가입을 마친 회원만 받습니다(가입 전이면 403). */
+export interface MyInfo {
+  memberId: string;
+  nickname: string;
+  language: string;
+  profileImageUrl: string | null;
+  photoCount: number;
+  roomCount: number;
+  createdAt: string;
+}
