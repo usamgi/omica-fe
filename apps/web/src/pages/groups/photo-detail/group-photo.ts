@@ -21,6 +21,17 @@ export interface PhotoSticker {
   rotation?: number;
 }
 
+/** 사진에 남긴 댓글 한 개 (ROM-04d) */
+export interface PhotoComment {
+  id: string;
+  author: StickerAuthor;
+  text: string;
+  /** "20분 전"처럼 화면에 그대로 보이는 남긴 시각 */
+  timeText: string;
+  /** 내가 남겼는지 */
+  isMine: boolean;
+}
+
 /** 사진 상세에서 넘겨 보는 사진 한 장 */
 export interface GroupPhoto {
   /** 같은 날 같은 그룹 안에서 겹치지 않는 값 */
