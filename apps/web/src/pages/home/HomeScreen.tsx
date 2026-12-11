@@ -4,13 +4,16 @@ import {
   lazy,
   type SetStateAction,
   Suspense,
+  useEffect,
   useRef,
   useState,
 } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { useToast } from '@/shared/ui/toast';
 
+import { isAfterSignup } from './after-signup';
 import { AddRoomSheet } from './AddRoomSheet';
 import { Board, BoardViewport } from './board';
 import type { HomeBoard, TodayMission } from './home-types';
@@ -19,7 +22,7 @@ import { useIntro, willPlayIntro } from './intro';
 import { TodayWord } from './today-word';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
-/** 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
+/** 사진 상세가 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
@@ -80,18 +83,20 @@ function HomeDevTools(props: ComponentProps<NonNullable<typeof DevPanel>>) {
   );
 }
 
-function useAddRoomSheet(showNotReady: () => void) {
-  const [isOpen, setIsOpen] = useState(false);
+/** 방 추가 시트. 가입을 막 마치고 들어왔으면 열린 채로 시작하고, 다시 그리거나 돌아왔을 때 또 열리지 않게 state를 지웁니다. */
+function useAddRoomSheet() {
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const isFromSignup = isAfterSignup(location.state);
+  const [isOpen, setIsOpen] = useState(isFromSignup);
 
-  return {
-    isOpen,
-    open: () => setIsOpen(true),
-    close: () => setIsOpen(false),
-    closeWithNotice: () => {
-      setIsOpen(false);
-      showNotReady();
-    },
-  };
+  useEffect(() => {
+    if (!isFromSignup) return;
+
+    void routerNavigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [isFromSignup, location.pathname, location.search, routerNavigate]);
+
+  return { isOpen, open: () => setIsOpen(true), close: () => setIsOpen(false) };
 }
 
 interface HomeScreenProps {
@@ -116,7 +121,7 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
   const landing = useSentShotLanding(shownBoard, shotCount);
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
 
-  const addRoom = useAddRoomSheet(showNotReady);
+  const addRoom = useAddRoomSheet();
 
   const [introReplayCount, setIntroReplayCount] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
@@ -144,8 +149,8 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
       <AddRoomSheet
         isOpen={addRoom.isOpen}
         onClose={addRoom.close}
-        onCreateRoom={addRoom.closeWithNotice}
-        onJoinWithLink={addRoom.closeWithNotice}
+        onCreateRoom={() => navigate('/groups/new')}
+        onJoinWithLink={() => navigate('/groups/join')}
       />
       <HomeDevTools
         board={shownBoard}
