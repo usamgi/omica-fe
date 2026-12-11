@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 
 import { resolveStartPath } from '@/pages/splash/start-path';
 
-import { joinStepPath } from './invite-code';
+import { FROM_INVITE_LINK_STATE, joinStepPath } from './invite-code';
 import { pendingInvite } from './pending-invite';
 
 /**
@@ -21,7 +21,10 @@ export function InviteEntryPage() {
     void resolveStartPath().then((path) => {
       if (isCancelled) return;
       if (path === '/home') {
-        void navigate(joinStepPath('confirm', code), { replace: true });
+        void navigate(joinStepPath('confirm', code), {
+          replace: true,
+          state: FROM_INVITE_LINK_STATE,
+        });
         return;
       }
       pendingInvite.save(code);

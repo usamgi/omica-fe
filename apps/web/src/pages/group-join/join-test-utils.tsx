@@ -24,16 +24,22 @@ export const OPEN_INVITE: InviteDetail = {
   isJoined: false,
 };
 
-/** 참여 흐름의 한 화면을 쿼리와 라우터, 토스트와 함께 그리고, 이동할 화면들은 이름만 보이게 둡니다. */
-export function renderJoinStep(path: string, page: ReactNode) {
+/**
+ * 참여 흐름의 한 화면을 쿼리와 라우터, 토스트와 함께 그리고, 이동할 화면들은 이름만 보이게 둡니다.
+ * `state`는 그 화면으로 올 때의 라우터 state이고, 그 앞에는 코드 입력 화면이 이력으로 있습니다.
+ */
+export function renderJoinStep(path: string, page: ReactNode, state?: unknown) {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const pathname = path.split('?')[0];
+  const [pathname, search = ''] = path.split('?');
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter
+        initialEntries={['/groups/join', { pathname, search: search && `?${search}`, state }]}
+        initialIndex={1}
+      >
         <Routes>
           <Route path={pathname} element={page} />
           <Route path="/groups/join" element={<p>코드 입력 화면</p>} />

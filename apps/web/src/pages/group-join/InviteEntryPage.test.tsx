@@ -4,13 +4,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveStartPath } from '@/pages/splash/start-path';
 
+import { isFromInviteLink } from './invite-code';
 import { InviteEntryPage } from './InviteEntryPage';
 import { pendingInvite } from './pending-invite';
 
 vi.mock('@/pages/splash/start-path', () => ({ resolveStartPath: vi.fn() }));
 
 function ConfirmProbe() {
-  return <p>그룹 참여 확인: {useLocation().search}</p>;
+  const { search, state } = useLocation();
+  return (
+    <p>
+      그룹 참여 확인: {search}
+      {isFromInviteLink(state) ? ' (초대 링크)' : ''}
+    </p>
+  );
 }
 
 function renderInviteLink(path: string) {
@@ -37,7 +44,9 @@ describe('InviteEntryPage', () => {
 
     renderInviteLink('/invite/AB12CD34');
 
-    expect(await screen.findByText('그룹 참여 확인: ?code=AB12CD34')).toBeInTheDocument();
+    expect(
+      await screen.findByText('그룹 참여 확인: ?code=AB12CD34 (초대 링크)'),
+    ).toBeInTheDocument();
     expect(pendingInvite.takeConfirmPath()).toBeNull();
   });
 

@@ -6,6 +6,7 @@ import { servFetchInvite } from '@/services/invites/invite-services';
 import { ApiError } from '@/shared/api/api-fetch';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
+import { FROM_INVITE_LINK_STATE } from './invite-code';
 import { JoinGroupPage } from './JoinGroupPage';
 import { OPEN_INVITE, renderJoinStep } from './join-test-utils';
 
@@ -39,6 +40,24 @@ describe('JoinGroupPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '그룹 참여하기' }));
 
     expect(screen.getByText('닉네임 설정 화면')).toBeInTheDocument();
+  });
+
+  it('코드를 입력해 들어왔으면 뒤로 가기로 코드 입력에 돌아간다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();
+  });
+
+  it('초대 링크로 들어왔으면 뒤로 가기로 홈에 간다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
+
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
 
   it('그사이 정원이 찼으면 그룹 참여하기를 눌러도 남아서 알린다', async () => {

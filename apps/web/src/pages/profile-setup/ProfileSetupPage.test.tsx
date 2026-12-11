@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isFromInviteLink } from '@/pages/group-join/invite-code';
 import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { isAfterSignup } from '@/pages/home/after-signup';
 import { useTermsAgreementStore } from '@/pages/terms/terms-store';
@@ -21,6 +22,10 @@ function HomeProbe() {
   return <p>홈 화면{isAfterSignup(useLocation().state) ? ' (가입 직후)' : ''}</p>;
 }
 
+function InviteConfirmProbe() {
+  return <p>그룹 참여 확인 화면{isFromInviteLink(useLocation().state) ? ' (초대 링크)' : ''}</p>;
+}
+
 function renderProfileSetup() {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
@@ -33,7 +38,7 @@ function renderProfileSetup() {
           <Route path="/terms" element={<p>약관 동의 화면</p>} />
           <Route path="/profile-setup" element={<ProfileSetupPage />} />
           <Route path="/home" element={<HomeProbe />} />
-          <Route path="/groups/join/confirm" element={<p>그룹 참여 확인 화면</p>} />
+          <Route path="/groups/join/confirm" element={<InviteConfirmProbe />} />
         </Routes>
         <Toast />
       </MemoryRouter>
@@ -98,7 +103,7 @@ describe('ProfileSetupPage', () => {
     await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '셀린');
     await userEvent.click(screen.getByRole('button', { name: '다음' }));
 
-    expect(await screen.findByText('그룹 참여 확인 화면')).toBeInTheDocument();
+    expect(await screen.findByText('그룹 참여 확인 화면 (초대 링크)')).toBeInTheDocument();
   });
 
   it('마케팅에 동의하지 않았으면 marketing을 false로 보낸다', async () => {

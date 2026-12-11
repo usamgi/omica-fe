@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
+import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
 import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { HOME_AFTER_SIGNUP_STATE } from '@/pages/home/after-signup';
 import { MAX_NICKNAME_LENGTH } from '@/pages/profile/nickname/nickname-rules';
@@ -67,7 +68,7 @@ export function ProfileSetupPage() {
                 // 초대 링크로 들어와 가입했으면 그룹 만들기 시트 대신 그 그룹 참여 확인으로 간다
                 const invitePath = pendingInvite.takeConfirmPath();
                 if (invitePath) {
-                  void navigate(invitePath, { replace: true });
+                  void navigate(invitePath, { replace: true, state: FROM_INVITE_LINK_STATE });
                   return;
                 }
                 void navigate('/home', {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
 import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { exchangeLoginCode } from '@/shared/api/auth-api';
@@ -44,7 +45,12 @@ export function OAuthCallbackPage() {
         if (isNewMember) {
           void navigate('/terms', { replace: true, state: TERMS_FROM_LOGIN_STATE });
         } else {
-          void navigate(pendingInvite.takeConfirmPath() ?? '/home', { replace: true });
+          const invitePath = pendingInvite.takeConfirmPath();
+          if (invitePath) {
+            void navigate(invitePath, { replace: true, state: FROM_INVITE_LINK_STATE });
+          } else {
+            void navigate('/home', { replace: true });
+          }
         }
       })
       .catch(failLogin);
