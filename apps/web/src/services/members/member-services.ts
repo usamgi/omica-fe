@@ -1,4 +1,5 @@
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
+import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
 
 import type { MemberCreateRequest, MemberCreateResult, MyInfo } from './member-types';
 
@@ -8,13 +9,18 @@ const CONFLICT_STATUS = 409;
  * @description 닉네임과 약관 동의를 한 번에 보내 가입을 마칩니다.
  *
  * @remarks
- * 서버는 약관만 따로 저장하지 않아서, 약관 화면에서 고른 동의를 여기서 함께 보냅니다. 응답 본문은 쓰지 않습니다.
+ * 서버는 약관만 따로 저장하지 않아서, 약관 화면에서 고른 동의를 여기서 함께 보냅니다.
+ * 로그인 때 받은 토큰은 가입 전 권한이라 가입 뒤 API가 403이 되므로, 가입 응답의 새 토큰으로 바꿔 둡니다.
  * 이미 가입을 마친 계정이면 409(`RESOURCE_ALREADY_EXISTS`)가 오는데, 실패가 아니라 `exists`로 돌려줍니다. 그래야 실패 토스트 없이 홈으로 보낼 수 있습니다.
  * @public
  */
 export async function servCreateMember(body: MemberCreateRequest): Promise<MemberCreateResult> {
   try {
-    await apiFetch<unknown>('/api/v1/members', { method: 'POST', body });
+    const { accessToken, refreshToken } = await apiFetch<AuthTokens>('/api/v1/members', {
+      method: 'POST',
+      body,
+    });
+    tokenStorage.save({ accessToken, refreshToken });
     return 'created';
   } catch (error) {
     if (error instanceof ApiError && error.status === CONFLICT_STATUS) return 'exists';

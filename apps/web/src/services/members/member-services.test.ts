@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
+import { tokenStorage } from '@/shared/auth/token-storage';
 
 import { servCreateMember } from './member-services';
 
@@ -17,14 +18,22 @@ const SIGNUP = {
 
 afterEach(() => {
   vi.mocked(apiFetch).mockReset();
+  localStorage.clear();
 });
 
 describe('servCreateMember', () => {
-  it('닉네임과 약관 동의를 한 번에 보내고 created를 돌려준다', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce(undefined);
+  it('닉네임과 약관 동의를 한 번에 보내고, 가입 응답의 새 토큰으로 바꿔 둔다', async () => {
+    tokenStorage.save({ accessToken: 'guest-access', refreshToken: 'guest-refresh' });
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      memberId: 'm-1',
+      accessToken: 'member-access',
+      refreshToken: 'member-refresh',
+    });
 
     expect(await servCreateMember(SIGNUP)).toBe('created');
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members', { method: 'POST', body: SIGNUP });
+    expect(tokenStorage.getAccessToken()).toBe('member-access');
+    expect(tokenStorage.getRefreshToken()).toBe('member-refresh');
   });
 
   it('이미 가입한 계정이라 409가 오면 실패 대신 exists를 돌려준다', async () => {
@@ -33,6 +42,7 @@ describe('servCreateMember', () => {
     );
 
     expect(await servCreateMember(SIGNUP)).toBe('exists');
+    expect(tokenStorage.getAccessToken()).toBeNull();
   });
 
   it('그 밖의 실패는 그대로 던진다', async () => {
