@@ -57,3 +57,6 @@ export const MOCK_NOTICES: NoticeDetail[] = [
 export function findMockNotice(noticeId: string | undefined) {
   return MOCK_NOTICES.find((notice) => String(notice.noticeId) === noticeId);
 }
+
+/** 아직 안 본 새 공지가 있는지. 공지 API가 붙기 전에는 늘 있는 것으로 시작합니다. */
+export const MOCK_HAS_NEW_NOTICE = true;

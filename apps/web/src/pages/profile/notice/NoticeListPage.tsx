@@ -3,24 +3,26 @@ import { useNavigate } from 'react-router';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatNoticeDate } from './format-notice-date';
-import { MOCK_NOTICES } from './mock/notices';
+import { useMarkNoticesSeen, useNotices } from './use-notices';
 
 /**
  * @description 공지사항 목록 화면 (ANN-01)
  *
  * @remarks
  * 프로필의 "공지사항"으로 들어옵니다. 최근 공지가 맨 위이고, 카드를 누르면 공지 상세(ANN-01A)로 갑니다.
- * 읽음과 안 읽음은 구분하지 않습니다(12/11 확정). 공지 API가 붙기 전에는 `mock/notices.ts`를 보여 줍니다.
+ * 목록에 들어오면 새 공지를 본 것으로 보고 프로필의 빨간 점을 지웁니다. 카드마다 읽음 표시는 없습니다. 공지 API가 붙기 전에는 `mock/notices.ts`를 보여 줍니다.
  * @name NoticeListPage
  */
 export function NoticeListPage() {
   const navigate = useNavigate();
+  const notices = useNotices();
+  useMarkNoticesSeen();
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <TopBar onBack={() => navigate(-1)} title="공지사항" />
       <ul aria-label="공지 목록" className="flex flex-col gap-2 px-4">
-        {MOCK_NOTICES.map((notice) => (
+        {notices.map((notice) => (
           <li key={notice.noticeId}>
             {/* 시안의 테두리는 안쪽 선이라 카드 높이에 더해지지 않는다. border 대신 inset-ring으로 그린다 */}
             <button

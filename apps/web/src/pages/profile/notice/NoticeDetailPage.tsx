@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatNoticeDate } from './format-notice-date';
-import { findMockNotice } from './mock/notices';
+import { useNotice } from './use-notices';
 
 /**
  * @description 공지 상세 화면 (ANN-01A)
@@ -16,7 +16,7 @@ import { findMockNotice } from './mock/notices';
 export function NoticeDetailPage() {
   const navigate = useNavigate();
   const { noticeId } = useParams();
-  const notice = findMockNotice(noticeId);
+  const notice = useNotice(noticeId);
 
   if (!notice) return <Navigate to="/profile/notices" replace />;
 

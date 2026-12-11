@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MOCK_SAVE_FAIL_NICKNAME } from './mock/nickname';
 import { NoticeListPage } from './notice';
+import { useNoticeSeenStore } from './notice/notice-seen-store';
 import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
 import { ProfilePage } from './ProfilePage';
@@ -127,7 +128,8 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 
-  it('메뉴에서 공지사항을 누르면 공지 목록으로 간다', async () => {
+  it('새 공지가 있으면 공지사항에 새 공지 표시가 있고, 공지 목록에 다녀오면 사라진다', async () => {
+    useNoticeSeenStore.setState({ hasSeenNewNotice: false });
     render(
       <MemoryRouter initialEntries={['/profile']}>
         <Routes>
@@ -137,8 +139,10 @@ describe('ProfilePage', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '공지사항' }));
-
+    await userEvent.click(screen.getByRole('button', { name: '공지사항, 새 공지 있음' }));
     expect(screen.getByRole('list', { name: '공지 목록' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(screen.getByRole('button', { name: '공지사항' })).toBeInTheDocument();
   });
 });

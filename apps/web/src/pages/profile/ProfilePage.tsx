@@ -9,6 +9,7 @@ import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
 import { saveMockNickname } from './mock/nickname';
 import { MOCK_PROFILE } from './mock/profile';
 import { NicknameSheet } from './nickname';
+import { useHasUnreadNotice } from './notice';
 import { PhotoCalendar } from './photo-calendar';
 import type { PhotoCropState } from './photo-crop';
 import { ProfileInfo } from './ProfileInfo';
@@ -34,6 +35,7 @@ const MENU_PATHS: Partial<Record<ProfileMenuItem, string>> = {
  */
 export function ProfilePage() {
   const navigate = useNavigate();
+  const hasUnreadNotice = useHasUnreadNotice();
   const showToast = useToast();
   const [isPhotoSheetOpen, setIsPhotoSheetOpen] = useState(false);
   const [nickname, setNickname] = useState(MOCK_PROFILE.nickname);
@@ -66,6 +68,7 @@ export function ProfilePage() {
           onOpenDay={openDay}
         />
         <ProfileMenu
+          hasUnreadNotice={hasUnreadNotice}
           onSelect={(item) => {
             const path = MENU_PATHS[item];
             if (path) navigate(path);

@@ -7,10 +7,12 @@ export type ProfileMenuItem = (typeof MENU_GROUPS)[number][number];
 
 interface ProfileMenuProps {
   onSelect: (item: ProfileMenuItem) => void;
+  /** 안 읽은 새 공지가 있으면 `true`. "공지사항" 옆에 빨간 점을 붙입니다. */
+  hasUnreadNotice?: boolean;
 }
 
 /** 프로필 화면 아래쪽의 메뉴 목록입니다. */
-export function ProfileMenu({ onSelect }: ProfileMenuProps) {
+export function ProfileMenu({ onSelect, hasUnreadNotice = false }: ProfileMenuProps) {
   return (
     <nav aria-label="프로필 메뉴" className="flex flex-col gap-4">
       {MENU_GROUPS.map((items) => (
@@ -22,7 +24,10 @@ export function ProfileMenu({ onSelect }: ProfileMenuProps) {
                 onClick={() => onSelect(item)}
                 className="flex w-full items-center gap-3 p-4 text-left text-body-l-semibold text-grey-900"
               >
-                <span className="flex-1">{item}</span>
+                <span className="flex flex-1 items-start gap-1.5">
+                  {item}
+                  {item === '공지사항' && hasUnreadNotice ? <UnreadDot /> : null}
+                </span>
                 <ChevronRightIcon className="size-6 text-grey-300" />
               </button>
             </li>
@@ -30,5 +35,18 @@ export function ProfileMenu({ onSelect }: ProfileMenuProps) {
         </ul>
       ))}
     </nav>
+  );
+}
+
+/** 글자 오른쪽 위에 붙는 안 읽음 점. 흰 테두리는 바깥쪽이라 자리를 차지하지 않아 outline으로 그립니다. */
+function UnreadDot() {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="size-2 shrink-0 rounded-full bg-salmon-600 outline-2 outline-white"
+      />
+      <span className="sr-only">, 새 공지 있음</span>
+    </>
   );
 }
