@@ -52,11 +52,13 @@ export function EmojiDock({
   const [selected, setSelected] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  // 끌다 놓은 뒤 따라오는 click은 탭이 아니다
+  // 끌다가 같은 칸에 도로 놓으면 따라오는 click은 탭이 아니다.
+  // 사진 위에 놓으면 click이 칸으로 오지 않으므로, 다음에 누를 때 끈다.
   const isClickSuppressedRef = useRef(false);
   const isFull = myStickerCount >= MAX_MY_STICKERS;
 
   const startDrag = (emoji: string, event: ReactPointerEvent<HTMLButtonElement>) => {
+    isClickSuppressedRef.current = false;
     const dock = dockRef.current;
     if (isLocked || !dock || !event.isPrimary) return;
     const cell = event.currentTarget.getBoundingClientRect();
