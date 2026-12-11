@@ -91,7 +91,7 @@ interface FriendPhotoCardProps {
  * @description 친구 사진 칸. 열리지 않은 사진은 흐린 덮개로 가리고 클로버 창으로만 살짝 보입니다.
  *
  * @remarks
- * `photo.isOpen`이 바뀌면 덮개가 서서히 걷힙니다. 화면에서 가린 것일 뿐 사진 원본은 그대로 받습니다. 서버가 붙으면 열리지 않은 사진의 원본은 주지 않게 해야 합니다.
+ * `photo.isOpen`이 바뀌면 덮개가 서서히 걷힙니다. 화면에서 가린 것일 뿐, 서버가 열리지 않은 사진의 원본 주소도 내려 줍니다. 원본을 주지 않게 바꾸는 일은 백엔드에 요청할 일입니다.
  * @internal
  */
 export function FriendPhotoCard({

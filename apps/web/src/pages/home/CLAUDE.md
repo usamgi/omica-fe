@@ -6,7 +6,7 @@
 
 내가 오늘 찍기 전에는 친구 사진이 흐린 덮개로 가려진다. 찍으면 내가 공유한 그룹과 겹치는 사진만 덮개가 걷힌다. 프레임 보드는 끌어서 둘러보고 확대와 축소를 한다.
 
-서버가 붙기 전이라 데이터는 `mock/`에서 온다. 주소의 `?mock=before|after|few|empty`로 상태를 고른다.
+데이터는 서버의 홈 보드(`GET /api/v1/home/board`)와 안 읽은 알림 수에서 온다. 개발 서버에서 주소에 `?mock=before|after|few|empty`를 붙이면 서버를 부르지 않고 `mock/`의 가짜 보드를 그린다. 로그인하지 않고도 모션을 볼 수 있다.
 
 ---
 
@@ -14,7 +14,10 @@
 
 ```
 home/
-├── HomePage.tsx              # 화면 조립. 보드 상태, 방 추가 시트 열림, 인트로를 갖는다
+├── HomePage.tsx              # 데이터 고르기. 서버 보드를 읽거나 ?mock=이면 가짜 보드를 넘긴다
+├── HomeScreen.tsx            # 화면 조립. 보드, 단어 카드, 방 추가 시트, 인트로, 개발 패널
+├── HomeFallback.tsx          # 보드를 기다리는 화면과 처음 읽다 실패한 화면
+├── home-board-mapper.ts      # 서버 응답을 HomeBoard, TodayMission으로 바꾸기 (순수 함수)
 ├── HomeTopBar.tsx            # 로고와 알림, 프로필 링크
 ├── AddRoomSheet.tsx          # 친구 초대 칸을 누르면 뜨는 방 추가 바텀시트
 ├── home-types.ts             # 화면이 아는 데이터 모양 (TodayMission, BoardPhoto, HomeBoard)
@@ -52,21 +55,22 @@ home/
 ## 레이아웃 구조
 
 ```
-HomePage <main ref={mainRef}>          relative h-full overflow-hidden
-├── BoardViewport                       absolute inset-0, 끌기와 확대를 받는다
-│   └── (board div)                     transform: translate() scale()을 직접 쓴다
-│       └── Board                       1414 × 1864 시안 px
-│           ├── BoardGrid
-│           ├── 빈 칸 (FixedSlot)        사진이 없는 자리마다
-│           ├── 친구 초대 칸 (FixedSlot) 늘 그려 두고 보일 때만 나타난다
-│           ├── 친구 사진 (PhotoSlot)    사진 id로 그린다. 자리가 바뀌면 미끄러진다
-│           └── MySlot                  촬영하기 칸 또는 내 사진
-├── HomeHeader                          absolute top, z-10
-│   ├── HomeTopBar
-│   └── TodayWord
-├── ShotFlash                           내려앉을 때마다 (landingCount를 key로 다시 마운트)
-├── AddRoomSheet                        Scrim + 바텀시트 (fixed)
-└── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
+HomePage                                서버 보드를 기다리면 HomeLoading, 처음부터 실패하면 HomeError
+└── HomeScreen <main ref={mainRef}>     relative h-full overflow-hidden
+    ├── BoardViewport                       absolute inset-0, 끌기와 확대를 받는다
+    │   └── (board div)                     transform: translate() scale()을 직접 쓴다
+    │       └── Board                       1414 × 1864 시안 px
+    │           ├── BoardGrid
+    │           ├── 빈 칸 (FixedSlot)        사진이 없는 자리마다
+    │           ├── 친구 초대 칸 (FixedSlot) 늘 그려 두고 보일 때만 나타난다
+    │           ├── 친구 사진 (PhotoSlot)    사진 id로 그린다. 자리가 바뀌면 미끄러진다
+    │           └── MySlot                  촬영하기 칸 또는 내 사진
+    ├── HomeHeader                          absolute top, z-10
+    │   ├── HomeTopBar
+    │   └── TodayWord
+    ├── ShotFlash                           내려앉을 때마다 (landingCount를 key로 다시 마운트)
+    ├── AddRoomSheet                        Scrim + 바텀시트 (fixed)
+    └── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
 ```
 
 하단 탭은 `TabLayout`(`shared/ui`)이 붙인다. 화면 폭은 `App.tsx`가 최대 402px로 고정한다.
@@ -78,10 +82,17 @@ HomePage <main ref={mainRef}>          relative h-full overflow-hidden
 ### 데이터
 
 ```
-mock/board.ts ─ pickMockBoard(?mock=) ─▶ HomePage useState(board) ─▶ Board
+useHomeBoard(select: toHomeBoard, toTodayMission) ─▶ HomePage ─▶ HomeScreen(board, mission) ─▶ Board
+useHasUnreadNotification ──────────────────────────▶ HomeScreen(hasNewNotification) ─▶ HomeTopBar
+개발 서버 + ?mock= ─ pickMockBoard ────────────────▶ HomeScreen (서버를 부르지 않는다)
 ```
 
-- 화면은 `home-types.ts`의 모양만 안다. 서버가 붙으면 `pickMockBoard` 자리를 서버 조회로 바꾼다.
+- 화면은 `home-types.ts`의 모양만 안다. 서버 응답은 `home-board-mapper.ts`가 훅의 `select`에서 바꾼다. 서버 필드가 바뀌면 매퍼와 `services/home/home-types.ts`만 고친다.
+- 보드가 오기 전에는 `HomeScreen`을 그리지 않는다. 인트로가 처음 그릴 때 보드 칸을 찾아 움직이므로, 빈 화면에서 인트로가 돌면 "튼 것"으로 남는다.
+- 처음 읽다 실패했을 때만 `HomeError`를 그린다. 다시 읽기가 실패해도 보던 보드는 그대로 둔다. "다시 시도"는 다시 해 볼 만한 실패(`isRetryableError`)일 때만 보인다.
+- 알림 수 조회가 실패하면 점을 끈 채로 두고 알리지 않는다.
+- 개발 패널이 바꾼 보드는 화면 안에서만 쓰고(`useDevBoard`) 서버에 보내지 않는다.
+- 홈 보드 쿼리는 사진 서명 URL을 담아 20분마다 다시 받고, 떠난 뒤 30분까지만 둔다(`services/home/queries.ts`).
 - 친구 사진이 열리는지는 사진마다 `isOpen`이 정한다. "내가 찍었으면 전부 열림"이 아니다.
 - 새 사진은 `addArrival`로 맨 앞에 넣는다. 화면이 칸을 다시 계산하므로 밀리는 모션은 따로 부르지 않는다.
 
@@ -115,11 +126,11 @@ mock/board.ts ─ pickMockBoard(?mock=) ─▶ HomePage useState(board) ─▶ B
 - 촬영 화면에서 보내면 `today-shot` 스토어(`shared/stores`)에 보낸 사진이 남는다. `useSentShotLanding`이 그 사진을 내 칸에 넣고(`withSentShot`), 보낸 뒤 처음 그려진 홈에서만 `landingCount`를 1 올려 내려앉는 모션과 `ShotFlash`를 한 번 튼다. 이때 친구 사진은 첫 프레임에 닫아 두었다가 다음 프레임에 열어 덮개가 걷힌다.
 - 모션을 튼 뒤에는 스토어의 `markLanded`로 남긴다. 다시 홈에 들어와도 반복되지 않는다.
 - 보내고 돌아온 홈에서는 인트로를 틀지 않는다(`useIntro`의 `isSkipped`). 디자이너 프로토타입처럼 촬영 화면이 걷히면 떠 있던 홈 위에서 바로 번쩍이고 내 사진이 내려앉는다. 인트로는 앱에 들어올 때만 돈다.
-- 서버가 붙기 전이라 보낸 뒤에는 그룹을 가리지 않고 친구 사진을 모두 연다.
+- 사진 보내기가 서버에 붙기 전(API 4단계)이라 보낸 뒤에는 그룹을 가리지 않고 친구 사진을 모두 연다. 4단계에서 보낸 뒤 홈 보드를 다시 읽으면 서버의 `isOpen`을 따른다.
 
 ### 순수 함수와 테스트
 
-배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 보낸 사진 넣기(`with-sent-shot`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
+배치(`board-layout`), 물리(`board-physics`), 새 사진(`add-arrival`), 보낸 사진 넣기(`with-sent-shot`), 서버 응답 바꾸기(`home-board-mapper`), 문구, 남은 시간은 순수 함수로 떼어 옆에 테스트를 둔다. 기다림, 실패, 성공, `?mock=` 갈래는 `HomePage.test.tsx`가 훅을 바꿔 끼워 확인한다. 끌기와 탭 구분은 `BoardViewport.test.tsx`가 화면 동작으로 확인한다.
 
 ---
 
