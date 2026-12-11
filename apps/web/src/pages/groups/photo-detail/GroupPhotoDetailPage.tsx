@@ -38,8 +38,13 @@ const PICK_ATTACH_DELAY = 220;
 /** 휴지통에 놓은 이모티콘이 줄어 사라지는 시간(ms). 다 사라지면 지우고 토스트를 띄웁니다 (ROM-04c). */
 const REMOVE_DURATION = 280;
 
+/** 휴지통에 가까운 정도와 휴지통 가운데의 화면 좌표. 근처에 오면 이모티콘이 가운데로 끌려간다 */
+interface TrashState extends TrashNearness {
+  center: PhotoPoint;
+}
+
 /** 끌기 전 휴지통 상태 */
-const FAR_FROM_TRASH: TrashNearness = { progress: 0, isOver: false };
+const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
 
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
@@ -172,16 +177,20 @@ function PhotoDetail({
     return true;
   };
 
-  const measureTrash = (point: PhotoPoint) => {
+  const measureTrash = (point: PhotoPoint): TrashState => {
     const rect = trashRef.current?.getBoundingClientRect();
-    return rect ? measureTrashNearness(point, { x: rect.left, y: rect.top }) : FAR_FROM_TRASH;
+    if (!rect) return FAR_FROM_TRASH;
+    const center = { x: rect.left, y: rect.top };
+    return { ...measureTrashNearness(point, center), center };
   };
 
   // 휴지통에 놓으면 줄어 사라진 뒤 지우고, 다른 곳에 놓으면 그 자리로 옮긴다 (ROM-04c)
   const dropOwnSticker = (drag: StickerDrag) => {
     setTrash(FAR_FROM_TRASH);
-    if (measureTrash(drag.point).isOver) {
-      setRemoving(drag);
+    const dropped = measureTrash(drag.point);
+    if (dropped.isOver) {
+      // 휴지통 가운데로 빨려 들어가며 사라진다
+      setRemoving({ ...drag, point: dropped.center });
       removeTimerRef.current = setTimeout(() => {
         remove(drag.photoId, drag.sticker.id);
         setRemoving(null);
@@ -283,7 +292,8 @@ function PhotoDetail({
       {lifted ? (
         <StickerDragGhost
           sticker={lifted.sticker}
-          point={lifted.point}
+          point={stickerPress.drag && trash.isOver ? trash.center : lifted.point}
+          isSnapped={trash.isOver || !stickerPress.drag}
           isRemoving={!stickerPress.drag}
         />
       ) : null}
