@@ -1,0 +1,215 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { servFetchHomeBoard } from './home-services';
+import { connectHomeStream } from './home-stream';
+import type { FriendPhotoResponse, HomeBoardResponse } from './home-types';
+import { homeQueries } from './queries';
+import { useHomeRealtime } from './use-home-realtime';
+
+vi.mock('./home-services', () => ({ servFetchHomeBoard: vi.fn() }));
+vi.mock('./home-stream', () => ({ connectHomeStream: vi.fn() }));
+
+const BOARD_KEY = homeQueries.board().queryKey;
+
+function friend(photoId: string, memberId: string, uploadedAt: string): FriendPhotoResponse {
+  return {
+    photoId,
+    memberId,
+    authorName: `${memberId} 이름`,
+    thumbnailUrl: `https://img.test/${photoId}.jpg`,
+    isOpen: true,
+    uploadedAt,
+  };
+}
+
+function board(friendPhotos: FriendPhotoResponse[]): HomeBoardResponse {
+  return { word: '컵', friendCount: friendPhotos.length, myPhoto: null, friendPhotos };
+}
+
+interface StreamCallbacks {
+  onNewPhoto: () => void;
+  onPhotoRemoved: () => void;
+  onOpenChange: (isOpen: boolean) => void;
+  signal: AbortSignal;
+}
+
+function renderRealtime(initial: HomeBoardResponse) {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(BOARD_KEY, initial);
+  const onArrival = vi.fn();
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+  const { unmount } = renderHook(() => useHomeRealtime(onArrival), { wrapper });
+  const stream = vi.mocked(connectHomeStream).mock.calls[0][0] as StreamCallbacks;
+
+  return { queryClient, onArrival, stream, unmount };
+}
+
+const OLD = friend('old', 'a', '2026-12-11T08:00:00+09:00');
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.mocked(connectHomeStream).mockReturnValue(new Promise(() => {}));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.resetAllMocks();
+});
+
+describe('useHomeRealtime', () => {
+  it('새 사진 신호가 오면 마지막 사진 뒤의 사진을 받아 보드 앞에 넣고 알린다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(
+      board([friend('new', 'b', '2026-12-11T09:00:00+09:00')]),
+    );
+    const { queryClient, onArrival, stream } = renderRealtime(board([OLD]));
+
+    await act(async () => stream.onNewPhoto());
+
+    expect(servFetchHomeBoard).toHaveBeenCalledWith(expect.any(AbortSignal), OLD.uploadedAt);
+    const cached = queryClient.getQueryData(BOARD_KEY);
+    expect(cached?.friendPhotos.map(({ photoId }) => photoId)).toEqual(['new', 'old']);
+    expect(onArrival).toHaveBeenCalledExactlyOnceWith('b 이름');
+  });
+
+  it('새 사진이 없으면 알리지 않는다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([]));
+    const { onArrival, stream } = renderRealtime(board([OLD]));
+
+    await act(async () => stream.onNewPhoto());
+
+    expect(onArrival).not.toHaveBeenCalled();
+  });
+
+  it('받는 중에 신호가 여러 번 와도 끝난 뒤 한 번만 더 받는다', async () => {
+    let finishFirst: (value: HomeBoardResponse) => void = () => {};
+    vi.mocked(servFetchHomeBoard)
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+      .mockResolvedValue(board([]));
+    const { stream } = renderRealtime(board([OLD]));
+
+    await act(async () => {
+      stream.onNewPhoto();
+      stream.onNewPhoto();
+      stream.onNewPhoto();
+      finishFirst(board([]));
+    });
+
+    expect(servFetchHomeBoard).toHaveBeenCalledTimes(2);
+  });
+
+  it('친구 사진이 하나도 없으면 보드 전체를 받아 넣고, 첫 사진도 알린다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(
+      board([friend('first', 'b', '2026-12-11T09:00:00+09:00')]),
+    );
+    const { queryClient, onArrival, stream } = renderRealtime(board([]));
+
+    await act(async () => stream.onNewPhoto());
+
+    expect(servFetchHomeBoard).toHaveBeenCalledWith(expect.any(AbortSignal));
+    expect(queryClient.getQueryData(BOARD_KEY)?.friendPhotos).toHaveLength(1);
+    expect(onArrival).toHaveBeenCalledExactlyOnceWith('b 이름');
+  });
+
+  it('전체 다시 읽기가 진행 중이면 끝난 뒤 그 결과 위에 새 사진을 합친다', async () => {
+    const LATER = friend('later', 'c', '2026-12-11T08:30:00+09:00');
+    let finishRefetch: (value: HomeBoardResponse) => void = () => {};
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(
+      board([friend('new', 'b', '2026-12-11T09:00:00+09:00')]),
+    );
+    const { queryClient, stream } = renderRealtime(board([OLD]));
+    void queryClient.fetchQuery({
+      queryKey: BOARD_KEY,
+      queryFn: () => new Promise<HomeBoardResponse>((resolve) => (finishRefetch = resolve)),
+    });
+
+    await act(async () => stream.onNewPhoto());
+    expect(servFetchHomeBoard).not.toHaveBeenCalled();
+
+    await act(async () => finishRefetch(board([LATER, OLD])));
+
+    expect(servFetchHomeBoard).toHaveBeenCalledWith(expect.any(AbortSignal), LATER.uploadedAt);
+    const cached = queryClient.getQueryData(BOARD_KEY);
+    expect(cached?.friendPhotos.map(({ photoId }) => photoId)).toEqual(['new', 'later', 'old']);
+  });
+
+  it('친구가 사진을 지우면 보드 전체를 다시 읽는다', async () => {
+    const { queryClient, stream } = renderRealtime(board([OLD]));
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await act(async () => stream.onPhotoRemoved());
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: BOARD_KEY });
+    expect(servFetchHomeBoard).not.toHaveBeenCalled();
+  });
+
+  it('연결이 끊긴 동안만 60초마다 새 사진을 확인하고, 다시 열리면 멈춘다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([]));
+    const { stream } = renderRealtime(board([OLD]));
+
+    act(() => stream.onOpenChange(false));
+    act(() => stream.onOpenChange(false));
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(servFetchHomeBoard).toHaveBeenCalledTimes(1);
+
+    act(() => stream.onOpenChange(true));
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(servFetchHomeBoard).toHaveBeenCalledTimes(1);
+  });
+
+  it('처음 열릴 때는 다시 읽지 않고, 끊겼다 다시 열리면 보드 전체를 다시 읽는다', () => {
+    const { queryClient, stream } = renderRealtime(board([OLD]));
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+    act(() => stream.onOpenChange(true));
+    expect(invalidate).not.toHaveBeenCalled();
+
+    act(() => stream.onOpenChange(false));
+    act(() => stream.onOpenChange(true));
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: BOARD_KEY });
+    expect(servFetchHomeBoard).not.toHaveBeenCalled();
+  });
+
+  it('받다가 실패해도 알리지 않고 다음 신호에 다시 받는다', async () => {
+    vi.mocked(servFetchHomeBoard)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue(board([friend('new', 'b', '2026-12-11T09:00:00+09:00')]));
+    const { onArrival, stream } = renderRealtime(board([OLD]));
+
+    await act(async () => stream.onNewPhoto());
+    expect(onArrival).not.toHaveBeenCalled();
+
+    await act(async () => stream.onNewPhoto());
+    expect(onArrival).toHaveBeenCalledOnce();
+  });
+
+  it('홈을 떠나면 연결을 끊고 확인도 멈춘다', async () => {
+    const { stream, unmount } = renderRealtime(board([OLD]));
+    act(() => stream.onOpenChange(false));
+
+    unmount();
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(stream.signal.aborted).toBe(true);
+    expect(servFetchHomeBoard).not.toHaveBeenCalled();
+  });
+
+  it('화면이 안 보이면 연결을 닫고, 다시 보이면 새로 연다', () => {
+    let visibility: DocumentVisibilityState = 'visible';
+    const spy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    const { stream } = renderRealtime(board([OLD]));
+
+    visibility = 'hidden';
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(stream.signal.aborted).toBe(true);
+
+    visibility = 'visible';
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(connectHomeStream).toHaveBeenCalledTimes(2);
+
+    spy.mockRestore();
+  });
+});
