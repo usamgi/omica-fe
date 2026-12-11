@@ -28,6 +28,10 @@
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
     screen-fade-out 260ms ease both, screen-slide-out 300ms var(--ease-screen) both;
+  /** 스플래시 3.4초. 구간마다 곡선이 달라 키프레임 안에서 정한다 */
+  --animate-splash-petal: splash-petal 3.4s linear both;
+  --animate-splash-shutter: splash-shutter 3.4s linear both;
+  --animate-splash-wordmark: splash-wordmark 3.4s linear both;
 
   @keyframes screen-fade-in {
     from {
@@ -110,6 +114,81 @@
       transform: scale(1);
     }
   }
+  /*
+   * 스플래시 모션 (Figma 07 Motion System · Splash). 키프레임 % = 초 / 3.4
+   * 0.20s 5.88% · 0.95s 27.94% · 1.46s 42.94% · 1.70s 50% · 2.80s 82.35%
+   * 꽃잎 값은 시안 썸네일(124px)을 마지막 마크(98px) 기준으로 옮긴 것. translate는 마지막 자리에서 가운데 쪽으로 당긴 거리이고, --petal-x/y(-1, 1)로 방향을 정한다
+   */
+  @keyframes splash-petal {
+    0% {
+      opacity: 0;
+      filter: blur(14px);
+      scale: 1.05;
+      translate: calc(var(--petal-x) * -9.6px) calc(var(--petal-y) * -9.6px);
+      animation-timing-function: ease-out;
+    }
+    5.88% {
+      opacity: 0.42;
+      filter: blur(9.5px);
+      scale: 1.05;
+      translate: calc(var(--petal-x) * -9.6px) calc(var(--petal-y) * -9.6px);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    27.94% {
+      opacity: 0.59;
+      filter: blur(1.5px);
+      scale: 0.984;
+      translate: calc(var(--petal-x) * -6.7px) calc(var(--petal-y) * -6.7px);
+      animation-timing-function: steps(1, end);
+    }
+    42.94%,
+    50% {
+      opacity: 1;
+      filter: blur(0);
+      scale: 1.105;
+      translate: calc(var(--petal-x) * -0.9px) calc(var(--petal-y) * -0.9px);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    82.35%,
+    100% {
+      opacity: 1;
+      filter: blur(0);
+      scale: 1;
+      translate: 0 0;
+    }
+  }
+
+  /* 셔터. 가운데 구멍(--splash-aperture, 가장 먼 모서리까지 거리의 %)이 0.95s부터 오므라들어 1.46s에 화면을 덮고, 1.70s까지 다시 열린다 */
+  @keyframes splash-shutter {
+    0%,
+    27.94% {
+      --splash-aperture: 101%;
+      animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4);
+    }
+    42.94% {
+      --splash-aperture: 0%;
+      animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1);
+    }
+    50%,
+    100% {
+      --splash-aperture: 101%;
+    }
+  }
+
+  /* Omica 글자와 부제. 셔터가 열린 뒤 2.80s까지 살짝 올라오며 나타난다 */
+  @keyframes splash-wordmark {
+    0%,
+    64.7% {
+      opacity: 0;
+      translate: 0 6px;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    82.35%,
+    100% {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
 }
 
 /*
@@ -133,6 +212,12 @@
   animation:
     screen-fade-out 260ms ease both,
     screen-slide-out 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 스플래시 → 로그인. 스플래시만 흐려지고 로그인은 제자리에서 드러난다. 길이는 SplashPage의 SPLASH_FADE_MS와 같다 */
+:root[data-screen-transition='fade']::view-transition-old(root) {
+  z-index: 1;
+  animation: screen-fade-out 400ms ease both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -164,4 +249,14 @@
   to {
     translate: 24px 0;
   }
+}
+
+/*
+ * 스플래시 셔터 구멍의 반지름. 가장 먼 모서리까지 거리의 %이고, 키프레임이 값으로 보간하도록 등록한다.
+ * 기본값이 100%를 넘어 애니메이션이 없으면(움직임 줄이기) 셔터가 보이지 않는다.
+ */
+@property --splash-aperture {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 101%;
 }

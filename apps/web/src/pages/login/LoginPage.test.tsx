@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { isFromLogin } from '@/pages/terms/from-login';
+
 import { LoginPage } from './LoginPage';
+
+/** 약관 동의 자리에서 로그인 직후로 넘어왔는지만 보여 준다 */
+function TermsStateProbe() {
+  const { state } = useLocation();
+  return <p>약관 동의: {isFromLogin(state) ? '로그인 직후' : '그냥 들어옴'}</p>;
+}
 
 const renderWithRouter = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -56,4 +64,22 @@ describe('LoginPage', () => {
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
+
+  it.each(['카카오로 계속하기', 'Google로 계속하기'])(
+    '%s를 누르면 로그인 직후임을 알리며 약관 동의로 간다',
+    async (name) => {
+      render(
+        <MemoryRouter initialEntries={['/login']}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/terms" element={<TermsStateProbe />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name }));
+
+      expect(screen.getByText('약관 동의: 로그인 직후')).toBeInTheDocument();
+    },
+  );
 });

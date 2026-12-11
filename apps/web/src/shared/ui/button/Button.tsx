@@ -7,6 +7,8 @@ const VARIANT_CLASS = {
   kakao: 'bg-[#fee500] text-grey-900',
   /** 흰 바탕에 옅은 테두리 */
   outline: 'border border-grey-100 bg-white text-grey-900',
+  /** Apple 로그인 검은 버튼 */
+  apple: 'bg-[#1f2124] text-white',
 } as const;
 
 type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {
