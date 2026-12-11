@@ -18,6 +18,11 @@ function visibleHeight() {
   return Math.round(window.visualViewport?.height ?? window.innerHeight);
 }
 
+/** 키보드에 가리지 않고 보이는 화면 높이(px) */
+export function useVisibleHeight() {
+  return useSyncExternalStore(subscribe, visibleHeight);
+}
+
 /**
  * @description 입력하는 동안 화면 키보드가 올라와 있는지 돌려줍니다.
  *
@@ -26,7 +31,7 @@ function visibleHeight() {
  * @param isTyping 입력창에 포커스가 있는지
  */
 export function useKeyboardOpen(isTyping: boolean) {
-  const height = useSyncExternalStore(subscribe, visibleHeight);
+  const height = useVisibleHeight();
   const [restHeight, setRestHeight] = useState(height);
   // 입력하지 않는 동안의 높이를 기준으로 남겨 둔다
   if (!isTyping && restHeight !== height) setRestHeight(height);

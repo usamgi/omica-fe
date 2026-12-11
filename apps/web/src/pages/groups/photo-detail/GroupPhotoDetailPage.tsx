@@ -6,9 +6,15 @@ import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { TopBar } from '@/shared/ui/top-bar';
 
+import { CommentSheet } from './CommentSheet';
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
-import { MAX_MY_STICKERS, type GroupPhoto, type StickerAuthor } from './group-photo';
+import {
+  MAX_MY_STICKERS,
+  type GroupPhoto,
+  type PhotoComment,
+  type StickerAuthor,
+} from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { getMockGroupPhotos } from './mock/group-photos';
 import { PhotoErrorState } from './PhotoErrorState';
@@ -19,11 +25,12 @@ import { StickerDragGhost } from './StickerDragGhost';
 import { clientToPhoto, clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placement';
 import { StickerTrash } from './StickerTrash';
 import { measureTrashNearness, type TrashNearness } from './trash-zone';
+import { usePhotoComments } from './use-photo-comments';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 
-/** 댓글 시트와 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
+/** 댓글 메뉴와 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
@@ -56,7 +63,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 댓글 시트와 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
+ * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 댓글 메뉴와 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -82,6 +89,7 @@ export function GroupPhotoDetailPage() {
     <PhotoDetail
       groupName={data.groupName}
       photos={data.photos}
+      comments={data.comments}
       me={data.me}
       startIndex={startIndex}
       onBack={goBack}
@@ -94,7 +102,9 @@ export function GroupPhotoDetailPage() {
 interface PhotoDetailProps {
   groupName: string;
   photos: GroupPhoto[];
-  /** 내가 붙이는 이모티콘의 붙인 사람 */
+  /** 사진 id마다 오래된 순 댓글 */
+  comments: Record<string, PhotoComment[]>;
+  /** 내가 붙이는 이모티콘과 남기는 댓글의 주인 */
   me: StickerAuthor;
   startIndex: number;
   onBack: () => void;
@@ -104,6 +114,7 @@ interface PhotoDetailProps {
 function PhotoDetail({
   groupName,
   photos: initialPhotos,
+  comments: initialComments,
   me,
   startIndex,
   onBack,
@@ -114,8 +125,10 @@ function PhotoDetail({
   const [isHidden, setIsHidden] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isRaised, setIsRaised] = useState(false);
-  // 사진마다 이 화면에서 남긴 한마디 수. 댓글 API가 생기면 서버 수로 바꾼다
-  const [sentComments, setSentComments] = useState<Record<string, number>>({});
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  // 댓글 시트에서 방금 남긴 댓글. 시트를 닫으면 지운다
+  const [sentInSheetId, setSentInSheetId] = useState<string | null>(null);
+  const { commentsOf, send: sendCommentTo } = usePhotoComments(initialComments, me);
   const { toast, show: showToast } = usePhotoToast();
   const { photos, attach, move, remove, lastAttached } = usePhotoStickers(initialPhotos, me);
   const [trash, setTrash] = useState(FAR_FROM_TRASH);
@@ -133,8 +146,7 @@ function PhotoDetail({
     [],
   );
   const photo = photos[index];
-  const commentCount = photo.commentCount + (sentComments[photo.id] ?? 0);
-  const showNotReady = () => showToast(photo.isLocked ? LOCKED_MESSAGE : NOT_READY_MESSAGE);
+  const comments = commentsOf(photo.id);
 
   const toggleHidden = () => {
     if (photo.isLocked) {
@@ -159,9 +171,19 @@ function PhotoDetail({
   };
 
   // 한마디는 댓글로 남는다 (ROM-04f)
-  const sendComment = () => {
-    setSentComments((prev) => ({ ...prev, [photo.id]: (prev[photo.id] ?? 0) + 1 }));
+  const sendComment = (text: string) => {
+    sendCommentTo(photo.id, text);
     showToast(photo.isMine ? '댓글을 남겼어요' : `${photo.authorName}님에게 댓글을 남겼어요`);
+  };
+
+  const openComments = () => {
+    if (photo.isLocked) showToast(LOCKED_MESSAGE);
+    else setIsCommentsOpen(true);
+  };
+
+  const closeComments = () => {
+    setIsCommentsOpen(false);
+    setSentInSheetId(null);
   };
 
   /** 화면에 그려진 사진 카드의 자리 */
@@ -275,8 +297,11 @@ function PhotoDetail({
       <div className="flex-1">
         <PageIndicator count={photos.length} current={index} />
       </div>
-      {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다 */}
-      <div className="relative z-60 px-4">
+      {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. 댓글 시트가 열리면 사라진다 (ROM-04d) */}
+      <div
+        inert={isCommentsOpen}
+        className={`relative z-60 px-4 transition-opacity duration-200 ${isCommentsOpen ? 'opacity-0' : ''}`}
+      >
         {/* 내 이모티콘을 끄는 동안은 휴지통이 잘 보이게 흐려진다 (ROM-04c) */}
         <div
           className={`flex flex-col gap-4 transition-opacity duration-200 ${stickerPress.drag ? 'opacity-25' : ''}`}
@@ -297,9 +322,9 @@ function PhotoDetail({
             />
           </div>
           <PhotoInputBar
-            commentCount={commentCount}
+            commentCount={comments.length}
             onLockedTap={photo.isLocked ? () => showToast(LOCKED_MESSAGE) : undefined}
-            onComments={showNotReady}
+            onComments={openComments}
             onSend={sendComment}
             onRaisedChange={setIsRaised}
           />
@@ -315,6 +340,14 @@ function PhotoDetail({
           isRemoving={!stickerPress.drag}
         />
       ) : null}
+      <CommentSheet
+        isOpen={isCommentsOpen}
+        onClose={closeComments}
+        comments={comments}
+        highlightId={sentInSheetId}
+        onSend={(text) => setSentInSheetId(sendCommentTo(photo.id, text).id)}
+        onMore={() => showToast(NOT_READY_MESSAGE)}
+      />
       <EmojiPickerSheet
         isOpen={isPickerOpen}
         onClose={() => setIsPickerOpen(false)}

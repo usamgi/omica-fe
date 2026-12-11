@@ -15,6 +15,8 @@ interface PhotoSheetProps {
   title: string;
   /** 막은 그대로 두고 시트만 화면 아래로 내립니다. 시트에서 이모티콘을 끌어 꺼낼 때 씁니다 (ROM-04e1). */
   isLowered?: boolean;
+  /** 화면 키보드가 가린 높이(px). 시트가 그만큼 올라가 키보드 위에 붙습니다 (ROM-04d1). */
+  keyboardHeight?: number;
   children: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function PhotoSheet({
   onClose,
   title,
   isLowered = false,
+  keyboardHeight = 0,
   children,
 }: PhotoSheetProps) {
   const titleId = useId();
@@ -73,7 +76,7 @@ export function PhotoSheet({
     dragY !== null
       ? ''
       : isShown
-        ? 'transition-[translate,visibility] duration-340 ease-(--ease-screen)'
+        ? 'transition-[translate,visibility,bottom] duration-340 ease-(--ease-screen)'
         : `transition-[translate,visibility] duration-280 ${isLowered ? 'ease-in' : 'ease-(--ease-screen)'}`;
 
   return (
@@ -86,7 +89,7 @@ export function PhotoSheet({
         aria-hidden={!isOpen}
         inert={!isOpen}
         onPointerDown={startDrag}
-        style={dragY === null ? undefined : { translate: `0 ${dragY}px` }}
+        style={{ bottom: keyboardHeight, translate: dragY === null ? undefined : `0 ${dragY}px` }}
         className={`fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-4xl bg-grey-800 shadow-[0_12px_32px_#10346624] ${motion} ${isShown ? 'translate-y-0' : 'translate-y-[105%]'} ${isOpen ? '' : 'invisible'}`}
       >
         <div className="flex shrink-0 flex-col items-center gap-3.75 pt-2.5 pb-3.5">

@@ -32,6 +32,10 @@
   --animate-sticker-touch: sticker-touch 700ms ease-out both;
   /** 이모티콘을 끄는 동안 휴지통이 위아래로 떠다니며 살짝 커졌다 줄어든다(ROM-04c). transform이라 translate·scale과 겹쳐 쓴다 */
   --animate-trash-float: trash-float 1.6s ease-in-out infinite;
+  /** 댓글 시트를 열 때 줄마다 아래 6px에서 떠오른다(ROM-04d) */
+  --animate-comment-enter: comment-enter 300ms ease both;
+  /** 방금 남긴 댓글 줄이 0.64초 밝게 남았다가 흐려진다(ROM-04d2) */
+  --animate-comment-highlight: comment-highlight 1.6s ease-out both;
   --animate-screen-enter:
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
@@ -116,6 +120,23 @@
     }
     50% {
       transform: translateY(-5px) scale(1.06);
+    }
+  }
+
+  @keyframes comment-enter {
+    from {
+      translate: 0 6px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes comment-highlight {
+    0%,
+    40% {
+      background-color: rgb(255 255 255 / 12%);
+    }
+    100% {
+      background-color: transparent;
     }
   }
 

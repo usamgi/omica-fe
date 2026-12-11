@@ -321,6 +321,94 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('가'.repeat(500));
   });
 
+  it('댓글 버튼을 누르면 최신 댓글이 맨 위인 시트가 열리고, 제목을 누르면 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(screen.getByRole('button', { name: '댓글 4개' }));
+
+    const sheet = screen.getByRole('dialog', { name: '댓글 4' });
+    const rows = within(sheet).getAllByRole('listitem');
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toHaveTextContent('민지방금불빛 노랑 인정 👍');
+    expect(rows[3]).toHaveTextContent('종연1시간 전');
+
+    await user.click(within(sheet).getByRole('button', { name: '댓글 4 닫기' }));
+
+    expect(screen.queryByRole('dialog', { name: '댓글 4' })).not.toBeInTheDocument();
+  });
+
+  it('시트에서 댓글을 보내면 내 댓글이 맨 위에 생기고 댓글 수가 는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
+    expect(within(sheet).getByRole('button', { name: '댓글 보내기' })).toBeDisabled();
+
+    await user.type(
+      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
+      '  양말 어디서 샀어  ',
+    );
+    await user.click(within(sheet).getByRole('button', { name: '댓글 보내기' }));
+
+    expect(screen.getByRole('dialog', { name: '댓글 2' })).toBeInTheDocument();
+    expect(within(sheet).getAllByRole('listitem')[0]).toHaveTextContent('지우방금양말 어디서 샀어');
+    expect(within(sheet).getByRole('textbox', { name: '댓글 남기기' })).toHaveValue('');
+
+    await user.click(within(sheet).getByRole('button', { name: '댓글 2 닫기' }));
+
+    expect(screen.getByRole('button', { name: '댓글 2개' })).toBeInTheDocument();
+  });
+
+  it('빈칸만 쓰면 시트에서 보낼 수 없다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
+    await user.type(within(sheet).getByRole('textbox', { name: '댓글 남기기' }), '   {Enter}');
+
+    expect(within(sheet).getByRole('button', { name: '댓글 보내기' })).toBeDisabled();
+    expect(within(sheet).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('입력 줄에서 남긴 한마디도 댓글 시트에 보인다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    await user.keyboard('나도 가 볼래');
+    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
+    await user.click(await screen.findByRole('button', { name: '댓글 2개' }));
+
+    const sheet = screen.getByRole('dialog', { name: '댓글 2' });
+    expect(within(sheet).getAllByRole('listitem')[0]).toHaveTextContent('지우방금나도 가 볼래');
+  });
+
+  it('댓글이 없으면 숫자 없는 제목과 첫 마디를 남겨 보라는 안내를 보여 준다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await swipe(300, 200);
+
+    await user.click(screen.getByRole('button', { name: '댓글 0개' }));
+
+    const sheet = screen.getByRole('dialog', { name: '댓글' });
+    expect(sheet).toHaveTextContent('아직 댓글이 없어요');
+    expect(sheet).toHaveTextContent('첫 마디를 남겨 보세요!');
+    expect(within(sheet).queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('댓글의 더보기를 누르면 아직 준비 중이라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+  });
+
   it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
@@ -368,6 +456,10 @@ describe('GroupPhotoDetailPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       '내 사진을 올리면 반응·한마디를 남길 수 있어요',
     );
+
+    await user.click(screen.getByRole('button', { name: /^댓글 \d+개$/ }));
+
+    expect(screen.queryByRole('dialog', { name: /^댓글/ })).not.toBeInTheDocument();
   });
 
   it('가려진 사진에서 촬영하기를 누르면 사진 상세를 닫고 카메라로 간다', async () => {
