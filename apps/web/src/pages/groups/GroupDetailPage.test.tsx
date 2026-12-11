@@ -102,6 +102,15 @@ describe('GroupDetailPage', () => {
     expect(screen.getByRole('figure', { name: '도윤의 사진' })).toBeInTheDocument();
   });
 
+  it('설정 아이콘을 누르면 그 그룹의 설정으로 간다', async () => {
+    const user = userEvent.setup();
+    renderDetail('college');
+
+    await user.click(screen.getByRole('button', { name: '그룹 설정' }));
+
+    expect(screen.getByText('현재 경로: /groups/college/settings')).toBeInTheDocument();
+  });
+
   it('촬영하기를 누르면 카메라로 간다', async () => {
     const user = userEvent.setup();
     renderDetail('college');
