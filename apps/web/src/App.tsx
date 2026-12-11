@@ -5,6 +5,7 @@ import { GroupEmojiEditPage } from './pages/group-create/GroupEmojiEditPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
 import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
 import { GroupNameEditPage } from './pages/group-create/GroupNameEditPage';
+import { GroupNicknameEditPage } from './pages/group-create/GroupNicknameEditPage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupDetailPage } from './pages/groups/GroupDetailPage';
 import { GroupListPage } from './pages/groups/GroupListPage';
@@ -72,6 +73,7 @@ export function App() {
             <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
             <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
             <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
+            <Route path="/groups/:groupId/settings/nickname" element={<GroupNicknameEditPage />} />
             <Route path="/groups/:groupId/settings/name" element={<GroupNameEditPage />} />
             <Route path="/groups/:groupId/settings/emoji" element={<GroupEmojiEditPage />} />
           </Routes>

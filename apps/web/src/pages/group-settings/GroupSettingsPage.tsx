@@ -14,14 +14,14 @@ import { TopBar } from '@/shared/ui/top-bar';
 import { GroupProfile } from './GroupProfile';
 import { MOCK_GROUP } from './mock/group';
 
-/** 친구 초대 시트와 닉네임 변경 화면이 아직 없어서 띄우는 안내입니다. */
+/** 친구 초대 시트가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
  * @description 그룹 내 설정 화면 (ROM-04)
  *
  * @remarks
- * 그룹 멤버 목록과 그룹 이름·대표 이모지 수정 화면으로 가고, 그룹을 나갈 수 있습니다. 서버가 붙기 전에는 `mock/`의 그룹을 보여 주고, 나가기도 서버 요청 없이 그룹 리스트로만 넘어갑니다.
+ * 그룹 멤버 목록과 내 닉네임·그룹 이름·대표 이모지 수정 화면으로 가고, 그룹을 나갈 수 있습니다. 서버가 붙기 전에는 `mock/`의 그룹을 보여 주고, 나가기도 서버 요청 없이 그룹 리스트로만 넘어갑니다.
  * @internal
  * @name GroupSettingsPage
  */
@@ -32,6 +32,7 @@ export function GroupSettingsPage() {
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const name = useGroupProfileStore((state) => state.name);
   const emoji = useGroupProfileStore((state) => state.emoji);
+  const myNickname = useGroupProfileStore((state) => state.myNickname);
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
   const leaveGroup = () => {
@@ -56,9 +57,9 @@ export function GroupSettingsPage() {
         <SettingsCard title="내 설정">
           <SettingsLinkRow
             label="내 닉네임 변경"
-            value={MOCK_GROUP.myNickname}
+            value={myNickname}
             hasChevron
-            onClick={showNotReady}
+            onClick={() => transitionNavigate('nickname')}
           />
         </SettingsCard>
         <SettingsCard title="그룹 관리">

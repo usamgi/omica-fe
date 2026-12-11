@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { GroupEmojiEditPage } from '@/pages/group-create/GroupEmojiEditPage';
 import { GroupNameEditPage } from '@/pages/group-create/GroupNameEditPage';
+import { GroupNicknameEditPage } from '@/pages/group-create/GroupNicknameEditPage';
 import { useGroupProfileStore } from '@/shared/stores/group-profile';
 import { Toast } from '@/shared/ui/toast';
 
@@ -19,6 +20,7 @@ function renderGroupSettings() {
         <Route path="/groups/:groupId" element={<p>그룹 상세 화면</p>} />
         <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
         <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
+        <Route path="/groups/:groupId/settings/nickname" element={<GroupNicknameEditPage />} />
         <Route path="/groups/:groupId/settings/name" element={<GroupNameEditPage />} />
         <Route path="/groups/:groupId/settings/emoji" element={<GroupEmojiEditPage />} />
       </Routes>
@@ -29,7 +31,7 @@ function renderGroupSettings() {
 
 describe('GroupSettingsPage', () => {
   beforeEach(() => {
-    useGroupProfileStore.setState({ name: '우3기', emoji: '🐣' });
+    useGroupProfileStore.setState({ name: '우3기', emoji: '🐣', myNickname: '셀린' });
   });
 
   it('뒤로 가기를 누르면 들어오기 전 화면으로 돌아간다', async () => {
@@ -54,7 +56,7 @@ describe('GroupSettingsPage', () => {
   it('아직 화면이 없는 줄을 누르면 준비 중 안내를 띄운다', async () => {
     renderGroupSettings();
 
-    await userEvent.click(screen.getByRole('button', { name: /내 닉네임 변경/ }));
+    await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
   });
@@ -81,6 +83,40 @@ describe('GroupSettingsPage', () => {
 
     expect(screen.getByText('그룹 리스트 화면')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('그룹에서 나왔어요');
+  });
+
+  it('내 닉네임 변경은 지금 닉네임을 채운 채 열리고, 완료하면 설정에 바뀐 닉네임이 보인다', async () => {
+    renderGroupSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: /내 닉네임 변경/ }));
+    const input = screen.getByRole('textbox', { name: '닉네임' });
+    expect(input).toHaveValue('셀린');
+
+    await userEvent.clear(input);
+    await userEvent.type(input, '사진왕');
+    await userEvent.click(screen.getByRole('button', { name: '완료' }));
+
+    expect(screen.getByRole('button', { name: /내 닉네임 변경/ })).toHaveTextContent('사진왕');
+    expect(screen.getByRole('status')).toHaveTextContent('닉네임을 바꿨어요');
+  });
+
+  it('닉네임을 모두 지우면 완료를 누를 수 없다', async () => {
+    renderGroupSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: /내 닉네임 변경/ }));
+    await userEvent.clear(screen.getByRole('textbox', { name: '닉네임' }));
+
+    expect(screen.getByRole('button', { name: '완료' })).toBeDisabled();
+  });
+
+  it('닉네임을 고치다 뒤로 가기로 나가면 닉네임이 바뀌지 않는다', async () => {
+    renderGroupSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: /내 닉네임 변경/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '팀');
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByRole('button', { name: /내 닉네임 변경/ })).toHaveTextContent('셀린');
   });
 
   it('그룹 이름 변경은 지금 이름을 채운 채 열리고, 완료하면 설정에 바뀐 이름이 보인다', async () => {

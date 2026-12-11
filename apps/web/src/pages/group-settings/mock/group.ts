@@ -10,7 +10,6 @@ import minji from './photos/minji.jpg';
 export const MOCK_GROUP: GroupSettings = {
   id: 'woo3',
   createdAt: '2026-11-24',
-  myNickname: '셀린',
 };
 
 /** 서버가 붙기 전에 쓰는 그룹 멤버입니다. 나를 맨 앞에 둡니다. */
