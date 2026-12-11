@@ -47,6 +47,7 @@ export function renderJoinStep(path: string, page: ReactNode, state?: unknown) {
           <Route path="/groups/join/nickname" element={<p>닉네임 설정 화면</p>} />
           <Route path="/groups/join/done" element={<p>참여 완료 화면</p>} />
           <Route path="/home" element={<p>홈 화면</p>} />
+          <Route path="/groups/room-1" element={<p>우3기 그룹 상세 화면</p>} />
         </Routes>
         <Toast />
       </MemoryRouter>

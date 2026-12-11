@@ -68,7 +68,7 @@ describe('InviteCodePage', () => {
 
     await submitCode('AB12CD34');
 
-    expect(await screen.findByRole('status')).toHaveTextContent('이미 참여한 그룹이에요');
+    expect(await screen.findByRole('status')).toHaveTextContent('이미 참여 중인 그룹이에요');
     expect(screen.queryByText('그룹 참여 확인 화면')).not.toBeInTheDocument();
   });
 

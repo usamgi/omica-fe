@@ -13,11 +13,25 @@ export function parseInviteCode(input: string) {
   return path.split('/').filter(Boolean).at(-1) ?? '';
 }
 
-/** 초대 그룹에 들어갈 수 없으면 그 까닭을, 들어갈 수 있으면 `null`을 돌려줍니다. */
-export function getInviteBlockMessage(invite: InviteDetail) {
-  if (!invite.isValid) return '유효하지 않은 초대 코드예요';
-  if (invite.isJoined) return '이미 참여한 그룹이에요';
-  if (invite.isFull) return '인원이 가득 찬 그룹이에요';
+/** 초대 그룹에 들어갈 수 없는 까닭 */
+export type InviteBlock = 'invalid' | 'joined' | 'full';
+
+/** 들어갈 수 없는 까닭마다 알리는 문구(시안 J. 그룹 참여 엣지 케이스) */
+export const INVITE_BLOCK_MESSAGES: Record<InviteBlock, string> = {
+  invalid: '유효하지 않은 초대 링크예요',
+  joined: '이미 참여 중인 그룹이에요',
+  full: '그룹의 인원이 가득 찼어요',
+};
+
+/**
+ * @description 초대 그룹에 들어갈 수 없으면 그 까닭을, 들어갈 수 있으면 `null`을 돌려줍니다.
+ *
+ * @remarks 삭제된 그룹은 서버가 잘못된 코드와 같은 응답(`isValid: false`)을 줘서 `invalid`로 봅니다.
+ */
+export function getInviteBlock(invite: InviteDetail): InviteBlock | null {
+  if (!invite.isValid) return 'invalid';
+  if (invite.isJoined) return 'joined';
+  if (invite.isFull) return 'full';
   return null;
 }
 

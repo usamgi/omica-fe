@@ -10,7 +10,12 @@ import { TextField } from '@/shared/ui/text-field';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
-import { getInviteBlockMessage, joinStepPath, parseInviteCode } from './invite-code';
+import {
+  getInviteBlock,
+  INVITE_BLOCK_MESSAGES,
+  joinStepPath,
+  parseInviteCode,
+} from './invite-code';
 
 /**
  * @description 초대받은 링크나 코드를 직접 넣는 화면
@@ -31,8 +36,8 @@ export function InviteCodePage() {
     queryClient
       .fetchQuery(inviteQueries.detail(code))
       .then((invite) => {
-        const blockMessage = getInviteBlockMessage(invite);
-        if (blockMessage) showToast(blockMessage, { hasCheck: false });
+        const block = getInviteBlock(invite);
+        if (block) showToast(INVITE_BLOCK_MESSAGES[block], { hasCheck: false });
         else void navigate(joinStepPath('confirm', code));
       })
       .catch((error: unknown) => showToast(getErrorMessage(error), { hasCheck: false }))
