@@ -7,7 +7,7 @@ import {
   isAllAgreed,
   toggleAllTerms,
   toggleTerm,
-  toTermsAgreementRequest,
+  toMemberTerms,
 } from './terms';
 
 describe('hasAgreedRequired', () => {
@@ -73,20 +73,20 @@ describe('findTermWithDetail', () => {
   });
 });
 
-describe('toTermsAgreementRequest', () => {
+describe('toMemberTerms', () => {
   it('필수만 동의하면 마케팅은 false로 보낸다', () => {
-    expect(toTermsAgreementRequest(['age', 'service', 'privacy'])).toEqual({
-      ageOver14: true,
-      serviceTerms: true,
+    expect(toMemberTerms(['age', 'service', 'privacy'])).toEqual({
+      age: true,
+      service: true,
       privacy: true,
       marketing: false,
     });
   });
 
   it('마케팅까지 동의하면 모두 true로 보낸다', () => {
-    expect(toTermsAgreementRequest(['marketing', 'privacy', 'service', 'age'])).toEqual({
-      ageOver14: true,
-      serviceTerms: true,
+    expect(toMemberTerms(['marketing', 'privacy', 'service', 'age'])).toEqual({
+      age: true,
+      service: true,
       privacy: true,
       marketing: true,
     });

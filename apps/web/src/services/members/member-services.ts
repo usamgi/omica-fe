@@ -1,25 +1,25 @@
-import { apiFetch } from '@/shared/api/api-fetch';
+import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 
-import type { MemberCreateRequest, MyInfo, TermsAgreementRequest } from './member-types';
+import type { MemberCreateRequest, MemberCreateResult, MyInfo } from './member-types';
 
-/**
- * @description 가입 중인 내 약관 동의를 저장합니다.
- *
- * @remarks 백엔드 API가 아직 예정 단계라 응답 본문은 쓰지 않습니다. 명세가 확정되면 응답 타입을 붙입니다.
- * @public
- */
-export async function servAgreeTerms(body: TermsAgreementRequest) {
-  await apiFetch<unknown>('/api/v1/members/me/terms', { method: 'POST', body });
-}
+const CONFLICT_STATUS = 409;
 
 /**
- * @description 닉네임을 정해 가입을 마칩니다.
+ * @description 닉네임과 약관 동의를 한 번에 보내 가입을 마칩니다.
  *
- * @remarks 백엔드 API가 아직 예정 단계라 응답 본문은 쓰지 않습니다. 명세가 확정되면 응답 타입을 붙입니다.
+ * @remarks
+ * 서버는 약관만 따로 저장하지 않아서, 약관 화면에서 고른 동의를 여기서 함께 보냅니다. 응답 본문은 쓰지 않습니다.
+ * 이미 가입을 마친 계정이면 409(`RESOURCE_ALREADY_EXISTS`)가 오는데, 실패가 아니라 `exists`로 돌려줍니다. 그래야 실패 토스트 없이 홈으로 보낼 수 있습니다.
  * @public
  */
-export async function servCreateMember(body: MemberCreateRequest) {
-  await apiFetch<unknown>('/api/v1/members', { method: 'POST', body });
+export async function servCreateMember(body: MemberCreateRequest): Promise<MemberCreateResult> {
+  try {
+    await apiFetch<unknown>('/api/v1/members', { method: 'POST', body });
+    return 'created';
+  } catch (error) {
+    if (error instanceof ApiError && error.status === CONFLICT_STATUS) return 'exists';
+    throw error;
+  }
 }
 
 /**

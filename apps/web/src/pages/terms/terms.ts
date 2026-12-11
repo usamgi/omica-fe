@@ -1,4 +1,4 @@
-import type { TermsAgreementRequest } from '@/services/members/member-types';
+import type { MemberTerms } from '@/services/members/member-types';
 
 import { MARKETING_TERMS } from './documents/marketing';
 import { PRIVACY_TERMS } from './documents/privacy';
@@ -81,11 +81,11 @@ export function findTermWithDetail(termId: string | undefined): TermWithDetail |
   return term?.detail ? { id: term.id, detail: term.detail } : undefined;
 }
 
-/** 동의한 항목을 약관 동의 API의 요청 본문으로 바꿉니다. */
-export function toTermsAgreementRequest(agreed: readonly TermId[]): TermsAgreementRequest {
+/** 동의한 항목을 가입 요청의 `terms`로 바꿉니다. */
+export function toMemberTerms(agreed: readonly TermId[]): MemberTerms {
   return {
-    ageOver14: agreed.includes('age'),
-    serviceTerms: agreed.includes('service'),
+    age: agreed.includes('age'),
+    service: agreed.includes('service'),
     privacy: agreed.includes('privacy'),
     marketing: agreed.includes('marketing'),
   };
