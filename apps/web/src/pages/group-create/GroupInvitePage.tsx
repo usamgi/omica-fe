@@ -10,7 +10,7 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
-import { buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
+import { buildInviteLink, buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
 import { InviteLinkField } from './InviteLinkField';
 import { preloadKakaoSdk, shareInviteToKakao } from './kakao-share';
 import { QrModal } from './QrModal';
@@ -39,13 +39,14 @@ export function GroupInvitePage() {
   if (!room) return <Navigate to="/groups/new" replace />;
 
   const { name, emoji } = room;
+  const inviteLink = buildInviteLink(room.inviteCode);
 
   const copyInviteMessage = () => {
     const message = buildInviteMessage({
       nickname: room.myNickname,
       groupName: name,
       code: room.inviteCode,
-      link: room.inviteUrl,
+      link: inviteLink,
     });
     navigator.clipboard
       .writeText(message)
@@ -61,7 +62,7 @@ export function GroupInvitePage() {
       groupName: name,
       code: room.inviteCode,
     });
-    shareInviteToKakao({ text, link: room.inviteUrl }).catch(() =>
+    shareInviteToKakao({ text, link: inviteLink }).catch(() =>
       showToast('카카오톡으로 공유하지 못했어요', { hasCheck: false }),
     );
   };
@@ -91,7 +92,7 @@ export function GroupInvitePage() {
           <div className="flex w-full flex-col gap-4">
             <InviteLinkField
               label="초대 링크 및 코드"
-              link={room.inviteUrl}
+              link={inviteLink}
               onCopy={copyInviteMessage}
             />
             <Button variant="kakao" onClick={shareToKakao}>
@@ -106,13 +107,7 @@ export function GroupInvitePage() {
         </div>
       </div>
       <BottomCta label="완료" onClick={showNotReady} />
-      <QrModal
-        isOpen={isQrOpen}
-        onClose={closeQr}
-        emoji={emoji}
-        name={name}
-        link={room.inviteUrl}
-      />
+      <QrModal isOpen={isQrOpen} onClose={closeQr} emoji={emoji} name={name} link={inviteLink} />
     </main>
   );
 }

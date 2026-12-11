@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
+import { buildInviteLink, buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
+
+describe('buildInviteLink', () => {
+  it('웹 주소 뒤에 /invite/코드를 붙인다', () => {
+    expect(buildInviteLink('AB12CD34', 'https://omica.app')).toBe(
+      'https://omica.app/invite/AB12CD34',
+    );
+  });
+
+  it('주소에 쓸 수 없는 글자는 인코딩한다', () => {
+    expect(buildInviteLink('AB 12/34', 'https://omica.app')).toBe(
+      'https://omica.app/invite/AB%2012%2F34',
+    );
+  });
+
+  it('주소를 주지 않으면 지금 띄운 웹 주소로 만든다', () => {
+    expect(buildInviteLink('AB12CD34')).toBe(`${window.location.origin}/invite/AB12CD34`);
+  });
+});
 
 describe('buildInviteMessage', () => {
   it('초대한 사람, 그룹 이름, 초대 코드, 링크를 담는다', () => {

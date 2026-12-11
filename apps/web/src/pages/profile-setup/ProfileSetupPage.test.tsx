@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { isFromInviteLink } from '@/pages/group-join/invite-code';
+import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { isAfterSignup } from '@/pages/home/after-signup';
 import { useTermsAgreementStore } from '@/pages/terms/terms-store';
 import { servCreateMember } from '@/services/members/member-services';
@@ -20,6 +22,10 @@ function HomeProbe() {
   return <p>홈 화면{isAfterSignup(useLocation().state) ? ' (가입 직후)' : ''}</p>;
 }
 
+function InviteConfirmProbe() {
+  return <p>그룹 참여 확인 화면{isFromInviteLink(useLocation().state) ? ' (초대 링크)' : ''}</p>;
+}
+
 function renderProfileSetup() {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
@@ -32,6 +38,7 @@ function renderProfileSetup() {
           <Route path="/terms" element={<p>약관 동의 화면</p>} />
           <Route path="/profile-setup" element={<ProfileSetupPage />} />
           <Route path="/home" element={<HomeProbe />} />
+          <Route path="/groups/join/confirm" element={<InviteConfirmProbe />} />
         </Routes>
         <Toast />
       </MemoryRouter>
@@ -47,6 +54,7 @@ describe('ProfileSetupPage', () => {
 
   afterEach(() => {
     vi.mocked(servCreateMember).mockReset();
+    sessionStorage.clear();
   });
 
   it('뒤로 가기를 누르면 약관 동의로 돌아간다', async () => {
@@ -85,6 +93,17 @@ describe('ProfileSetupPage', () => {
       terms: { age: true, service: true, privacy: true, marketing: true },
     });
     expect(await screen.findByText('홈 화면 (가입 직후)')).toBeInTheDocument();
+  });
+
+  it('초대 링크로 들어와 가입했으면 방 추가 시트 대신 그 그룹 참여 확인으로 간다', async () => {
+    vi.mocked(servCreateMember).mockResolvedValue('created');
+    pendingInvite.save('AB12CD34');
+    renderProfileSetup();
+
+    await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), '셀린');
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    expect(await screen.findByText('그룹 참여 확인 화면 (초대 링크)')).toBeInTheDocument();
   });
 
   it('마케팅에 동의하지 않았으면 marketing을 false로 보낸다', async () => {

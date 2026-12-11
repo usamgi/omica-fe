@@ -1,20 +1,43 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { inviteQueries } from '@/services/invites/queries';
+import { getErrorMessage } from '@/shared/api/error-message';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { PageTitle } from '@/shared/ui/page-title';
 import { TextField } from '@/shared/ui/text-field';
+import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
+
+import { getInviteBlockMessage, joinStepPath, parseInviteCode } from './invite-code';
 
 /**
  * @description 초대받은 링크나 코드를 직접 넣는 화면
  *
- * @remarks 초대 확인 API가 없어서 무엇을 넣든 `다음`을 누르면 그룹 참여 확인 화면으로 갑니다.
+ * @remarks `다음`을 누르면 입력에서 코드를 꺼내 초대를 읽습니다. 들어갈 수 있으면 그룹 참여 확인으로 가고, 쓸 수 없는 코드·이미 참여·정원 초과면 이 화면에 남아 알립니다.
  * @name InviteCodePage
  */
 export function InviteCodePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const showToast = useToast();
   const [inviteCode, setInviteCode] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
+  const code = parseInviteCode(inviteCode);
+
+  const checkInvite = () => {
+    setIsChecking(true);
+    queryClient
+      .fetchQuery(inviteQueries.detail(code))
+      .then((invite) => {
+        const blockMessage = getInviteBlockMessage(invite);
+        if (blockMessage) showToast(blockMessage, { hasCheck: false });
+        else void navigate(joinStepPath('confirm', code));
+      })
+      .catch((error: unknown) => showToast(getErrorMessage(error), { hasCheck: false }))
+      .finally(() => setIsChecking(false));
+  };
 
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
@@ -40,11 +63,7 @@ export function InviteCodePage() {
           />
         </div>
       </div>
-      <BottomCta
-        label="다음"
-        disabled={inviteCode.trim() === ''}
-        onClick={() => navigate('/groups/join/confirm')}
-      />
+      <BottomCta label="다음" disabled={code === '' || isChecking} onClick={checkInvite} />
     </main>
   );
 }

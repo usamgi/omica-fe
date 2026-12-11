@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
+import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { exchangeLoginCode } from '@/shared/api/auth-api';
 import { tokenStorage } from '@/shared/auth/token-storage';
@@ -12,7 +14,7 @@ const LOGIN_CODE_PARAM = 'code';
 /**
  * @description 소셜 로그인을 마치고 돌아오는 화면. 주소의 일회용 코드를 토큰으로 바꾼 뒤 다음 화면으로 보냅니다.
  *
- * @remarks 새 회원은 약관 동의로, 기존 회원은 홈으로 갑니다. 실패하면 토스트를 띄우고 로그인으로 돌아갑니다.
+ * @remarks 새 회원은 약관 동의로, 기존 회원은 홈으로 갑니다. 초대 링크로 들어와 로그인했으면 홈 대신 그룹 참여 확인으로 갑니다. 실패하면 토스트를 띄우고 로그인으로 돌아갑니다.
  * @name OAuthCallbackPage
  */
 export function OAuthCallbackPage() {
@@ -43,7 +45,12 @@ export function OAuthCallbackPage() {
         if (isNewMember) {
           void navigate('/terms', { replace: true, state: TERMS_FROM_LOGIN_STATE });
         } else {
-          void navigate('/home', { replace: true });
+          const invitePath = pendingInvite.takeConfirmPath();
+          if (invitePath) {
+            void navigate(invitePath, { replace: true, state: FROM_INVITE_LINK_STATE });
+          } else {
+            void navigate('/home', { replace: true });
+          }
         }
       })
       .catch(failLogin);

@@ -1,40 +1,86 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Toast } from '@/shared/ui/toast';
+import { servFetchInvite } from '@/services/invites/invite-services';
+import { ApiError } from '@/shared/api/api-fetch';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
+import { FROM_INVITE_LINK_STATE } from './invite-code';
 import { JoinGroupPage } from './JoinGroupPage';
+import { OPEN_INVITE, renderJoinStep } from './join-test-utils';
 
-function renderJoinGroupPage() {
-  render(
-    <MemoryRouter>
-      <JoinGroupPage />
-      <Toast />
-    </MemoryRouter>,
-  );
-}
+vi.mock('@/services/invites/invite-services', () => ({ servFetchInvite: vi.fn() }));
 
 describe('JoinGroupPage', () => {
   beforeEach(() => {
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   });
 
-  it('참여할 그룹과 기다리는 친구 수를 보여 준다', () => {
-    renderJoinGroupPage();
+  afterEach(() => {
+    vi.mocked(servFetchInvite).mockReset();
+  });
 
-    expect(screen.getByRole('heading', { name: '[우3기] 그룹에 참여할까요?' })).toBeInTheDocument();
+  it('주소의 코드로 읽은 그룹과 기다리는 친구 수를 보여 준다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
+
+    expect(
+      await screen.findByRole('heading', { name: '[우3기] 그룹에 참여할까요?' }),
+    ).toBeInTheDocument();
+    expect(servFetchInvite).toHaveBeenCalledWith('AB12CD34', expect.anything());
     expect(screen.getByText('개설일: 2026.11.24')).toBeInTheDocument();
     expect(screen.getByText('5명의 친구들이 기다리고 있어요')).toBeInTheDocument();
   });
 
-  it('그룹 참여하기를 누르면 준비 중이라고 알린다', async () => {
-    renderJoinGroupPage();
+  it('그룹 참여하기를 누르면 닉네임 설정으로 간다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
 
-    await userEvent.click(screen.getByRole('button', { name: '그룹 참여하기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '그룹 참여하기' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    expect(screen.getByText('닉네임 설정 화면')).toBeInTheDocument();
+  });
+
+  it('코드를 입력해 들어왔으면 뒤로 가기로 코드 입력에 돌아간다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();
+  });
+
+  it('초대 링크로 들어왔으면 뒤로 가기로 홈에 간다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
+
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('홈 화면')).toBeInTheDocument();
+  });
+
+  it('그사이 정원이 찼으면 그룹 참여하기를 눌러도 남아서 알린다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue({ ...OPEN_INVITE, isFull: true });
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '그룹 참여하기' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('인원이 가득 찬 그룹이에요');
+    expect(screen.queryByText('닉네임 설정 화면')).not.toBeInTheDocument();
+  });
+
+  it('주소에 코드가 없으면 코드 입력으로 돌려보낸다', () => {
+    renderJoinStep('/groups/join/confirm', <JoinGroupPage />);
+
+    expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();
+    expect(servFetchInvite).not.toHaveBeenCalled();
+  });
+
+  it('초대를 읽지 못하면 코드 입력으로 돌려보낸다', async () => {
+    vi.mocked(servFetchInvite).mockRejectedValue(new ApiError(404, '', { code: 'INVITE_INVALID' }));
+    renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />);
+
+    expect(await screen.findByText('코드 입력 화면')).toBeInTheDocument();
   });
 });

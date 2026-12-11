@@ -13,7 +13,10 @@ import { GroupListPage } from './pages/groups/GroupListPage';
 import { GroupPhotoDetailPage } from './pages/groups/photo-detail';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { InviteCodePage } from './pages/group-join/InviteCodePage';
+import { InviteEntryPage } from './pages/group-join/InviteEntryPage';
+import { JoinDonePage } from './pages/group-join/JoinDonePage';
 import { JoinGroupPage } from './pages/group-join/JoinGroupPage';
+import { JoinNicknamePage } from './pages/group-join/JoinNicknamePage';
 import { GroupMembersPage, GroupSettingsPage } from './pages/group-settings';
 import { HomePage } from './pages/home/HomePage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
@@ -73,8 +76,11 @@ export function App() {
             />
             <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
             <Route path="/groups/new/invite" element={<GroupInvitePage />} />
+            <Route path="/invite/:code" element={<InviteEntryPage />} />
             <Route path="/groups/join" element={<InviteCodePage />} />
             <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
+            <Route path="/groups/join/nickname" element={<JoinNicknamePage />} />
+            <Route path="/groups/join/done" element={<JoinDonePage />} />
             <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
             <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
             <Route path="/groups/:groupId/settings/nickname" element={<GroupNicknameEditPage />} />
