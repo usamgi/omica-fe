@@ -4,13 +4,13 @@ import { useNavigate } from 'react-router';
 import type { MyInfo } from '@/services/members/member-types';
 import { useMyInfo } from '@/services/members/use-my-info';
 import { useUpdateNickname } from '@/services/members/use-update-nickname';
+import { useHasUnreadNotice } from '@/services/notices/use-has-unread-notice';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
 import { MOCK_CALENDAR, MOCK_TODAY } from './mock/calendar';
 import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
 import { NicknameSheet } from './nickname';
-import { useHasUnreadNotice } from './notice';
 import { PhotoCalendar } from './photo-calendar';
 import type { PhotoCropState } from './photo-crop';
 import { ProfileInfo, ProfileInfoFallback } from './ProfileInfo';
