@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -7,6 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsPage } from '@/pages/settings';
 import { servGetMyInfo, servUpdateMyInfo } from '@/services/members/member-services';
+import {
+  servFetchNoticeUnread,
+  servFetchNotices,
+  servReadAllNotices,
+} from '@/services/notices/notice-services';
 import type { MyInfo } from '@/services/members/member-types';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
@@ -14,7 +19,6 @@ import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { NoticeListPage } from './notice';
-import { useNoticeSeenStore } from './notice/notice-seen-store';
 import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
 import { ProfilePage } from './ProfilePage';
@@ -22,6 +26,13 @@ import { ProfilePage } from './ProfilePage';
 vi.mock('@/services/members/member-services', () => ({
   servGetMyInfo: vi.fn(),
   servUpdateMyInfo: vi.fn(),
+}));
+
+vi.mock('@/services/notices/notice-services', () => ({
+  servFetchNotices: vi.fn(),
+  servFetchNotice: vi.fn(),
+  servFetchNoticeUnread: vi.fn(),
+  servReadAllNotices: vi.fn(),
 }));
 
 const MY_INFO: MyInfo = {
@@ -54,6 +65,9 @@ describe('ProfilePage', () => {
   beforeEach(() => {
     vi.mocked(servGetMyInfo).mockReset().mockResolvedValue(MY_INFO);
     vi.mocked(servUpdateMyInfo).mockReset();
+    vi.mocked(servFetchNoticeUnread).mockReset().mockResolvedValue({ hasUnread: false });
+    vi.mocked(servFetchNotices).mockReset().mockResolvedValue([]);
+    vi.mocked(servReadAllNotices).mockReset().mockResolvedValue(undefined);
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   });
 
@@ -207,7 +221,7 @@ describe('ProfilePage', () => {
   });
 
   it('새 공지가 있으면 공지사항에 새 공지 표시가 있고, 공지 목록에 다녀오면 사라진다', async () => {
-    useNoticeSeenStore.setState({ hasSeenNewNotice: false });
+    vi.mocked(servFetchNoticeUnread).mockResolvedValue({ hasUnread: true });
     renderProfile(
       <Routes>
         <Route path="/profile" element={<ProfilePage />} />
@@ -215,10 +229,11 @@ describe('ProfilePage', () => {
       </Routes>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '공지사항, 새 공지 있음' }));
-    expect(screen.getByRole('list', { name: '공지 목록' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: '공지사항, 새 공지 있음' }));
+    expect(await screen.findByRole('list', { name: '공지 목록' })).toBeInTheDocument();
+    await waitFor(() => expect(servReadAllNotices).toHaveBeenCalled());
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
-    expect(screen.getByRole('button', { name: '공지사항' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '공지사항' })).toBeInTheDocument();
   });
 });
