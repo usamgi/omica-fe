@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
@@ -7,6 +7,7 @@ import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { EmojiDock } from './EmojiDock';
+import { EmojiPickerSheet } from './EmojiPickerSheet';
 import { MAX_MY_STICKERS, type GroupPhoto } from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { getMockGroupPhotos } from './mock/group-photos';
@@ -17,7 +18,7 @@ import { clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placem
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 
-/** 이모티콘 더보기, 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
+/** 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
@@ -25,6 +26,9 @@ const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 
 const LOCKED_REACTION_MESSAGE = '내 사진을 올리면 반응을 남길 수 있어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
+
+/** 더보기 시트에서 이모티콘을 탭하면 시트가 닫히고 이만큼(ms) 뒤에 붙습니다 (ROM-04e). */
+const PICK_ATTACH_DELAY = 220;
 
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
@@ -88,9 +92,12 @@ function PhotoDetail({
   const [index, setIndex] = useState(startIndex);
   // 숨기기는 사진을 넘겨도 유지된다 (ROM-04j)
   const [isHidden, setIsHidden] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { toast, show: showToast } = usePhotoToast();
   const { photos, attach, lastAttached } = usePhotoStickers(initialPhotos);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const pickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pickTimerRef.current), []);
   const photo = photos[index];
   const showNotReady = () => showToast(photo.isLocked ? LOCKED_MESSAGE : NOT_READY_MESSAGE);
 
@@ -116,10 +123,10 @@ function PhotoDetail({
     showToast(`${target} 반응을 보냈어요`, { emoji });
   };
 
-  // 사진 카드 밖에 놓으면 아무 일도 없다
+  /** 사진 카드 밖에 놓으면 아무 일도 없다. 카드 위에 놓았으면 `true` */
   const dropSticker = (emoji: string, client: PhotoPoint) => {
     const wrapper = carouselRef.current?.getBoundingClientRect();
-    if (!wrapper) return;
+    if (!wrapper) return false;
     const width = wrapper.width - CARD_SIDE_INSET * 2;
     const card = {
       left: wrapper.left + CARD_SIDE_INSET,
@@ -128,7 +135,26 @@ function PhotoDetail({
       height: (width * 4) / 3,
     };
     const point = clientToPhotoPoint(client, card);
-    if (point) attachSticker(emoji, point, true);
+    if (!point) return false;
+    attachSticker(emoji, point, true);
+    return true;
+  };
+
+  // 다 찼으면 시트를 열지 않고 한도를 알린다 (ROM-04l)
+  const openPicker = () => {
+    if (photo.isLocked) showToast(LOCKED_REACTION_MESSAGE);
+    else if (countMyStickers(photo.stickers) >= MAX_MY_STICKERS) showToast(LIMIT_MESSAGE);
+    else setIsPickerOpen(true);
+  };
+
+  const pickFromSheet = (emoji: string) => {
+    setIsPickerOpen(false);
+    pickTimerRef.current = setTimeout(() => attachSticker(emoji, TAP_POINT), PICK_ATTACH_DELAY);
+  };
+
+  // 사진 밖에 놓으면 시트가 다시 올라온다
+  const dropFromSheet = (emoji: string, client: PhotoPoint) => {
+    if (dropSticker(emoji, client)) setIsPickerOpen(false);
   };
 
   return (
@@ -165,14 +191,16 @@ function PhotoDetail({
       <div className="flex-1">
         <PageIndicator count={photos.length} current={index} />
       </div>
-      <div className="flex flex-col gap-4 px-4">
+      {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다 */}
+      <div className="relative z-60 flex flex-col gap-4 px-4">
         <EmojiDock
           isLocked={photo.isLocked}
           isHidden={isHidden}
+          isCountHidden={isPickerOpen}
           myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
           onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
           onDrop={dropSticker}
-          onMore={() => showToast(photo.isLocked ? LOCKED_REACTION_MESSAGE : NOT_READY_MESSAGE)}
+          onMore={openPicker}
         />
         <PhotoInputBar
           commentCount={photo.commentCount}
@@ -180,6 +208,12 @@ function PhotoDetail({
           onComments={showNotReady}
         />
       </div>
+      <EmojiPickerSheet
+        isOpen={isPickerOpen}
+        onClose={() => setIsPickerOpen(false)}
+        onPick={pickFromSheet}
+        onDrop={dropFromSheet}
+      />
     </main>
   );
 }

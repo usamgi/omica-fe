@@ -1,31 +1,24 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState } from 'react';
 
 import { PlusIcon } from '@/shared/icons';
 
+import { RECENT_EMOJIS } from './emoji-catalog';
+import { EmojiDragGhost } from './EmojiDragGhost';
 import { GLASS } from './glass';
 import { MAX_MY_STICKERS } from './group-photo';
 import type { PhotoPoint } from './sticker-placement';
+import { useEmojiDrag, type CanStartDrag } from './use-emoji-drag';
 
-/** 이모티콘 줄의 최근 쓴 이모티콘. 최근 기록이 서버에 생기기 전까지 시안의 6개를 씁니다. */
-const RECENT_EMOJIS = ['😍', '😂', '👍', '😮', '🥹', '🔥'];
-
-/** 손가락이 이만큼 움직여야 끌기로 봅니다. 그 전에 떼면 탭입니다. */
-const DRAG_START_DISTANCE = 8;
-
-interface DragState {
-  emoji: string;
-  start: PhotoPoint;
-  /** 누른 칸 가운데. 이모티콘 줄 왼쪽 위 기준 */
-  origin: PhotoPoint;
-  offset: PhotoPoint;
-  isDragging: boolean;
-}
+/** 아무 방향으로 8px 넘게 움직이면 끌기입니다. 그 전에 떼면 탭입니다 (ROM-04b). */
+const canStartDrag: CanStartDrag = ({ offset }) => Math.hypot(offset.x, offset.y) > 8;
 
 interface EmojiDockProps {
   /** 가려진 사진이면 '내 이모티콘' 개수를 숨기고, 누른 칸에 흰 테두리만 보입니다. */
   isLocked: boolean;
   /** 숨기기를 켜면 자리는 남긴 채 흐려져 사라집니다. */
   isHidden: boolean;
+  /** 더보기 시트가 열려 있으면 '내 이모티콘' 글만 사라집니다 (ROM-04e). */
+  isCountHidden: boolean;
   myStickerCount: number;
   /** 칸을 탭했을 때 */
   onTap: (emoji: string) => void;
@@ -44,60 +37,23 @@ interface EmojiDockProps {
 export function EmojiDock({
   isLocked,
   isHidden,
+  isCountHidden,
   myStickerCount,
   onTap,
   onDrop,
   onMore,
 }: EmojiDockProps) {
   const [selected, setSelected] = useState<string | null>(null);
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
-  // 끌다가 같은 칸에 도로 놓으면 따라오는 click은 탭이 아니다.
-  // 사진 위에 놓으면 click이 칸으로 오지 않으므로, 다음에 누를 때 끈다.
-  const isClickSuppressedRef = useRef(false);
+  const { drag, startDrag, consumeClick } = useEmojiDrag({
+    onDrop: (emoji, point) => {
+      setSelected(emoji);
+      onDrop(emoji, point);
+    },
+  });
   const isFull = myStickerCount >= MAX_MY_STICKERS;
 
-  const startDrag = (emoji: string, event: ReactPointerEvent<HTMLButtonElement>) => {
-    isClickSuppressedRef.current = false;
-    const dock = dockRef.current;
-    if (isLocked || !dock || !event.isPrimary) return;
-    const cell = event.currentTarget.getBoundingClientRect();
-    const box = dock.getBoundingClientRect();
-    const start = { x: event.clientX, y: event.clientY };
-    const origin = {
-      x: cell.left + cell.width / 2 - box.left,
-      y: cell.top + cell.height / 2 - box.top,
-    };
-    const pointerId = event.pointerId;
-    let isDragging = false;
-
-    const move = (e: PointerEvent) => {
-      if (e.pointerId !== pointerId) return;
-      const offset = { x: e.clientX - start.x, y: e.clientY - start.y };
-      isDragging ||= Math.hypot(offset.x, offset.y) > DRAG_START_DISTANCE;
-      if (isDragging) setDrag({ emoji, start, origin, offset, isDragging });
-    };
-    const end = (e: PointerEvent) => {
-      if (e.pointerId !== pointerId) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-      setDrag(null);
-      if (!isDragging || e.type === 'pointercancel') return;
-      isClickSuppressedRef.current = true;
-      setSelected(emoji);
-      onDrop(emoji, { x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-  };
-
   const tap = (emoji: string) => {
-    if (isClickSuppressedRef.current) {
-      isClickSuppressedRef.current = false;
-      return;
-    }
+    if (consumeClick()) return;
     if (!isLocked) setSelected(emoji);
     onTap(emoji);
   };
@@ -113,52 +69,43 @@ export function EmojiDock({
       className={`flex flex-col gap-1.5 transition-opacity duration-200 ${isHidden ? 'opacity-0' : ''}`}
     >
       {isLocked ? null : (
-        <p className="text-right text-body-s-semibold text-grey-400">
+        <p
+          className={`text-right text-body-s-semibold text-grey-400 transition-opacity duration-200 ${isCountHidden ? 'opacity-0' : ''}`}
+        >
           내 이모티콘 {myStickerCount} / {MAX_MY_STICKERS}
         </p>
       )}
-      <div ref={dockRef} className="relative">
-        <div
-          className={`flex h-15 items-center justify-between rounded-[1.875rem] p-2 ${GLASS} transition-opacity duration-200 ${isFull ? 'opacity-40' : ''}`}
-        >
-          {RECENT_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              aria-label={`${emoji} 붙이기`}
-              onPointerDown={(event) => startDrag(emoji, event)}
-              onClick={() => tap(emoji)}
-              className={`flex size-11 touch-none items-center justify-center rounded-full text-[28px] select-none ${pressed} ${
-                selected === emoji && !isFull && !isLocked
-                  ? 'bg-white-opacity-200 inset-ring-2 inset-ring-white-opacity-800'
-                  : ''
-              }`}
-            >
-              {emoji}
-            </button>
-          ))}
+      <div
+        className={`flex h-15 items-center justify-between rounded-[1.875rem] p-2 ${GLASS} transition-opacity duration-200 ${isFull ? 'opacity-40' : ''}`}
+      >
+        {RECENT_EMOJIS.map((emoji) => (
           <button
+            key={emoji}
             type="button"
-            aria-label="이모티콘 더보기"
-            onClick={onMore}
-            className={`flex size-11 items-center justify-center rounded-full bg-grey-600 text-white ${isLocked ? pressed : ''}`}
-          >
-            <PlusIcon />
-          </button>
-        </div>
-        {drag ? (
-          <span
-            aria-hidden
-            style={{
-              left: drag.origin.x + drag.offset.x,
-              top: drag.origin.y + drag.offset.y,
+            aria-label={`${emoji} 붙이기`}
+            onPointerDown={(event) => {
+              if (!isLocked) startDrag(emoji, event, canStartDrag);
             }}
-            className="pointer-events-none absolute z-20 -translate-1/2 scale-115 text-[40px] leading-none drop-shadow-[0_6px_10px_rgb(0_0_0/0.35)]"
+            onClick={() => tap(emoji)}
+            className={`flex size-11 touch-none items-center justify-center rounded-full text-[28px] select-none ${pressed} ${
+              selected === emoji && !isFull && !isLocked
+                ? 'bg-white-opacity-200 inset-ring-2 inset-ring-white-opacity-800'
+                : ''
+            }`}
           >
-            {drag.emoji}
-          </span>
-        ) : null}
+            {emoji}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-label="이모티콘 더보기"
+          onClick={onMore}
+          className={`flex size-11 items-center justify-center rounded-full bg-grey-600 text-white ${isLocked ? pressed : ''}`}
+        >
+          <PlusIcon />
+        </button>
       </div>
+      <EmojiDragGhost drag={drag} />
     </div>
   );
 }

@@ -27,6 +27,7 @@ export { default as OmicaLogoIcon } from './OmicaLogoIcon';
 export { default as OmicaWordmarkIcon } from './OmicaWordmarkIcon';
 export { default as PlusIcon } from './PlusIcon';
 export { default as QrIcon } from './QrIcon';
+export { default as SearchIcon } from './SearchIcon';
 export { default as SettingsIcon } from './SettingsIcon';
 export { default as ShareIcon } from './ShareIcon';
 export { default as StarIcon } from './StarIcon';

@@ -12,6 +12,7 @@ function renderDock() {
       <EmojiDock
         isLocked={false}
         isHidden={false}
+        isCountHidden={false}
         myStickerCount={0}
         onTap={onTap}
         onDrop={onDrop}
