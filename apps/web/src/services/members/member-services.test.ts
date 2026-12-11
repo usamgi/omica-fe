@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { servCreateMember, servGetPhotoCalendar, servUpdateMyInfo } from './member-services';
+import {
+  servCreateMember,
+  servCreateProfileImageUploadUrl,
+  servDeleteProfileImage,
+  servGetPhotoCalendar,
+  servUpdateMyInfo,
+  servUpdateProfileImage,
+} from './member-services';
 
 vi.mock('@/shared/api/api-fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/api-fetch')>()),
@@ -73,6 +80,36 @@ describe('servGetPhotoCalendar', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/photo-calendar', {
       query: { year: 2026, month: 11 },
       signal: undefined,
+    });
+  });
+});
+
+describe('프로필 사진', () => {
+  it('업로드 주소는 파일 이름, 형식, 용량을 POST로 보내 받는다', async () => {
+    const body = { fileName: 'profile.jpg', contentType: 'image/jpeg', fileSizeBytes: 2048 };
+
+    await servCreateProfileImageUploadUrl(body);
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/profile-image/upload-url', {
+      method: 'POST',
+      body,
+    });
+  });
+
+  it('올린 사진의 키를 PUT으로 저장한다', async () => {
+    await servUpdateProfileImage('profile/m1.jpg');
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/profile-image', {
+      method: 'PUT',
+      body: { objectKey: 'profile/m1.jpg' },
+    });
+  });
+
+  it('기본 이미지로 되돌릴 때는 DELETE를 보낸다', async () => {
+    await servDeleteProfileImage();
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/profile-image', {
+      method: 'DELETE',
     });
   });
 });

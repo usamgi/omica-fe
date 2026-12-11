@@ -57,3 +57,23 @@ export interface PhotoCalendarResponse {
   photoCount: number;
   days: PhotoCalendarDayResponse[];
 }
+
+/** 프로필 사진 업로드 주소 요청. 사진은 320×320, 512KB 이하입니다. */
+export interface ProfileImageUploadUrlRequest {
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+}
+
+/** 프로필 사진을 올릴 저장소 주소와, 올린 뒤 저장할 키 */
+export interface ProfileImageUploadUrlResponse {
+  uploadUrl: string;
+  objectKey: string;
+  /** 주소가 유효한 초 */
+  expiresIn: number;
+}
+
+/** 바뀐 프로필 사진 */
+export interface ProfileImageResponse {
+  profileImageUrl: string;
+}

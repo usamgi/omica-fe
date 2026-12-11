@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
-/** 사진 자르기 칸의 가로세로 비율(370×493) */
-const VIEWFINDER_RATIO = 370 / 493;
+import { VIEWFINDER_RATIO } from './crop-profile-photo';
 
 interface CropViewfinderProps {
   photoUrl: string;

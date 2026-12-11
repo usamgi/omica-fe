@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsPage } from '@/pages/settings';
 import {
+  servDeleteProfileImage,
   servGetMyInfo,
   servGetPhotoCalendar,
   servUpdateMyInfo,
@@ -33,6 +34,7 @@ vi.mock('@/services/members/member-services', () => ({
   servGetMyInfo: vi.fn(),
   servUpdateMyInfo: vi.fn(),
   servGetPhotoCalendar: vi.fn(),
+  servDeleteProfileImage: vi.fn(),
 }));
 
 vi.mock('@/services/photos/photo-services', () => ({
@@ -55,6 +57,10 @@ const MY_INFO: MyInfo = {
   roomCount: 2,
   createdAt: '2026-11-01T00:00:00Z',
 };
+
+// jsdom에는 고른 사진을 주소로 바꾸는 API가 없어 고정된 주소를 돌려주게 한다
+Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:picked' });
+Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => undefined });
 
 /** 테스트의 오늘. 2026년 11월 22일입니다. */
 const TODAY = new Date(2026, 10, 22, 9, 0);
@@ -129,6 +135,7 @@ describe('ProfilePage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('서버의 내 닉네임과 올린 사진 수를 보여 준다', async () => {
@@ -232,20 +239,39 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('프로필 사진을 누르면 사진 변경 시트가 열리고 기본 이미지를 고르면 닫힌다', async () => {
+  it('기본 이미지로 변경을 고르면 서버에서 사진을 지우고, 시트가 닫히며 닉네임 첫 글자가 보인다', async () => {
+    vi.mocked(servDeleteProfileImage).mockResolvedValue(undefined);
     renderProfile();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     await userEvent.click(await screen.findByRole('button', { name: '프로필 사진 바꾸기' }));
     expect(screen.getByRole('dialog', { name: '프로필 사진을 바꿔요' })).toBeInTheDocument();
-
     await userEvent.click(screen.getByRole('button', { name: '기본 이미지로 변경' }));
+
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(servDeleteProfileImage).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('유')).toBeInTheDocument();
   });
 
-  it.each(['앨범에서 선택', '사진 찍기'])(
-    '사진 변경 시트에서 %s을 고르면 사진 자르기 화면으로 간다',
-    async (action) => {
+  it('기본 이미지로 바꾸지 못하면 실패 토스트를 띄우고 사진은 그대로다', async () => {
+    vi.mocked(servDeleteProfileImage).mockRejectedValue(new ApiError(500, ''));
+    renderProfile();
+
+    await userEvent.click(await screen.findByRole('button', { name: '프로필 사진 바꾸기' }));
+    await userEvent.click(screen.getByRole('button', { name: '기본 이미지로 변경' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '기본 이미지로 바꾸지 못했어요. 다시 시도해 주세요',
+    );
+    expect(screen.queryByText('유')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['앨범에서 선택', '앨범에서 고를 사진'],
+    ['사진 찍기', '찍을 사진'],
+  ])(
+    '%s을 고르면 기기 화면을 열고, 고른 사진으로 사진 자르기 화면에 간다',
+    async (action, input) => {
+      const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
       renderProfile(
         <Routes>
           <Route path="/profile" element={<ProfilePage />} />
@@ -255,11 +281,23 @@ describe('ProfilePage', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: '프로필 사진 바꾸기' }));
       await userEvent.click(screen.getByRole('button', { name: action }));
+      expect(openPicker.mock.contexts.at(-1)).toBe(screen.getByLabelText(input));
+
+      await userEvent.upload(
+        screen.getByLabelText(input),
+        new File(['photo'], 'me.jpg', { type: 'image/jpeg' }),
+      );
 
       expect(screen.getByRole('heading', { name: '사진 자르기' })).toBeInTheDocument();
-      expect(screen.getByRole('img', { name: '자를 사진' })).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: '자를 사진' })).toHaveAttribute('src', 'blob:picked');
     },
   );
+
+  it('사진 찍기는 앞 카메라로 연다', () => {
+    renderProfile();
+
+    expect(screen.getByLabelText('찍을 사진')).toHaveAttribute('capture', 'user');
+  });
 
   it('닉네임을 바꾸고 완료를 누르면 서버에 저장하고, 시트가 닫히며 새 닉네임이 보인다', async () => {
     vi.mocked(servUpdateMyInfo).mockResolvedValue({

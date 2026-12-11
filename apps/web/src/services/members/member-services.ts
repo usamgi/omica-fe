@@ -8,6 +8,9 @@ import type {
   MyInfoUpdateRequest,
   MyInfoUpdateResult,
   PhotoCalendarResponse,
+  ProfileImageResponse,
+  ProfileImageUploadUrlRequest,
+  ProfileImageUploadUrlResponse,
 } from './member-types';
 
 const CONFLICT_STATUS = 409;
@@ -65,4 +68,34 @@ export function servGetPhotoCalendar(year: number, month: number, signal?: Abort
     query: { year, month },
     signal,
   });
+}
+
+/**
+ * @description 프로필 사진을 올릴 저장소 주소를 받습니다.
+ * @public
+ */
+export function servCreateProfileImageUploadUrl(body: ProfileImageUploadUrlRequest) {
+  return apiFetch<ProfileImageUploadUrlResponse>('/api/v1/members/me/profile-image/upload-url', {
+    method: 'POST',
+    body,
+  });
+}
+
+/**
+ * @description 저장소에 올린 사진을 프로필 사진으로 저장합니다.
+ * @public
+ */
+export function servUpdateProfileImage(objectKey: string) {
+  return apiFetch<ProfileImageResponse>('/api/v1/members/me/profile-image', {
+    method: 'PUT',
+    body: { objectKey },
+  });
+}
+
+/**
+ * @description 프로필 사진을 지워 기본 이미지로 되돌립니다.
+ * @public
+ */
+export function servDeleteProfileImage() {
+  return apiFetch<void>('/api/v1/members/me/profile-image', { method: 'DELETE' });
 }
