@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { LoginPage } from '@/pages/login/LoginPage';
+import { TermDetailPage } from '@/pages/terms/TermDetailPage';
 
 import { SettingsPage } from './SettingsPage';
 import { WithdrawPage } from './withdraw';
@@ -16,6 +17,7 @@ function renderSettings() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/settings/withdraw" element={<WithdrawPage />} />
+        <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -80,5 +82,26 @@ describe('SettingsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '탈퇴하기' }));
 
     expect(screen.getByRole('heading', { name: '회원 탈퇴' })).toBeInTheDocument();
+  });
+
+  it('이용약관을 누르면 동의 버튼 없는 약관 화면이 열리고, 뒤로 가면 설정으로 돌아온다', async () => {
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '이용약관' }));
+
+    expect(screen.getByRole('heading', { name: '서비스 이용 약관' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '동의' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
+  });
+
+  it('개인정보처리방침을 누르면 개인정보처리방침 화면이 열린다', async () => {
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '개인정보처리방침' }));
+
+    expect(screen.getByRole('heading', { name: '개인정보처리방침' })).toBeInTheDocument();
   });
 });

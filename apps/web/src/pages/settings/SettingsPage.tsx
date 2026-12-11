@@ -11,7 +11,7 @@ import { MOCK_APP_VERSION, MOCK_SETTINGS } from './mock/settings';
 import { SettingsCard, SettingsLinkRow } from './SettingsCard';
 import { Switch } from './Switch';
 
-/** 계정 연동, 차단 목록, 약관이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
+/** 계정 연동, 차단 목록이 갈 화면이나 서버가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -80,8 +80,16 @@ export function SettingsPage() {
           />
         </SettingsCard>
         <SettingsCard>
-          <SettingsLinkRow label="이용약관" hasChevron onClick={showNotReady} />
-          <SettingsLinkRow label="개인정보처리방침" hasChevron onClick={showNotReady} />
+          <SettingsLinkRow
+            label="이용약관"
+            hasChevron
+            onClick={() => navigate('/settings/terms/service')}
+          />
+          <SettingsLinkRow
+            label="개인정보처리방침"
+            hasChevron
+            onClick={() => navigate('/settings/terms/privacy')}
+          />
         </SettingsCard>
         <p className="text-center text-caption-m-regular text-grey-400">Omica {MOCK_APP_VERSION}</p>
       </div>

@@ -36,6 +36,7 @@ export function App() {
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
             <Route path="/settings/withdraw" element={<WithdrawPage />} />
             <Route path="/withdrawn" element={<WithdrawDonePage />} />
             <Route path="/groups/new" element={<GroupNamePage />} />
