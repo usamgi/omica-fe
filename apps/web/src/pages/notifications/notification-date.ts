@@ -13,7 +13,7 @@ export function daysBetween(from: Date, to: Date) {
   return Math.round((startOfDay(to) - startOfDay(from)) / DAY);
 }
 
-/** 그 기기의 날짜를 `YYYY-MM-DD`로 적습니다. 내가 사진을 올린 날과 맞춰 볼 때 씁니다. */
+/** 그 기기의 날짜를 `YYYY-MM-DD`로 적습니다. 사진을 올린 시각으로 사진 상세 주소의 날짜를 만들 때 씁니다. */
 export function toDayKey(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
