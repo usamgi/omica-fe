@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
+import { ApiError } from '@/shared/api/api-fetch';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
@@ -27,7 +28,6 @@ import {
   type StickerAuthor,
 } from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
-import { getMockGroupPhotos } from './mock/group-photos';
 import { PhotoErrorState } from './PhotoErrorState';
 import { PhotoInputBar } from './PhotoInputBar';
 import { PhotoMenu, type PhotoAction } from './PhotoMenu';
@@ -40,6 +40,7 @@ import { measureTrashNearness, type TrashNearness } from './trash-zone';
 import { usePhotoComments } from './use-photo-comments';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
+import { useGroupPhotoData } from './use-group-photo-data';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
@@ -85,24 +86,32 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 사진을 지우거나 사람을 차단해도 이 화면 안에서만 남습니다.
+ * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { groupId = '', date = '', photoId = '' } = useParams();
-  const data = getMockGroupPhotos(groupId, date);
+  const { data, isPending, error } = useGroupPhotoData(groupId, date);
   const startIndex = data?.photos.findIndex(({ id }) => id === photoId) ?? -1;
   // 앞 화면이 있으면 돌아가고, 주소로 바로 들어왔으면 그룹 상세로 바꿔 끼운다
   const goBack = () =>
     location.key === 'default' ? navigate(`/groups/${groupId}`, { replace: true }) : navigate(-1);
 
+  if (isPending) {
+    return (
+      <main aria-busy className={SCREEN}>
+        <TopBar mode="dark" onBack={goBack} />
+      </main>
+    );
+  }
+
   if (!data || startIndex < 0) {
     return (
       <main className={SCREEN}>
         <TopBar mode="dark" onBack={goBack} />
-        <PhotoErrorState code="RESOURCE_NOT_FOUND" />
+        <PhotoErrorState code={error instanceof ApiError ? error.code : 'RESOURCE_NOT_FOUND'} />
       </main>
     );
   }
