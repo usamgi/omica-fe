@@ -21,7 +21,7 @@ export function Toast() {
         className={`pointer-events-none fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-grey-900 py-2.5 pr-4 pl-3.5 whitespace-nowrap transition-[opacity,translate,scale] duration-[320ms,380ms,380ms] ease-[ease,var(--ease-bounce),var(--ease-bounce)] ${isOpen ? 'opacity-100' : 'translate-y-4 scale-96 opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100'}`}
       >
         {hasCheck ? <CheckIcon className="size-4 text-salmon-600" /> : null}
-        <span className="text-[13px] leading-4 font-semibold text-white">{message}</span>
+        <span className="text-body-s-semibold text-white">{message}</span>
       </div>
     </>
   );

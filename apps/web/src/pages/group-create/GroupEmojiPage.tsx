@@ -2,14 +2,10 @@ import { useNavigate } from 'react-router';
 
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { PageTitle } from '@/shared/ui/page-title';
-import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { EmojiGrid } from './EmojiGrid';
 import { useGroupCreateStore } from './group-create-store';
-
-/** 닉네임 설정 화면(#55)이 아직 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
  * @description 그룹 만들기의 둘째 화면. 그룹을 대표할 이모지를 고릅니다.
@@ -18,7 +14,6 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  */
 export function GroupEmojiPage() {
   const navigate = useNavigate();
-  const showToast = useToast();
   const emoji = useGroupCreateStore((state) => state.emoji);
   const selectEmoji = useGroupCreateStore((state) => state.selectEmoji);
 
@@ -48,11 +43,7 @@ export function GroupEmojiPage() {
           <EmojiGrid selected={emoji} onSelect={selectEmoji} />
         </div>
       </div>
-      <BottomCta
-        label="다음"
-        disabled={!emoji}
-        onClick={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-      />
+      <BottomCta label="다음" disabled={!emoji} onClick={() => navigate('/groups/new/nickname')} />
     </main>
   );
 }

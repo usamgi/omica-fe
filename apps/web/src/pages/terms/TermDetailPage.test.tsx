@@ -98,4 +98,17 @@ describe('TermDetailPage', () => {
       screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' }),
     ).toBeInTheDocument();
   });
+
+  it('설정에서 연 약관 주소가 잘못되면 설정으로 돌려보낸다', () => {
+    render(
+      <MemoryRouter initialEntries={['/settings/terms/unknown']}>
+        <Routes>
+          <Route path="/settings" element={<p>설정 화면</p>} />
+          <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('설정 화면')).toBeInTheDocument();
+  });
 });

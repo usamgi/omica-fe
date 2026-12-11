@@ -1,5 +1,6 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 
+import { useCloseOnEscape } from '@/shared/lib/use-close-on-escape';
 import { Scrim } from '@/shared/ui/scrim';
 
 interface BottomSheetProps {
@@ -33,14 +34,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const titleId = useId();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [isOpen, onClose]);
+  useCloseOnEscape(isOpen, onClose);
 
   return (
     <>
