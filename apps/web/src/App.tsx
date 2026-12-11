@@ -15,6 +15,7 @@ import { InviteCodePage } from './pages/group-join/InviteCodePage';
 import { JoinGroupPage } from './pages/group-join/JoinGroupPage';
 import { GroupMembersPage, GroupSettingsPage } from './pages/group-settings';
 import { HomePage } from './pages/home/HomePage';
+import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { NoticeDetailPage, NoticeListPage } from './pages/profile/notice';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -50,6 +51,7 @@ export function App() {
               <Route path="/groups" element={<GroupListPage />} />
             </Route>
             <Route path="/camera" element={<CameraPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
