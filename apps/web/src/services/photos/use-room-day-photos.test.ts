@@ -74,6 +74,7 @@ describe('useRoomDayPhotos', () => {
     });
     vi.mocked(servFetchPhotoDetail).mockResolvedValue({
       photoId: 'open',
+      uploadedAt: '2026-11-26T03:00:00Z',
       isOpen: true,
       reactions: [],
     });
@@ -129,6 +130,7 @@ describe('useRoomDayPhotos', () => {
     vi.mocked(servFetchRoomPhotos).mockResolvedValue({ content: [photo('a', true)] });
     vi.mocked(servFetchPhotoDetail).mockResolvedValue({
       photoId: 'a',
+      uploadedAt: '2026-11-26T03:00:00Z',
       isOpen: true,
       reactions: [],
     });
@@ -161,6 +163,7 @@ describe('useRoomDayPhotos', () => {
     });
     vi.mocked(servFetchPhotoDetail).mockResolvedValue({
       photoId: 'new',
+      uploadedAt: '2026-11-26T03:00:00Z',
       isOpen: true,
       reactions: [],
     });

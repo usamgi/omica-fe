@@ -67,6 +67,8 @@ export interface ReactionResponse {
 /** 그룹 기준 사진 상세. 잠긴 사진은 `reactions`가 비어 있습니다. */
 export interface PhotoDetailResponse {
   photoId: string;
+  /** 올린 시각. 알림에서 사진 상세로 갈 때 이 날짜로 주소를 만듭니다. */
+  uploadedAt: string;
   isOpen: boolean;
   reactions: ReactionResponse[];
 }

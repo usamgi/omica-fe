@@ -1,27 +1,30 @@
+import type { NotificationResponse } from '@/services/notifications/notification-types';
+
 import { formatNotificationTime } from './notification-date';
-import { notificationMessage } from './notification-message';
-import type { AppNotification } from './notification-types';
 
 interface NotificationCardProps {
-  notification: AppNotification;
+  notification: NotificationResponse;
+  /** 카드의 굵은 첫 줄 문구 */
+  message: string;
   now: Date;
   /** 이 화면에 들어오기 전까지 안 읽은 알림이면 `true`. 아바타 왼쪽 위에 코랄 점이 붙습니다. */
   isUnread: boolean;
-  /** 그날 내가 사진을 안 올렸으면 `true`. 썸네일을 흐리게 가립니다. */
-  isPhotoHidden: boolean;
   /** 알림을 누르면 불립니다. */
   onOpen: () => void;
 }
 
-/** 알림 목록의 한 줄. 아바타, 문구, 사진 썸네일이 있고, 줄 전체가 누르는 버튼입니다. */
+/**
+ * 알림 목록의 한 줄. 아바타, 문구, 사진 썸네일이 있고, 줄 전체가 누르는 버튼입니다.
+ * 썸네일은 그날 내가 그 그룹에 사진을 안 올렸으면(`isPhotoOpen: false`) 흐리게 가립니다.
+ */
 export function NotificationCard({
   notification,
+  message,
   now,
   isUnread,
-  isPhotoHidden,
   onOpen,
 }: NotificationCardProps) {
-  const photoUrl = notification.kind === 'join' ? null : notification.photoUrl;
+  const { actor, room, thumbnailUrl, isPhotoOpen } = notification;
   const time = formatNotificationTime(new Date(notification.createdAt), now);
 
   return (
@@ -31,25 +34,32 @@ export function NotificationCard({
         onClick={onOpen}
         className="relative flex w-full items-center gap-3 p-4 text-left"
       >
-        <img
-          src={notification.actorAvatarUrl}
-          alt=""
-          className="size-10 shrink-0 rounded-full object-cover"
-        />
+        {actor?.profileImageUrl ? (
+          <img
+            src={actor.profileImageUrl}
+            alt=""
+            className="size-10 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-salmon-200 text-body-s-semibold text-salmon-600"
+          >
+            {Array.from(actor?.nickname ?? '친구')[0]}
+          </span>
+        )}
         {isUnread ? (
           <span className="absolute top-4.25 left-4.25 size-2.5 rounded-full border-2 border-white bg-salmon-600">
             <span className="sr-only">새 알림</span>
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-body-s-semibold text-grey-900">
-            {notificationMessage(notification)}
-          </p>
+          <p className="line-clamp-2 text-body-s-semibold text-grey-900">{message}</p>
           <p className="text-caption-m-medium text-grey-500">
-            {notification.groupName} · {time}
+            {room?.name ?? '없어진 방'} · {time}
           </p>
         </div>
-        {photoUrl ? <Thumbnail url={photoUrl} isHidden={isPhotoHidden} /> : null}
+        {thumbnailUrl ? <Thumbnail url={thumbnailUrl} isHidden={!isPhotoOpen} /> : null}
       </button>
     </li>
   );

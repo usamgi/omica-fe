@@ -1,20 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
+import type { NotificationResponse } from '@/services/notifications/notification-types';
+
 import { groupNotifications } from './notification-sections';
-import type { AppNotification } from './notification-types';
 
 const NOW = new Date(2026, 11, 11, 15, 0);
 
-function join(id: string, createdAt: Date): AppNotification {
+/** 새 멤버 알림. 누가 들어왔는지로 어느 알림인지 알아봅니다. */
+function join(actorName: string, createdAt: Date): NotificationResponse {
   return {
-    id,
-    kind: 'join',
-    actorName: '하람',
-    actorAvatarUrl: '',
-    groupName: '대학 친구들',
-    groupId: 'college',
-    createdAt: createdAt.toISOString(),
+    notificationId: createdAt.getTime(),
+    type: 'ROOM_JOINED',
+    actor: { memberId: actorName, nickname: actorName, profileImageUrl: null },
+    actorCount: 1,
+    room: { roomId: 'college', name: '대학 친구들', emoji: '🐣' },
+    photoId: null,
+    roomPhotoId: null,
+    thumbnailUrl: null,
+    isPhotoOpen: false,
+    targetId: null,
     isRead: true,
+    isAvailable: true,
+    createdAt: createdAt.toISOString(),
   };
 }
 
@@ -32,7 +39,10 @@ describe('groupNotifications', () => {
     );
 
     expect(
-      sections.map((section) => [section.label, section.notifications.map((n) => n.id)]),
+      sections.map((section) => [
+        section.label,
+        section.notifications.map((n) => n.actor?.nickname),
+      ]),
     ).toEqual([
       ['오늘', ['오늘 오후', '오늘 아침']],
       ['어제', ['어제']],
