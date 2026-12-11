@@ -12,9 +12,13 @@ export interface LoginResult extends AuthTokens {
   rejoinAvailableAt: string | null;
 }
 
-/** 소셜 로그인을 시작하는 백엔드 주소. 브라우저를 이 주소로 보내면 카카오·Google 로그인을 거쳐 `/oauth/callback`으로 돌아옵니다. */
+/**
+ * 소셜 로그인을 시작하는 백엔드 주소. 브라우저를 이 주소로 보내면 카카오·Google 로그인을 거쳐 `/oauth/callback`으로 돌아옵니다.
+ * `redirect`로 지금 사이트 주소를 넘겨 로컬과 배포 사이트가 각자 자기 주소로 돌아옵니다. 서버 허용 목록에 없는 주소면 서버 기본값으로 돌아갑니다.
+ */
 export function getSocialLoginUrl(provider: SocialProvider) {
-  return `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}`;
+  const redirect = encodeURIComponent(window.location.origin);
+  return `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}?redirect=${redirect}`;
 }
 
 /** 소셜 로그인 뒤 받은 일회용 코드를 토큰으로 바꿉니다. */
