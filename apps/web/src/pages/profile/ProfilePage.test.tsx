@@ -69,6 +69,7 @@ const NOVEMBER: PhotoCalendarResponse = {
   ],
 };
 
+/** 시각은 기기 시간대로 읽히도록 시간대 없이 둡니다. CI는 UTC입니다. */
 const NOVEMBER_10: MyPhotoPageResponse = {
   content: [
     {
@@ -78,7 +79,7 @@ const NOVEMBER_10: MyPhotoPageResponse = {
       caption: '구름이 손에 잡힐 것 같았던 날',
       thumbnailUrl: 'https://cdn.test/p1-thumb.jpg',
       originalUrl: 'https://cdn.test/p1.jpg',
-      createdAt: '2026-11-10T15:12:00+09:00',
+      createdAt: '2026-11-10T15:12:00',
     },
     {
       photoId: 'p2',
@@ -87,7 +88,7 @@ const NOVEMBER_10: MyPhotoPageResponse = {
       caption: null,
       thumbnailUrl: 'https://cdn.test/p2-thumb.jpg',
       originalUrl: 'https://cdn.test/p2.jpg',
-      createdAt: '2026-11-10T17:30:00+09:00',
+      createdAt: '2026-11-10T17:30:00',
     },
   ],
 };
@@ -202,7 +203,7 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: '이전 달' }));
 
     expect(screen.getByRole('heading', { name: '2026. 10' })).toBeInTheDocument();
-    expect(await screen.findByText('이번 달 0장')).toBeInTheDocument();
+    expect(await screen.findByText('10월 0장')).toBeInTheDocument();
     expect(servGetPhotoCalendar).toHaveBeenCalledWith(2026, 10, expect.any(AbortSignal));
 
     await userEvent.click(screen.getByRole('button', { name: '다음 달' }));

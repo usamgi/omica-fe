@@ -28,11 +28,11 @@ function myPhoto(photoId: string, caption: string | null, createdAt: string): My
   };
 }
 
-/** 2026년 11월 10일에 올린 사진 2장. 두 번째는 한마디가 없습니다. */
+/** 2026년 11월 10일에 올린 사진 2장. 두 번째는 한마디가 없습니다. 시각은 기기 시간대로 읽히도록 시간대 없이 둡니다. */
 const NOVEMBER_10: MyPhotoPageResponse = {
   content: [
-    myPhoto('p1', '구름이 손에 잡힐 것 같았던 날', '2026-11-10T15:12:00+09:00'),
-    myPhoto('p2', null, '2026-11-10T17:30:00+09:00'),
+    myPhoto('p1', '구름이 손에 잡힐 것 같았던 날', '2026-11-10T15:12:00'),
+    myPhoto('p2', null, '2026-11-10T17:30:00'),
   ],
 };
 

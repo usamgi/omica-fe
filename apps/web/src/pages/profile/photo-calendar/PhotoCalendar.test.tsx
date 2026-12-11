@@ -106,6 +106,21 @@ describe('PhotoCalendar', () => {
     expect(screen.getByRole('button', { name: '다음 달' })).toBeEnabled();
   });
 
+  it('지난달을 보고 있으면 장 수 앞에 이번 달 대신 그 달을 쓴다', () => {
+    render(
+      <PhotoCalendar
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
+        today={new Date(2026, 11, 8)}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        onOpenDay={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('11월 3장')).toBeInTheDocument();
+  });
+
   it('사진을 읽는 중이면 날짜만 보이고 이번 달 장 수는 없다', () => {
     render(
       <PhotoCalendar

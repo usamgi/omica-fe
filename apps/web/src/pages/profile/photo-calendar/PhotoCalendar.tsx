@@ -63,7 +63,9 @@ export function PhotoCalendar({
           </button>
         </div>
         {photos ? (
-          <p className="text-body-s-medium text-salmon-600">이번 달 {photos.photoCount}장</p>
+          <p className="text-body-s-medium text-salmon-600">
+            {isThisMonth ? '이번 달' : `${month}월`} {photos.photoCount}장
+          </p>
         ) : null}
       </div>
 
