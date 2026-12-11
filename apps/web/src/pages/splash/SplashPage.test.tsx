@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SPLASH_DURATION_MS, SplashPage } from './SplashPage';
+import { SPLASH_DURATION_MS, SPLASH_FADE_MS, SplashPage } from './SplashPage';
 
 function renderSplash() {
   render(
@@ -25,12 +25,12 @@ describe('SplashPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('로고를 보여 주다가 정해진 시간이 지나면 로그인으로 간다', () => {
+  it('로고를 보여 주다가, 마지막에 흐려지는 시간만큼 앞서 로그인으로 넘어가기 시작한다', () => {
     renderSplash();
 
     expect(screen.getByRole('img', { name: 'Omica' })).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(SPLASH_DURATION_MS - 1));
+    act(() => vi.advanceTimersByTime(SPLASH_DURATION_MS - SPLASH_FADE_MS - 1));
     expect(screen.queryByText('로그인 화면')).not.toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(1));

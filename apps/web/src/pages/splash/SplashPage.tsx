@@ -1,12 +1,15 @@
 import { useEffect, type CSSProperties } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
+import { startScreenTransition } from '@/shared/hooks/use-transition-navigate';
 import { OmicaWordmarkIcon } from '@/shared/icons';
 
 import { isInApp } from './is-in-app';
 
 /** 모션 시안(Figma 07 Motion System · Splash)의 길이. 로그인 상태 확인 API가 붙으면 모션이 끝난 뒤 그 응답까지 기다린다 */
 export const SPLASH_DURATION_MS = 3400;
+/** 끝에서 로그인으로 넘어가며 흐려지는 시간. `effects.css`의 `fade` 화면 전환과 같다 */
+export const SPLASH_FADE_MS = 400;
 
 /**
  * 마크를 이루는 타일 4장. 가운데를 향한 모서리만 크게 둥글린다.
@@ -37,7 +40,11 @@ export function SplashPage() {
   useEffect(() => {
     if (inApp) return;
 
-    const timer = setTimeout(() => navigate('/login', { replace: true }), SPLASH_DURATION_MS);
+    // 마지막 화면을 잠시 보여 준 뒤 흐려지기 시작해, 3.4초에 로그인만 남게 한다
+    const timer = setTimeout(
+      () => startScreenTransition('fade', () => void navigate('/login', { replace: true })),
+      SPLASH_DURATION_MS - SPLASH_FADE_MS,
+    );
     return () => clearTimeout(timer);
   }, [inApp, navigate]);
 
