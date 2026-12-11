@@ -16,9 +16,9 @@ export interface DayPhoto {
 export interface DetailPhoto {
   id: string;
   url: string;
-  /** 사진 위에 보이는 한마디. 21자까지입니다. */
-  caption: string;
-  /** 찍은 때. 시간대 없는 ISO 형식(`2026-11-10T15:12`)으로 그 기기의 시간입니다. */
+  /** 사진 위에 보이는 한마디. 21자까지이고, 없으면 `null`이라 칩을 그리지 않습니다. */
+  caption: string | null;
+  /** 올린 때. ISO 8601 */
   takenAt: string;
 }
 
@@ -30,10 +30,15 @@ export interface PhotoDay {
   photos: DetailPhoto[];
 }
 
-export interface PhotoCalendarMonth {
+/** 사진 달력에 보이는 달 */
+export interface CalendarMonth {
   year: number;
   /** 1부터 12까지 */
   month: number;
+}
+
+/** 사진 달력 한 달의 사진 */
+export interface CalendarPhotos {
   /** 이 달에 올린 사진 수 */
   photoCount: number;
   /** 날짜(1~31)별 사진. 올리지 않은 날은 없습니다. */

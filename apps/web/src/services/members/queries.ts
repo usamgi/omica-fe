@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
-import { servGetMyInfo } from './member-services';
+import { servGetMyInfo, servGetPhotoCalendar } from './member-services';
 
 /** 회원 도메인의 쿼리 */
 export const membersQueries = {
@@ -11,6 +11,13 @@ export const membersQueries = {
     queryOptions({
       queryKey: ['members', 'me'] as const,
       queryFn: ({ signal }) => servGetMyInfo(signal),
+      ...PHOTO_URL_CACHE,
+    }),
+  /** 내 사진 달력의 한 달. 날짜 칸의 대표 사진이 서명 URL입니다. */
+  photoCalendar: (year: number, month: number) =>
+    queryOptions({
+      queryKey: ['members', 'me', 'photo-calendar', year, month] as const,
+      queryFn: ({ signal }) => servGetPhotoCalendar(year, month, signal),
       ...PHOTO_URL_CACHE,
     }),
 };

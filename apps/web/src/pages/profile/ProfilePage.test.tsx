@@ -3,16 +3,22 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsPage } from '@/pages/settings';
-import { servGetMyInfo, servUpdateMyInfo } from '@/services/members/member-services';
+import {
+  servGetMyInfo,
+  servGetPhotoCalendar,
+  servUpdateMyInfo,
+} from '@/services/members/member-services';
 import {
   servFetchNoticeUnread,
   servFetchNotices,
   servReadAllNotices,
 } from '@/services/notices/notice-services';
-import type { MyInfo } from '@/services/members/member-types';
+import type { MyInfo, PhotoCalendarResponse } from '@/services/members/member-types';
+import { servFetchMyDayPhotos } from '@/services/photos/photo-services';
+import type { MyPhotoPageResponse } from '@/services/photos/photo-types';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
 import { Toast } from '@/shared/ui/toast';
@@ -26,6 +32,11 @@ import { ProfilePage } from './ProfilePage';
 vi.mock('@/services/members/member-services', () => ({
   servGetMyInfo: vi.fn(),
   servUpdateMyInfo: vi.fn(),
+  servGetPhotoCalendar: vi.fn(),
+}));
+
+vi.mock('@/services/photos/photo-services', () => ({
+  servFetchMyDayPhotos: vi.fn(),
 }));
 
 vi.mock('@/services/notices/notice-services', () => ({
@@ -43,6 +54,42 @@ const MY_INFO: MyInfo = {
   photoCount: 18,
   roomCount: 2,
   createdAt: '2026-11-01T00:00:00Z',
+};
+
+/** 테스트의 오늘. 2026년 11월 22일입니다. */
+const TODAY = new Date(2026, 10, 22, 9, 0);
+
+const NOVEMBER: PhotoCalendarResponse = {
+  year: 2026,
+  month: 11,
+  photoCount: 3,
+  days: [
+    { day: 3, thumbnailUrl: 'https://cdn.test/day-3.jpg', count: 1 },
+    { day: 10, thumbnailUrl: 'https://cdn.test/day-10.jpg', count: 2 },
+  ],
+};
+
+const NOVEMBER_10: MyPhotoPageResponse = {
+  content: [
+    {
+      photoId: 'p1',
+      missionDate: '2026-11-10',
+      missionWord: '하늘',
+      caption: '구름이 손에 잡힐 것 같았던 날',
+      thumbnailUrl: 'https://cdn.test/p1-thumb.jpg',
+      originalUrl: 'https://cdn.test/p1.jpg',
+      createdAt: '2026-11-10T15:12:00+09:00',
+    },
+    {
+      photoId: 'p2',
+      missionDate: '2026-11-10',
+      missionWord: '하늘',
+      caption: null,
+      thumbnailUrl: 'https://cdn.test/p2-thumb.jpg',
+      originalUrl: 'https://cdn.test/p2.jpg',
+      createdAt: '2026-11-10T17:30:00+09:00',
+    },
+  ],
 };
 
 /** 서버 대신 목 서비스로 읽고 쓰는 쿼리 환경에서 그립니다. `routes`가 없으면 프로필만 그립니다. */
@@ -65,10 +112,22 @@ describe('ProfilePage', () => {
   beforeEach(() => {
     vi.mocked(servGetMyInfo).mockReset().mockResolvedValue(MY_INFO);
     vi.mocked(servUpdateMyInfo).mockReset();
+    vi.mocked(servGetPhotoCalendar)
+      .mockReset()
+      .mockImplementation(async (year, month) =>
+        year === 2026 && month === 11 ? NOVEMBER : { year, month, photoCount: 0, days: [] },
+      );
+    vi.mocked(servFetchMyDayPhotos).mockReset().mockResolvedValue(NOVEMBER_10);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TODAY);
     vi.mocked(servFetchNoticeUnread).mockReset().mockResolvedValue({ hasUnread: false });
     vi.mocked(servFetchNotices).mockReset().mockResolvedValue([]);
     vi.mocked(servReadAllNotices).mockReset().mockResolvedValue(undefined);
     useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('서버의 내 닉네임과 올린 사진 수를 보여 준다', async () => {
@@ -121,10 +180,55 @@ describe('ProfilePage', () => {
       </Routes>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '11월 10일 사진 2장 보기' }));
+    await userEvent.click(await screen.findByRole('button', { name: '11월 10일 사진 2장 보기' }));
 
-    expect(screen.getByRole('heading', { name: '하늘' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '하늘' })).toBeInTheDocument();
     expect(screen.getByText('11월 10일 · 오후 3:12')).toBeInTheDocument();
+    expect(servFetchMyDayPhotos).toHaveBeenCalledWith('2026-11-10', expect.any(AbortSignal));
+  });
+
+  it('달력은 오늘이 속한 달의 내 사진으로 시작한다', async () => {
+    renderProfile();
+
+    expect(await screen.findByText('이번 달 3장')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2026. 11' })).toBeInTheDocument();
+    expect(servGetPhotoCalendar).toHaveBeenCalledWith(2026, 11, expect.any(AbortSignal));
+  });
+
+  it('이전 달을 누르면 그 달의 사진을 읽고, 다음 달로 돌아올 수 있다', async () => {
+    renderProfile();
+    await screen.findByText('이번 달 3장');
+
+    await userEvent.click(screen.getByRole('button', { name: '이전 달' }));
+
+    expect(screen.getByRole('heading', { name: '2026. 10' })).toBeInTheDocument();
+    expect(await screen.findByText('이번 달 0장')).toBeInTheDocument();
+    expect(servGetPhotoCalendar).toHaveBeenCalledWith(2026, 10, expect.any(AbortSignal));
+
+    await userEvent.click(screen.getByRole('button', { name: '다음 달' }));
+
+    expect(await screen.findByText('이번 달 3장')).toBeInTheDocument();
+  });
+
+  it('11달 전까지만 넘겨 볼 수 있다', async () => {
+    renderProfile();
+    const prev = await screen.findByRole('button', { name: '이전 달' });
+
+    for (let count = 0; count < 11; count += 1) await userEvent.click(prev);
+
+    expect(screen.getByRole('heading', { name: '2025. 12' })).toBeInTheDocument();
+    expect(prev).toBeDisabled();
+  });
+
+  it('사진 달력을 읽지 못하면 안내를 보이고, 다시 시도하면 달력 사진을 보여 준다', async () => {
+    vi.mocked(servGetPhotoCalendar).mockRejectedValueOnce(new ApiError(500, ''));
+    renderProfile();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('사진을 불러오지 못했어요');
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('이번 달 3장')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('프로필 사진을 누르면 사진 변경 시트가 열리고 기본 이미지를 고르면 닫힌다', async () => {
