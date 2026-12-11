@@ -352,6 +352,13 @@
   animation: screen-fade-out 400ms ease both;
 }
 
+/* 홈 → 사진 상세. 상세가 24px 아래, 0.98배에서 떠오른다 */
+:root[data-screen-transition='rise']::view-transition-new(root) {
+  animation:
+    screen-fade-in 280ms ease both,
+    screen-rise-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-screen-transition]::view-transition-old(root),
   :root[data-screen-transition]::view-transition-new(root) {
@@ -368,6 +375,13 @@
 @keyframes screen-slide-in {
   from {
     translate: 24px 0;
+  }
+}
+
+@keyframes screen-rise-in {
+  from {
+    translate: 0 24px;
+    scale: 0.98;
   }
 }
 
