@@ -1,6 +1,11 @@
 import { apiFetch } from '@/shared/api/api-fetch';
 
-import type { RoomCreateRequest, RoomCreateResponse, RoomSummaryResponse } from './rooms-types';
+import type {
+  RoomCreateRequest,
+  RoomCreateResponse,
+  RoomDetailResponse,
+  RoomSummaryResponse,
+} from './rooms-types';
 
 /**
  * @description 내가 속한 그룹 목록을 읽습니다.
@@ -21,4 +26,13 @@ export function servFetchMyRooms(signal?: AbortSignal) {
  */
 export function servCreateRoom(body: RoomCreateRequest) {
   return apiFetch<RoomCreateResponse>('/api/v1/rooms', { method: 'POST', body });
+}
+
+/**
+ * @description 그룹 하나의 이름과 이 그룹에서 쓰는 내 닉네임을 읽습니다.
+ * @throws {ApiError} 그룹 멤버가 아니면 `NOT_ROOM_MEMBER`
+ * @public
+ */
+export function servFetchRoomDetail(roomId: string, signal?: AbortSignal) {
+  return apiFetch<RoomDetailResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}`, { signal });
 }

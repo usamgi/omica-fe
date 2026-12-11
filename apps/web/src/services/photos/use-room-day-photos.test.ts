@@ -1,0 +1,145 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '@/shared/api/api-fetch';
+import { servFetchRoomDetail } from '@/services/rooms/rooms-services';
+
+import {
+  servFetchPhotoComments,
+  servFetchPhotoDetail,
+  servFetchRoomPhotos,
+} from './photo-services';
+import type { RoomPhotoResponse } from './photo-types';
+import { photoQueries } from './queries';
+import { useRoomDayPhotos } from './use-room-day-photos';
+
+vi.mock('./photo-services', () => ({
+  servFetchRoomPhotos: vi.fn(),
+  servFetchPhotoDetail: vi.fn(),
+  servFetchPhotoComments: vi.fn(),
+}));
+vi.mock('@/services/rooms/rooms-services', () => ({ servFetchRoomDetail: vi.fn() }));
+
+function photo(photoId: string, isOpen: boolean): RoomPhotoResponse {
+  return {
+    photoId,
+    author: { memberId: 'm', nickname: '지우', profileImageUrl: null },
+    caption: null,
+    thumbnailUrl: 't.jpg',
+    originalUrl: isOpen ? 'o.jpg' : null,
+    isOpen,
+    isMine: false,
+    commentCount: 0,
+    uploadedAt: '2026-12-12T11:00:00+09:00',
+  };
+}
+
+function renderDay() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+  const { result } = renderHook(() => useRoomDayPhotos('r-1', '2026-12-12'), { wrapper });
+
+  return { result, queryClient };
+}
+
+const ROOM = { roomId: 'r-1', name: '대학 동기', myNickname: '유녕' };
+
+afterEach(() => {
+  vi.resetAllMocks();
+});
+
+describe('useRoomDayPhotos', () => {
+  it('열린 사진만 이모티콘과 댓글을 읽어 사진 id마다 모은다', async () => {
+    vi.mocked(servFetchRoomDetail).mockResolvedValue({
+      roomId: 'r-1',
+      name: '대학 동기',
+      myNickname: '유녕',
+    });
+    vi.mocked(servFetchRoomPhotos).mockResolvedValue({
+      content: [photo('open', true), photo('locked', false)],
+    });
+    vi.mocked(servFetchPhotoDetail).mockResolvedValue({
+      photoId: 'open',
+      isOpen: true,
+      reactions: [],
+    });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+
+    const { result } = renderDay();
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['open', 'locked']);
+    expect(Object.keys(result.current.data?.reactions ?? {})).toEqual(['open']);
+    expect(servFetchPhotoDetail).toHaveBeenCalledExactlyOnceWith('r-1', 'open', expect.anything());
+    expect(servFetchPhotoComments).toHaveBeenCalledExactlyOnceWith(
+      'r-1',
+      'open',
+      expect.anything(),
+    );
+  });
+
+  it('하나라도 실패하면 그 에러를 돌려주고 읽는 중이 아니다', async () => {
+    vi.mocked(servFetchRoomDetail).mockResolvedValue({
+      roomId: 'r-1',
+      name: '대학 동기',
+      myNickname: '유녕',
+    });
+    vi.mocked(servFetchRoomPhotos).mockRejectedValue(
+      new ApiError(403, '', { code: 'NOT_ROOM_MEMBER' }),
+    );
+
+    const { result } = renderDay();
+
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(ApiError));
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.data).toBeUndefined();
+  });
+
+  it('처음 읽을 때 사진 하나가 실패하면 다른 사진이 읽는 중이어도 빈 칸으로 그리지 않고 에러를 돌려준다', async () => {
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+    vi.mocked(servFetchRoomPhotos).mockResolvedValue({
+      content: [photo('a', true), photo('b', true)],
+    });
+    vi.mocked(servFetchPhotoDetail).mockImplementation((_room, photoId) =>
+      photoId === 'b'
+        ? Promise.reject(new ApiError(404, '', { code: 'PHOTO_DELETED' }))
+        : new Promise(() => {}),
+    );
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+
+    const { result } = renderDay();
+
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(ApiError));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('한 번 다 읽은 뒤에는 새 사진을 읽는 중이어도 보던 것을 계속 돌려준다', async () => {
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+    vi.mocked(servFetchRoomPhotos).mockResolvedValue({ content: [photo('a', true)] });
+    vi.mocked(servFetchPhotoDetail).mockResolvedValue({
+      photoId: 'a',
+      isOpen: true,
+      reactions: [],
+    });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+    const { result, queryClient } = renderDay();
+    await waitFor(() => expect(result.current.data).toBeDefined());
+
+    vi.mocked(servFetchPhotoDetail).mockReturnValue(new Promise(() => {}));
+    act(() => {
+      queryClient.setQueryData(photoQueries.ofDay('r-1', '2026-12-12').queryKey, {
+        content: [photo('new', true), photo('a', true)],
+      });
+    });
+
+    await waitFor(() =>
+      expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['new', 'a']),
+    );
+    expect(result.current.isPending).toBe(false);
+    expect(servFetchPhotoDetail).toHaveBeenCalledWith('r-1', 'new', expect.anything());
+  });
+});

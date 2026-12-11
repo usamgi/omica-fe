@@ -27,3 +27,59 @@ export interface PhotoCreateRequest {
 export interface PhotoCreateResponse {
   photoId: string;
 }
+
+export interface MemberSummaryResponse {
+  memberId: string;
+  nickname: string;
+  profileImageUrl: string | null;
+}
+
+/** 그룹의 그날 사진 한 장. 내가 그날 이 그룹에 안 올렸으면 `isOpen`이 `false`이고 원본과 캡션이 `null`입니다. */
+export interface RoomPhotoResponse {
+  photoId: string;
+  author: MemberSummaryResponse;
+  caption: string | null;
+  thumbnailUrl: string;
+  originalUrl: string | null;
+  isOpen: boolean;
+  isMine: boolean;
+  commentCount: number;
+  uploadedAt: string;
+}
+
+/** 날짜를 주면 그날 사진이 한 쪽에 모두 옵니다. 올린 시각 최신순입니다. */
+export interface RoomPhotoPageResponse {
+  content: RoomPhotoResponse[];
+}
+
+export interface ReactionResponse {
+  reactionId: number;
+  emoji: string;
+  /** 이모티콘 가운데의 가로 위치. 사진 폭에 대한 0~1 비율 */
+  posX: number;
+  /** 이모티콘 가운데의 세로 위치. 사진 높이에 대한 0~1 비율 */
+  posY: number;
+  member: MemberSummaryResponse;
+  createdAt: string;
+  isMine: boolean;
+}
+
+/** 그룹 기준 사진 상세. 잠긴 사진은 `reactions`가 비어 있습니다. */
+export interface PhotoDetailResponse {
+  photoId: string;
+  isOpen: boolean;
+  reactions: ReactionResponse[];
+}
+
+export interface CommentResponse {
+  commentId: number;
+  member: MemberSummaryResponse;
+  content: string;
+  createdAt: string;
+  isMine: boolean;
+}
+
+/** 오래된 순 댓글 */
+export interface CommentListResponse {
+  comments: CommentResponse[];
+}

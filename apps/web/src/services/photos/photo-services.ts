@@ -1,11 +1,17 @@
 import { apiFetch } from '@/shared/api/api-fetch';
 
 import type {
+  CommentListResponse,
   PhotoCreateRequest,
   PhotoCreateResponse,
+  PhotoDetailResponse,
+  RoomPhotoPageResponse,
   UploadUrlRequest,
   UploadUrlResponse,
 } from './photo-types';
+
+/** 한 사진의 댓글을 한 번에 읽는 개수. 서버가 받는 가장 큰 값입니다. */
+const COMMENT_PAGE_SIZE = 100;
 
 /**
  * @description 원본과 썸네일을 올릴 저장소 주소를 받습니다.
@@ -29,4 +35,48 @@ export function servCreateUploadUrl(body: UploadUrlRequest) {
  */
 export function servCreatePhoto(body: PhotoCreateRequest) {
   return apiFetch<PhotoCreateResponse>('/api/v1/photos', { method: 'POST', body });
+}
+
+/**
+ * @description 그룹의 그날 사진을 올린 시각 최신순으로 읽습니다.
+ *
+ * @remarks
+ * 내가 그날 이 그룹에 안 올렸으면 남의 사진은 잠겨(`isOpen: false`) 원본과 캡션 없이 옵니다.
+ * @throws {ApiError} 그룹 멤버가 아니면 `NOT_ROOM_MEMBER`, 들어오기 전 날짜면 `BEFORE_JOINED`
+ * @public
+ */
+export function servFetchRoomPhotos(roomId: string, date: string, signal?: AbortSignal) {
+  return apiFetch<RoomPhotoPageResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}/photos`, {
+    query: { date },
+    signal,
+  });
+}
+
+/**
+ * @description 그룹 기준 사진 하나의 상세(붙은 이모티콘)를 읽습니다.
+ * @throws {ApiError} 지운 사진이면 `PHOTO_DELETED`
+ * @public
+ */
+export function servFetchPhotoDetail(roomId: string, photoId: string, signal?: AbortSignal) {
+  return apiFetch<PhotoDetailResponse>(
+    `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}`,
+    { signal },
+  );
+}
+
+/**
+ * @description 사진 하나의 댓글을 오래된 순으로 읽습니다.
+ *
+ * @remarks
+ * 잠긴 사진에는 부르지 않습니다. 서버가 열린 사진만 댓글을 보여 줍니다.
+ * @public
+ */
+export function servFetchPhotoComments(roomId: string, photoId: string, signal?: AbortSignal) {
+  return apiFetch<CommentListResponse>(
+    `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}/comments`,
+    {
+      query: { size: COMMENT_PAGE_SIZE },
+      signal,
+    },
+  );
 }
