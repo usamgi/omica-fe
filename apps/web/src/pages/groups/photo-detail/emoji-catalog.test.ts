@@ -3,8 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { EMOJI_NAMES, EMOJI_TABS, EMOJIS_BY_TAB, searchEmojis } from './emoji-catalog';
 
 describe('EMOJIS_BY_TAB', () => {
-  it('탭마다 시안대로 21개씩 있다', () => {
-    for (const tab of EMOJI_TABS) expect(EMOJIS_BY_TAB[tab]).toHaveLength(21);
+  it('최근 탭은 21개, 나머지 탭은 42개씩 있다', () => {
+    expect(EMOJIS_BY_TAB.최근).toHaveLength(21);
+    for (const tab of EMOJI_TABS.slice(1)) expect(EMOJIS_BY_TAB[tab]).toHaveLength(42);
+  });
+
+  it('한 탭 안에 같은 이모티콘이 두 번 들어 있지 않다', () => {
+    for (const tab of EMOJI_TABS) {
+      expect(new Set(EMOJIS_BY_TAB[tab]).size).toBe(EMOJIS_BY_TAB[tab].length);
+    }
   });
 
   it('모든 이모티콘에 검색 이름이 있다', () => {
