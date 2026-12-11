@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
 import { KakaoIcon, QrIcon } from '@/shared/icons';
@@ -10,11 +10,12 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
-import { buildInviteMessage, formatCreatedDate } from './invite';
+import { buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
 import { InviteLinkField } from './InviteLinkField';
+import { preloadKakaoSdk, shareInviteToKakao } from './kakao-share';
 import { QrModal } from './QrModal';
 
-/** 카카오 공유(앱 키 필요)와 그룹 홈이 아직 없어서 띄우는 안내입니다. */
+/** 그룹 홈이 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
@@ -32,6 +33,8 @@ export function GroupInvitePage() {
 
   /** QrModal이 Esc 리스너를 다시 붙이지 않도록 같은 함수를 넘깁니다. */
   const closeQr = useCallback(() => setIsQrOpen(false), []);
+
+  useEffect(preloadKakaoSdk, []);
 
   if (!room) return <Navigate to="/groups/new" replace />;
 
@@ -51,6 +54,17 @@ export function GroupInvitePage() {
   };
 
   const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+
+  const shareToKakao = () => {
+    const text = buildInviteText({
+      nickname: room.myNickname,
+      groupName: name,
+      code: room.inviteCode,
+    });
+    shareInviteToKakao({ text, link: room.inviteUrl }).catch(() =>
+      showToast('카카오톡으로 공유하지 못했어요', { hasCheck: false }),
+    );
+  };
 
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
@@ -80,7 +94,7 @@ export function GroupInvitePage() {
               link={room.inviteUrl}
               onCopy={copyInviteMessage}
             />
-            <Button variant="kakao" onClick={showNotReady}>
+            <Button variant="kakao" onClick={shareToKakao}>
               <KakaoIcon />
               카카오톡으로 공유하기
             </Button>

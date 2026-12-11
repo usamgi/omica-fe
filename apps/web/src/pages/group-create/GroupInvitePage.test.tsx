@@ -8,9 +8,11 @@ import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { useGroupCreateStore } from './group-create-store';
 import { createInviteQrImage } from './invite-qr';
+import { shareInviteToKakao } from './kakao-share';
 import { GroupInvitePage } from './GroupInvitePage';
 
 vi.mock('./invite-qr', () => ({ createInviteQrImage: vi.fn() }));
+vi.mock('./kakao-share', () => ({ preloadKakaoSdk: vi.fn(), shareInviteToKakao: vi.fn() }));
 
 const QR_IMAGE = 'data:image/png;base64,qr';
 
@@ -47,6 +49,7 @@ describe('GroupInvitePage', () => {
 
   afterEach(() => {
     vi.mocked(createInviteQrImage).mockReset();
+    vi.mocked(shareInviteToKakao).mockReset();
   });
 
   it('만든 그룹 이름으로 완료를 안내하고, 서버가 준 최대 인원, 초대 링크, 개설일을 보여 준다', () => {
@@ -91,12 +94,26 @@ describe('GroupInvitePage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('링크를 복사하지 못했어요');
   });
 
-  it('카카오톡 공유는 아직 준비 중이라고 알린다', async () => {
+  it('카카오톡으로 공유하기를 누르면 링크를 뺀 초대 문구와 초대 링크를 카카오톡으로 보낸다', async () => {
+    vi.mocked(shareInviteToKakao).mockResolvedValue();
     renderInvitePage();
 
     await userEvent.click(screen.getByRole('button', { name: '카카오톡으로 공유하기' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    expect(shareInviteToKakao).toHaveBeenCalledWith({
+      text: "서현님이 '우3기' 그룹에 초대했어요.\n오미카에서 함께 오늘의 미션을 찍어봐요!📸\n초대 코드: AB12CD34",
+      link: 'https://omica.app/i/AB12CD34',
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('카카오톡으로 공유하지 못하면 알린다', async () => {
+    vi.mocked(shareInviteToKakao).mockRejectedValue(new Error('no key'));
+    renderInvitePage();
+
+    await userEvent.click(screen.getByRole('button', { name: '카카오톡으로 공유하기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('카카오톡으로 공유하지 못했어요');
   });
 
   it('QR코드로 초대하기를 누르면 초대 링크로 그린 QR 팝업이 열리고, 그 이미지로 저장할 수 있다', async () => {
