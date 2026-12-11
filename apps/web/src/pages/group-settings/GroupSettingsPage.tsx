@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
+import { roomsQueries } from '@/services/rooms/queries';
+import { useLeaveRoom } from '@/services/rooms/use-room-settings';
 import {
   startScreenTransition,
   useTransitionNavigate,
 } from '@/shared/hooks/use-transition-navigate';
-import { useGroupProfileStore } from '@/shared/stores/group-profile';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { useToast } from '@/shared/ui/toast';
@@ -13,13 +15,14 @@ import { TopBar } from '@/shared/ui/top-bar';
 
 import { GroupProfile } from './GroupProfile';
 import { InviteSheet } from './InviteSheet';
-import { MOCK_GROUP } from './mock/group';
+import { RoomFallback } from './RoomFallback';
+import { toLocalDate } from './room-date';
 
 /**
  * @description 그룹 내 설정 화면 (ROM-04)
  *
  * @remarks
- * 그룹 멤버 목록과 내 닉네임·그룹 이름·대표 이모지 수정 화면으로 가고, 친구 초대 시트를 열고, 그룹을 나갈 수 있습니다. 서버가 붙기 전에는 `mock/`의 그룹을 보여 주고, 나가기도 서버 요청 없이 그룹 리스트로만 넘어갑니다.
+ * 그룹 멤버 목록과 내 닉네임·그룹 이름·대표 이모지 수정 화면으로 가고, 친구 초대 시트를 열고, 그룹을 나갈 수 있습니다. 그룹 상세(`GET /rooms/{roomId}`)로 이름, 이모지, 개설일, 내 닉네임을 보여 줍니다. 나가기를 확인하면 서버에서 나간 뒤 그룹 리스트로 바꿔 끼웁니다.
  * @internal
  * @name GroupSettingsPage
  */
@@ -29,20 +32,40 @@ export function GroupSettingsPage() {
   const showToast = useToast();
   const [isInviteSheetOpen, setIsInviteSheetOpen] = useState(false);
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
-  const name = useGroupProfileStore((state) => state.name);
-  const emoji = useGroupProfileStore((state) => state.emoji);
-  const myNickname = useGroupProfileStore((state) => state.myNickname);
+  const { groupId = '' } = useParams();
+  const room = useQuery(roomsQueries.detail(groupId));
+  const leaveRoom = useLeaveRoom(groupId);
+  const goBack = () => startScreenTransition('back', () => void navigate(-1));
+
+  if (!room.data) {
+    return (
+      <RoomFallback
+        title="설정"
+        isPending={room.isPending}
+        error={room.error}
+        onRetry={() => void room.refetch()}
+        onBack={goBack}
+      />
+    );
+  }
+
+  const { name, emoji, myNickname, createdAt } = room.data;
 
   const leaveGroup = () => {
-    showToast('그룹에서 나왔어요');
-    // 나간 그룹의 설정으로 뒤로 가기로 돌아오지 않도록 기록을 바꿔 넘어간다
-    void navigate('/groups', { replace: true });
+    setIsLeaveDialogOpen(false);
+    leaveRoom.mutate(undefined, {
+      onSuccess: () => {
+        showToast('그룹에서 나왔어요');
+        // 나간 그룹의 설정으로 뒤로 가기로 돌아오지 않도록 기록을 바꿔 넘어간다
+        void navigate('/groups', { replace: true });
+      },
+    });
   };
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <TopBar onBack={() => startScreenTransition('back', () => void navigate(-1))} title="설정" />
-      <GroupProfile name={name} emoji={emoji} createdAt={MOCK_GROUP.createdAt} />
+      <TopBar onBack={goBack} title="설정" />
+      <GroupProfile name={name} emoji={emoji} createdAt={toLocalDate(createdAt)} />
       <div className="flex flex-col gap-4 px-4">
         <ListCard title="멤버">
           <SettingsLinkRow
@@ -82,16 +105,16 @@ export function GroupSettingsPage() {
           <SettingsLinkRow
             label="그룹 나가기"
             isDanger
-            onClick={() => setIsLeaveDialogOpen(true)}
+            onClick={() => {
+              if (!leaveRoom.isPending) setIsLeaveDialogOpen(true);
+            }}
           />
         </ListCard>
       </div>
       <InviteSheet
         isOpen={isInviteSheetOpen}
         onClose={() => setIsInviteSheetOpen(false)}
-        groupName={name}
-        emoji={emoji}
-        nickname={myNickname}
+        room={room.data}
       />
       <Dialog
         isOpen={isLeaveDialogOpen}

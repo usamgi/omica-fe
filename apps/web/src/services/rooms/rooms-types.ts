@@ -85,3 +85,27 @@ export interface RoomMemberResponse {
   joinedAt: string;
   isMe: boolean;
 }
+
+/** 그룹 이름이나 대표 이모지를 바꾸는 요청. 바꿀 것만 보냅니다. */
+export interface RoomUpdateRequest {
+  name?: string;
+  emoji?: string;
+}
+
+/** 바꾼 그룹 이름과 대표 이모지 */
+export interface RoomUpdateResponse {
+  roomId: string;
+  name: string;
+  emoji: string;
+}
+
+/** 이 그룹에서 쓸 내 닉네임을 바꾸는 요청 */
+export interface RoomNicknameUpdateRequest {
+  nickname: string;
+}
+
+/** 그룹의 지금 초대 코드. 친구 초대 시트가 링크를 만듭니다. */
+export interface RoomInviteResponse {
+  inviteCode: string;
+  inviteUrl: string;
+}

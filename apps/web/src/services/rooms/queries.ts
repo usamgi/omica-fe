@@ -5,6 +5,7 @@ import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 import {
   servFetchMyRooms,
   servFetchRoomDetail,
+  servFetchRoomInvite,
   servFetchRoomMembers,
   servFetchRoomMissions,
 } from './rooms-services';
@@ -42,5 +43,11 @@ export const roomsQueries = {
       queryFn: ({ signal }) => servFetchRoomMembers(roomId, signal),
       staleTime: ROOMS_STALE_TIME_MS,
       ...PHOTO_URL_CACHE,
+    }),
+  invite: (roomId: string) =>
+    queryOptions({
+      queryKey: ['rooms', 'invite', roomId] as const,
+      queryFn: ({ signal }) => servFetchRoomInvite(roomId, signal),
+      staleTime: ROOM_DETAIL_STALE_TIME_MS,
     }),
 };

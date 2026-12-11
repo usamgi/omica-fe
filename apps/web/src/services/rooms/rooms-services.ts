@@ -4,9 +4,13 @@ import type {
   RoomCreateRequest,
   RoomCreateResponse,
   RoomDetailResponse,
+  RoomInviteResponse,
   RoomMemberResponse,
   RoomMissionResponse,
+  RoomNicknameUpdateRequest,
   RoomSummaryResponse,
+  RoomUpdateRequest,
+  RoomUpdateResponse,
 } from './rooms-types';
 
 /**
@@ -70,5 +74,52 @@ export function servFetchRoomMembers(roomId: string, signal?: AbortSignal) {
 export function servSetRoomFavorite(roomId: string, isFavorite: boolean) {
   return apiFetch<void>(`/api/v1/rooms/${encodeURIComponent(roomId)}/favorite`, {
     method: isFavorite ? 'PUT' : 'DELETE',
+  });
+}
+
+/**
+ * @description 그룹 이름이나 대표 이모지를 바꿉니다.
+ *
+ * @remarks 멤버 누구나 바꿀 수 있고, 이름이 바뀌면 서버가 멤버에게 알립니다.
+ * @public
+ */
+export function servUpdateRoom(roomId: string, body: RoomUpdateRequest) {
+  return apiFetch<RoomUpdateResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}`, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+/**
+ * @description 이 그룹에서 쓰는 내 닉네임을 바꿉니다.
+ * @returns 바뀐 그룹 상세
+ * @public
+ */
+export function servUpdateMyRoomNickname(roomId: string, body: RoomNicknameUpdateRequest) {
+  return apiFetch<RoomDetailResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}/members/me`, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+/**
+ * @description 그룹에서 나갑니다.
+ *
+ * @remarks 마지막 사람이 나가면 서버가 그룹과 초대 코드를 지웁니다. 응답 본문이 없습니다.
+ * @public
+ */
+export function servLeaveRoom(roomId: string) {
+  return apiFetch<void>(`/api/v1/rooms/${encodeURIComponent(roomId)}/members/me`, {
+    method: 'DELETE',
+  });
+}
+
+/**
+ * @description 그룹의 지금 초대 코드를 읽습니다.
+ * @public
+ */
+export function servFetchRoomInvite(roomId: string, signal?: AbortSignal) {
+  return apiFetch<RoomInviteResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}/invite`, {
+    signal,
   });
 }

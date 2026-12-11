@@ -1,9 +1,3 @@
-/** 그룹 설정의 초대 시트가 그룹 정보 API를 받기 전까지 쓰는 초대 코드와 링크입니다. */
-export const INVITE_MOCK = {
-  code: 'WN38ZO19',
-  link: 'https://omica.app/i/WN38ZO19',
-} as const;
-
 interface InviteTextInput {
   nickname: string;
   groupName: string;
