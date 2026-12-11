@@ -1,17 +1,25 @@
-import { MOCK_SHARE_GROUPS } from '@/pages/camera/mock/camera';
+import { useMyRooms } from '@/services/rooms/use-my-rooms';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 
-import { splitGroups, topGroupId } from './group-order';
+import { type GroupSections, topGroupId } from './group-order';
+import { GroupListFallback } from './GroupListFallback';
 import { GroupPicker } from './GroupPicker';
+import { toGroupSections } from './share-group-mapper';
 import { ShotSummary } from './ShotSummary';
 import { useGroupSelection } from './use-group-selection';
 import { useSending } from './use-sending';
 
-const SECTIONS = splitGroups(MOCK_SHARE_GROUPS);
-const ALL_GROUP_IDS = [...SECTIONS.favorites, ...SECTIONS.others].map(({ id }) => id);
-const TOP_GROUP_ID = topGroupId(SECTIONS);
-const INITIAL_IDS = TOP_GROUP_ID ? [TOP_GROUP_ID] : [];
+function groupIds(sections: GroupSections | undefined) {
+  if (!sections) return { all: [], initial: [] };
+
+  const top = topGroupId(sections);
+
+  return {
+    all: [...sections.favorites, ...sections.others].map(({ id }) => id),
+    initial: top ? [top] : [],
+  };
+}
 
 interface ShareStepProps {
   /** 보낼 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
@@ -29,12 +37,14 @@ interface ShareStepProps {
  * @description 보낼 사진을 확인하고 공유할 그룹을 골라 보내는 공유 단계
  *
  * @remarks
- * 처음 그려질 때 맨 위 그룹 하나를 골라 둡니다. 보내는 중에는 전송 버튼, 뒤로 가기, 다시찍기, 그룹 선택을 막습니다. `relative`인 부모 안에 두어야 전송 버튼이 화면 아래에 붙습니다.
+ * 내 그룹을 서버에서 읽고, 받으면 맨 위 그룹 하나를 골라 둡니다. 받기 전에는 전송 버튼이 꺼지고, 보내는 중에는 전송 버튼, 뒤로 가기, 다시찍기, 그룹 선택을 막습니다. `relative`인 부모 안에 두어야 전송 버튼이 화면 아래에 붙습니다.
  * @internal
  * @name ShareStep
  */
 export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: ShareStepProps) {
-  const { selectedIds, toggle, toggleAll } = useGroupSelection(ALL_GROUP_IDS, INITIAL_IDS);
+  const { data: sections, isPending, error, refetch } = useMyRooms(toGroupSections);
+  const ids = groupIds(sections);
+  const { selectedIds, toggle, toggleAll } = useGroupSelection(ids.all, ids.initial);
   const { isSending, send } = useSending(onSent);
 
   return (
@@ -51,14 +61,18 @@ export function ShareStep({ photoUrl, caption, onBack, onRetake, onSent }: Share
             onRetake={onRetake}
             isRetakeDisabled={isSending}
           />
-          <fieldset disabled={isSending} className="min-w-0">
-            <GroupPicker
-              sections={SECTIONS}
-              selectedIds={selectedIds}
-              onToggle={toggle}
-              onToggleAll={toggleAll}
-            />
-          </fieldset>
+          {sections ? (
+            <fieldset disabled={isSending} className="min-w-0">
+              <GroupPicker
+                sections={sections}
+                selectedIds={selectedIds}
+                onToggle={toggle}
+                onToggleAll={toggleAll}
+              />
+            </fieldset>
+          ) : (
+            <GroupListFallback isPending={isPending} error={error} onRetry={() => void refetch()} />
+          )}
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
