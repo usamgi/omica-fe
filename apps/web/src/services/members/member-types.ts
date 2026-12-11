@@ -39,3 +39,21 @@ export interface MyInfoUpdateResult {
   nickname: string;
   language: string;
 }
+
+/** 사진 달력의 하루. 사진을 올린 날만 옵니다. */
+export interface PhotoCalendarDayResponse {
+  /** 1~31 */
+  day: number;
+  thumbnailUrl: string;
+  count: number;
+}
+
+/** 내 사진 달력의 한 달. 이번 달 기준 11달 전까지 읽을 수 있습니다. */
+export interface PhotoCalendarResponse {
+  year: number;
+  /** 1~12 */
+  month: number;
+  /** 이 달에 올린 사진 수 */
+  photoCount: number;
+  days: PhotoCalendarDayResponse[];
+}

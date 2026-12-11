@@ -85,3 +85,21 @@ export interface CommentResponse {
 export interface CommentListResponse {
   comments: CommentResponse[];
 }
+
+/** 내가 올린 사진 한 장. `GET /api/v1/photos`의 항목입니다. */
+export interface MyPhotoResponse {
+  photoId: string;
+  missionDate: string;
+  /** 그날의 단어 */
+  missionWord: string;
+  caption: string | null;
+  thumbnailUrl: string;
+  originalUrl: string;
+  /** 올린 시각. ISO 8601 */
+  createdAt: string;
+}
+
+/** 날짜를 주면 그날 올린 내 사진이 올린 순서대로 옵니다. */
+export interface MyPhotoPageResponse {
+  content: MyPhotoResponse[];
+}

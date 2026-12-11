@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PhotoCalendarMonth } from '@/pages/profile/profile-types';
+import type { CalendarPhotos } from '@/pages/profile/profile-types';
 
 import { PhotoCalendar } from './PhotoCalendar';
 
-const NOVEMBER: PhotoCalendarMonth = {
-  year: 2026,
-  month: 11,
+const NOVEMBER = { year: 2026, month: 11 };
+
+const NOVEMBER_PHOTOS: CalendarPhotos = {
   photoCount: 3,
   photosByDay: {
     3: { thumbnailUrl: 'day-3.jpg', count: 1 },
@@ -21,7 +21,8 @@ describe('PhotoCalendar', () => {
     const onOpenDay = vi.fn();
     render(
       <PhotoCalendar
-        calendar={NOVEMBER}
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
         today={new Date(2026, 10, 22)}
         onPrevMonth={vi.fn()}
         onNextMonth={vi.fn()}
@@ -37,7 +38,8 @@ describe('PhotoCalendar', () => {
   it('사진을 올린 날만 누를 수 있다', () => {
     render(
       <PhotoCalendar
-        calendar={NOVEMBER}
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
         today={new Date(2026, 10, 22)}
         onPrevMonth={vi.fn()}
         onNextMonth={vi.fn()}
@@ -55,7 +57,8 @@ describe('PhotoCalendar', () => {
     const onPrevMonth = vi.fn();
     render(
       <PhotoCalendar
-        calendar={NOVEMBER}
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
         today={new Date(2026, 10, 22)}
         onPrevMonth={onPrevMonth}
         onNextMonth={vi.fn()}
@@ -73,7 +76,8 @@ describe('PhotoCalendar', () => {
     const onNextMonth = vi.fn();
     render(
       <PhotoCalendar
-        calendar={NOVEMBER}
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
         today={new Date(2026, 11, 8)}
         onPrevMonth={vi.fn()}
         onNextMonth={onNextMonth}
@@ -84,5 +88,53 @@ describe('PhotoCalendar', () => {
     await userEvent.click(screen.getByRole('button', { name: '다음 달' }));
 
     expect(onNextMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it('11달 전 달이면 이전 달 버튼이 막혀 있다', () => {
+    render(
+      <PhotoCalendar
+        shownMonth={{ year: 2025, month: 12 }}
+        photos={NOVEMBER_PHOTOS}
+        today={new Date(2026, 10, 22)}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        onOpenDay={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '이전 달' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다음 달' })).toBeEnabled();
+  });
+
+  it('지난달을 보고 있으면 장 수 앞에 이번 달 대신 그 달을 쓴다', () => {
+    render(
+      <PhotoCalendar
+        shownMonth={NOVEMBER}
+        photos={NOVEMBER_PHOTOS}
+        today={new Date(2026, 11, 8)}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        onOpenDay={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('11월 3장')).toBeInTheDocument();
+  });
+
+  it('사진을 읽는 중이면 날짜만 보이고 이번 달 장 수는 없다', () => {
+    render(
+      <PhotoCalendar
+        shownMonth={NOVEMBER}
+        photos={undefined}
+        today={new Date(2026, 10, 22)}
+        onPrevMonth={vi.fn()}
+        onNextMonth={vi.fn()}
+        onOpenDay={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: '사진 달력' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText(/이번 달 \d+장/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /사진 \d+장 보기/ })).not.toBeInTheDocument();
   });
 });

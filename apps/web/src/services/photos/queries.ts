@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
 import {
+  servFetchMyDayPhotos,
   servFetchPhotoComments,
   servFetchPhotoDetail,
   servFetchRoomPhotos,
@@ -31,5 +32,12 @@ export const photoQueries = {
       queryKey: ['photos', 'comments', roomId, photoId] as const,
       queryFn: ({ signal }) => servFetchPhotoComments(roomId, photoId, signal),
       staleTime: PHOTO_STALE_TIME_MS,
+    }),
+  /** 그날 올린 내 사진. 프로필 사진 상세에서 넘겨 봅니다. */
+  mineOfDay: (date: string) =>
+    queryOptions({
+      queryKey: ['photos', 'mine', date] as const,
+      queryFn: ({ signal }) => servFetchMyDayPhotos(date, signal),
+      ...PHOTO_URL_CACHE,
     }),
 };

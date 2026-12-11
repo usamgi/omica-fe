@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { servCreateMember, servUpdateMyInfo } from './member-services';
+import { servCreateMember, servGetPhotoCalendar, servUpdateMyInfo } from './member-services';
 
 vi.mock('@/shared/api/api-fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/api-fetch')>()),
@@ -62,6 +62,17 @@ describe('servUpdateMyInfo', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me', {
       method: 'PATCH',
       body: { nickname: '하람' },
+    });
+  });
+});
+
+describe('servGetPhotoCalendar', () => {
+  it('연도와 월을 쿼리로 보내 그 달의 사진 달력을 읽는다', async () => {
+    await servGetPhotoCalendar(2026, 11);
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/photo-calendar', {
+      query: { year: 2026, month: 11 },
+      signal: undefined,
     });
   });
 });

@@ -7,6 +7,7 @@ import type {
   MyInfo,
   MyInfoUpdateRequest,
   MyInfoUpdateResult,
+  PhotoCalendarResponse,
 } from './member-types';
 
 const CONFLICT_STATUS = 409;
@@ -51,4 +52,17 @@ export function servGetMyInfo(signal?: AbortSignal) {
  */
 export function servUpdateMyInfo(body: MyInfoUpdateRequest) {
   return apiFetch<MyInfoUpdateResult>('/api/v1/members/me', { method: 'PATCH', body });
+}
+
+/**
+ * @description 내 사진 달력의 한 달을 읽습니다. 날짜별 대표 사진과 장 수가 옵니다.
+ *
+ * @param month 1부터 12까지
+ * @public
+ */
+export function servGetPhotoCalendar(year: number, month: number, signal?: AbortSignal) {
+  return apiFetch<PhotoCalendarResponse>('/api/v1/members/me/photo-calendar', {
+    query: { year, month },
+    signal,
+  });
 }

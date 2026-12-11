@@ -2,6 +2,7 @@ import { apiFetch } from '@/shared/api/api-fetch';
 
 import type {
   CommentListResponse,
+  MyPhotoPageResponse,
   PhotoCreateRequest,
   PhotoCreateResponse,
   PhotoDetailResponse,
@@ -79,4 +80,20 @@ export function servFetchPhotoComments(roomId: string, photoId: string, signal?:
       signal,
     },
   );
+}
+
+/** 하루에 올린 내 사진을 한 번에 받으려고 서버가 허용하는 가장 큰 쪽 크기를 씁니다. */
+const MY_DAY_PHOTOS_PAGE_SIZE = 100;
+
+/**
+ * @description 그날 올린 내 사진을 올린 순서대로 읽습니다.
+ *
+ * @param date `YYYY-MM-DD`
+ * @public
+ */
+export function servFetchMyDayPhotos(date: string, signal?: AbortSignal) {
+  return apiFetch<MyPhotoPageResponse>('/api/v1/photos', {
+    query: { date, size: MY_DAY_PHOTOS_PAGE_SIZE },
+    signal,
+  });
 }
