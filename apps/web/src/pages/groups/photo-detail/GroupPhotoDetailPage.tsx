@@ -23,7 +23,7 @@ import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 
-/** 한마디, 댓글, 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
+/** 댓글 시트와 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
@@ -56,7 +56,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 이모티콘·한마디·댓글·사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
+ * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 댓글 시트와 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -113,6 +113,9 @@ function PhotoDetail({
   // 숨기기는 사진을 넘겨도 유지된다 (ROM-04j)
   const [isHidden, setIsHidden] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isRaised, setIsRaised] = useState(false);
+  // 사진마다 이 화면에서 남긴 한마디 수. 댓글 API가 생기면 서버 수로 바꾼다
+  const [sentComments, setSentComments] = useState<Record<string, number>>({});
   const { toast, show: showToast } = usePhotoToast();
   const { photos, attach, move, remove, lastAttached } = usePhotoStickers(initialPhotos, me);
   const [trash, setTrash] = useState(FAR_FROM_TRASH);
@@ -130,6 +133,7 @@ function PhotoDetail({
     [],
   );
   const photo = photos[index];
+  const commentCount = photo.commentCount + (sentComments[photo.id] ?? 0);
   const showNotReady = () => showToast(photo.isLocked ? LOCKED_MESSAGE : NOT_READY_MESSAGE);
 
   const toggleHidden = () => {
@@ -152,6 +156,12 @@ function PhotoDetail({
     }
     const target = photo.isMine ? '나에게' : `${photo.authorName}님에게`;
     showToast(`${target} 반응을 보냈어요`, { emoji });
+  };
+
+  // 한마디는 댓글로 남는다 (ROM-04f)
+  const sendComment = () => {
+    setSentComments((prev) => ({ ...prev, [photo.id]: (prev[photo.id] ?? 0) + 1 }));
+    showToast(photo.isMine ? '댓글을 남겼어요' : `${photo.authorName}님에게 댓글을 남겼어요`);
   };
 
   /** 화면에 그려진 사진 카드의 자리 */
@@ -271,19 +281,27 @@ function PhotoDetail({
         <div
           className={`flex flex-col gap-4 transition-opacity duration-200 ${stickerPress.drag ? 'opacity-25' : ''}`}
         >
-          <EmojiDock
-            isLocked={photo.isLocked}
-            isHidden={isHidden}
-            isCountHidden={isPickerOpen}
-            myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
-            onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
-            onDrop={dropSticker}
-            onMore={openPicker}
-          />
+          {/* 키보드 위에서 한마디를 쓰는 동안은 이모티콘 줄이 사라진다 (ROM-04f) */}
+          <div
+            inert={isRaised}
+            className={`transition-opacity duration-200 ${isRaised ? 'opacity-0' : ''}`}
+          >
+            <EmojiDock
+              isLocked={photo.isLocked}
+              isHidden={isHidden}
+              isCountHidden={isPickerOpen}
+              myStickerCount={Math.min(countMyStickers(photo.stickers), MAX_MY_STICKERS)}
+              onTap={(emoji) => attachSticker(emoji, TAP_POINT)}
+              onDrop={dropSticker}
+              onMore={openPicker}
+            />
+          </div>
           <PhotoInputBar
-            commentCount={photo.commentCount}
-            onCaption={showNotReady}
+            commentCount={commentCount}
+            onLockedTap={photo.isLocked ? () => showToast(LOCKED_MESSAGE) : undefined}
             onComments={showNotReady}
+            onSend={sendComment}
+            onRaisedChange={setIsRaised}
           />
         </div>
         {stickerPress.drag ? <StickerTrash ref={trashRef} nearness={trash} /> : null}

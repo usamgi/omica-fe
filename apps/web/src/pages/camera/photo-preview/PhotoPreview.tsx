@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 
 import { VIEWFINDER } from '@/pages/camera/viewfinder';
+import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 
 import { CaptionInput } from './CaptionInput';
 import { photoRaise } from './photo-offset';
-import { useKeyboardHeight } from './use-keyboard-height';
 
 interface PhotoPreviewProps {
   /** 방금 찍은 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */

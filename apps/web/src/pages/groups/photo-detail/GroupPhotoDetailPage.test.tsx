@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -248,6 +248,77 @@ describe('GroupPhotoDetailPage', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
+  });
+
+  it('한마디를 보내면 댓글 수가 늘고 올린 사람에게 남겼다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    expect(screen.queryByRole('button', { name: '한마디 보내기' })).not.toBeInTheDocument();
+
+    await user.keyboard('나도 가 볼래');
+    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('도윤님에게 댓글을 남겼어요');
+    expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('');
+    expect(await screen.findByRole('button', { name: '댓글 2개' })).toBeInTheDocument();
+  });
+
+  it('쓰는 동안 댓글 버튼을 숨기고, 키보드가 올라올 때만 이모티콘 줄도 숨긴다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    expect(screen.queryByRole('button', { name: '댓글 1개' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '🔥 붙이기' }).closest('[inert]')).toBeNull();
+
+    // 앱 WebView처럼 키보드만큼 화면이 줄어든다
+    const restHeight = window.innerHeight;
+    window.innerHeight = restHeight - 300;
+    fireEvent(window, new Event('resize'));
+
+    // 이모티콘 줄은 흐려지며 눌리지 않는다
+    expect(screen.getByRole('button', { name: '🔥 붙이기' }).closest('[inert]')).not.toBeNull();
+
+    window.innerHeight = restHeight;
+    fireEvent(window, new Event('resize'));
+    expect(screen.getByRole('button', { name: '🔥 붙이기' }).closest('[inert]')).toBeNull();
+  });
+
+  it('내 사진에 한마디를 보내면 댓글을 남겼다고만 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    await user.keyboard('오늘 잘 나왔다');
+    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/^댓글을 남겼어요$/);
+  });
+
+  it('빈칸만 쓰면 보내기가 나오지 않고, 빈 채로 벗어나면 입력을 닫는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    await user.keyboard('   ');
+    expect(screen.queryByRole('button', { name: '한마디 보내기' })).not.toBeInTheDocument();
+
+    await user.clear(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('button', { name: '댓글 1개' })).toBeInTheDocument();
+  });
+
+  it('한마디는 500자까지만 들어간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    await user.paste('가'.repeat(501));
+
+    expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('가'.repeat(500));
   });
 
   it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {

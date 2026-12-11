@@ -6,6 +6,7 @@ export { default as CheckIcon } from './CheckIcon';
 export { default as ChevronDownIcon } from './ChevronDownIcon';
 export { default as ChevronLeftIcon } from './ChevronLeftIcon';
 export { default as ChevronRightIcon } from './ChevronRightIcon';
+export { default as ChevronUpIcon } from './ChevronUpIcon';
 export { default as ClearIcon } from './ClearIcon';
 export { default as CloverIcon } from './CloverIcon';
 export { default as CloseIcon } from './CloseIcon';
