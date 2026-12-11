@@ -11,9 +11,10 @@ export function GroupProfile({ emoji, name, createdDate }: GroupProfileProps) {
     <div className="flex flex-col items-center gap-2">
       <span
         aria-hidden
-        className="flex size-16 items-center justify-center rounded-full border-2 border-white bg-salmon-200 text-display-word text-salmon-600"
+        className="flex size-16 items-center justify-center rounded-full border-2 border-white bg-salmon-200 text-display-word tracking-normal text-salmon-600"
       >
-        {emoji}
+        {/* 이모지 글꼴이 Pretendard 기준선에 얹혀 1px쯤 위로 뜨는 것을 내려 원 가운데에 맞춘다 */}
+        <span className="translate-y-px">{emoji}</span>
       </span>
       <p className="text-title-name text-grey-900">{name}</p>
       {createdDate ? <p className="text-caption-m-medium text-grey-400">{createdDate}</p> : null}
