@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { InviteDetail } from '@/services/invites/invite-types';
 
-import { getInviteBlockMessage, joinStepPath, parseInviteCode } from './invite-code';
+import { getInviteBlock, joinStepPath, parseInviteCode } from './invite-code';
 
 const OPEN_INVITE: InviteDetail = {
   isValid: true,
@@ -32,21 +32,15 @@ describe('parseInviteCode', () => {
   });
 });
 
-describe('getInviteBlockMessage', () => {
+describe('getInviteBlock', () => {
   it('들어갈 수 있는 초대면 null이다', () => {
-    expect(getInviteBlockMessage(OPEN_INVITE)).toBeNull();
+    expect(getInviteBlock(OPEN_INVITE)).toBeNull();
   });
 
-  it('쓸 수 없는 코드, 이미 참여, 정원 초과를 차례로 알린다', () => {
-    expect(getInviteBlockMessage({ ...OPEN_INVITE, isValid: false, isFull: true })).toBe(
-      '유효하지 않은 초대 코드예요',
-    );
-    expect(getInviteBlockMessage({ ...OPEN_INVITE, isJoined: true, isFull: true })).toBe(
-      '이미 참여한 그룹이에요',
-    );
-    expect(getInviteBlockMessage({ ...OPEN_INVITE, isFull: true })).toBe(
-      '인원이 가득 찬 그룹이에요',
-    );
+  it('쓸 수 없는 코드, 이미 참여, 정원 초과 순으로 까닭을 고른다', () => {
+    expect(getInviteBlock({ ...OPEN_INVITE, isValid: false, isFull: true })).toBe('invalid');
+    expect(getInviteBlock({ ...OPEN_INVITE, isJoined: true, isFull: true })).toBe('joined');
+    expect(getInviteBlock({ ...OPEN_INVITE, isFull: true })).toBe('full');
   });
 });
 
