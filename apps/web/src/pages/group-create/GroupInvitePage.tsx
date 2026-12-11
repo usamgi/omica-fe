@@ -64,7 +64,11 @@ export function GroupInvitePage() {
         <div className="flex flex-col items-center gap-10 px-4">
           <GroupProfile emoji={emoji} name={name} createdDate={createdDate} />
           <div className="flex w-full flex-col gap-4">
-            <InviteLinkField link={INVITE_MOCK.link} onCopy={copyInviteMessage} />
+            <InviteLinkField
+              label="초대 링크 및 코드"
+              link={INVITE_MOCK.link}
+              onCopy={copyInviteMessage}
+            />
             <Button variant="kakao" onClick={showNotReady}>
               <KakaoIcon />
               카카오톡으로 공유하기

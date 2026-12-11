@@ -53,12 +53,60 @@ describe('GroupSettingsPage', () => {
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 
-  it('아직 화면이 없는 줄을 누르면 준비 중 안내를 띄운다', async () => {
+  it('친구 초대하기를 누르면 설정 화면 위에 초대 시트가 열리고, Esc로 닫힌다', async () => {
+    renderGroupSettings();
+    expect(screen.queryByRole('dialog', { name: '친구를 초대해주세요' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
+    const sheet = screen.getByRole('dialog', { name: '친구를 초대해주세요' });
+    expect(within(sheet).getByText('초대 링크')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: '친구를 초대해주세요' })).not.toBeInTheDocument();
+  });
+
+  it('초대 시트에서 복사하면 내 닉네임과 그룹 이름이 든 초대 문구를 복사한다', async () => {
+    const user = userEvent.setup();
+    useGroupProfileStore.setState({ myNickname: '사진왕' });
+    renderGroupSettings();
+
+    await user.click(screen.getByRole('button', { name: '친구 초대하기' }));
+    await user.click(screen.getByRole('button', { name: '초대 링크 복사' }));
+
+    expect(await navigator.clipboard.readText()).toContain("사진왕님이 '우3기' 그룹에 초대했어요.");
+    expect(screen.getByRole('status')).toHaveTextContent('링크 복사 완료');
+  });
+
+  it('초대 시트의 카카오톡 공유는 아직 준비 중이라고 알린다', async () => {
     renderGroupSettings();
 
     await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: '카카오톡으로 공유하기' }));
 
     expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
+  });
+
+  it('초대 시트에서 QR코드로 초대하기를 누르면 그룹 이름이 든 QR 팝업이 열린다', async () => {
+    renderGroupSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+
+    const qr = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
+    expect(within(qr).getByText('우3기')).toBeInTheDocument();
+    expect(within(qr).getByRole('img', { name: '초대 QR코드' })).toBeInTheDocument();
+  });
+
+  it('QR 팝업이 열린 채 Esc를 누르면 QR만 닫히고 초대 시트는 남는다', async () => {
+    renderGroupSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'QR코드로 초대하기' })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '친구를 초대해주세요' })).toBeInTheDocument();
   });
 
   it('그룹 나가기 팝업에서 취소하면 팝업만 닫히고 설정에 남는다', async () => {
