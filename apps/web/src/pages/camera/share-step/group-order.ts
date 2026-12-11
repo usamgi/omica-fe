@@ -5,8 +5,6 @@ export interface ShareGroup {
   isFavorite: boolean;
   /** 오늘 사진을 올린 인원 */
   todayCount: number;
-  /** 내가 지금까지 이 그룹에 공유한 횟수. 정렬에만 씁니다. */
-  myShareCount: number;
 }
 
 /** 공유 화면의 두 묶음 */
@@ -15,23 +13,17 @@ export interface GroupSections {
   others: ShareGroup[];
 }
 
-function byShareOrder(a: ShareGroup, b: ShareGroup) {
-  return b.myShareCount - a.myShareCount || b.todayCount - a.todayCount;
-}
-
 /**
- * @description 그룹을 즐겨찾기와 다른 그룹으로 나누고 묶음마다 정렬합니다.
+ * @description 그룹을 즐겨찾기와 다른 그룹으로 나눕니다.
  *
  * @remarks
- * 명세 D-2대로 내가 많이 공유한 그룹이 앞이고, 같으면 오늘 올린 인원이 많은 그룹이 앞입니다.
+ * 받은 순서를 그대로 둡니다. 명세 D-2의 순서는 서버가 정렬해서 줍니다.
  * @internal
  */
 export function splitGroups(groups: readonly ShareGroup[]): GroupSections {
-  const sorted = [...groups].sort(byShareOrder);
-
   return {
-    favorites: sorted.filter((group) => group.isFavorite),
-    others: sorted.filter((group) => !group.isFavorite),
+    favorites: groups.filter((group) => group.isFavorite),
+    others: groups.filter((group) => !group.isFavorite),
   };
 }
 
