@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 
 import { ChevronRightIcon } from '@/shared/icons';
 
-interface SettingsCardProps {
+interface ListCardProps {
   /** 카드 위쪽의 회색 제목. 없으면 줄만 있습니다. */
   title?: string;
   children: ReactNode;
 }
 
-/** 설정 줄을 묶는 흰 카드입니다. */
-export function SettingsCard({ title, children }: SettingsCardProps) {
+/** 줄 목록을 묶는 흰 카드입니다. 설정, 알림처럼 여러 줄을 한 덩어리로 보여 줄 때 씁니다. */
+export function ListCard({ title, children }: ListCardProps) {
   return (
     <section className="overflow-hidden rounded-3xl border border-grey-100 bg-white">
       {title ? <h2 className="px-4 pt-4 text-body-l-semibold text-grey-500">{title}</h2> : null}

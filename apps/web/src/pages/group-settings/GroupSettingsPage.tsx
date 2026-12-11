@@ -7,7 +7,7 @@ import {
 } from '@/shared/hooks/use-transition-navigate';
 import { useGroupProfileStore } from '@/shared/stores/group-profile';
 import { Dialog } from '@/shared/ui/dialog';
-import { SettingsCard, SettingsLinkRow } from '@/shared/ui/settings-card';
+import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -44,7 +44,7 @@ export function GroupSettingsPage() {
       <TopBar onBack={() => startScreenTransition('back', () => void navigate(-1))} title="설정" />
       <GroupProfile name={name} emoji={emoji} createdAt={MOCK_GROUP.createdAt} />
       <div className="flex flex-col gap-4 px-4">
-        <SettingsCard title="멤버">
+        <ListCard title="멤버">
           <SettingsLinkRow
             label="그룹 멤버"
             hasChevron
@@ -55,16 +55,16 @@ export function GroupSettingsPage() {
             hasChevron
             onClick={() => setIsInviteSheetOpen(true)}
           />
-        </SettingsCard>
-        <SettingsCard title="내 설정">
+        </ListCard>
+        <ListCard title="내 설정">
           <SettingsLinkRow
             label="내 닉네임 변경"
             value={myNickname}
             hasChevron
             onClick={() => transitionNavigate('nickname')}
           />
-        </SettingsCard>
-        <SettingsCard title="그룹 관리">
+        </ListCard>
+        <ListCard title="그룹 관리">
           <SettingsLinkRow
             label="그룹 이름 변경"
             value={name}
@@ -77,14 +77,14 @@ export function GroupSettingsPage() {
             hasChevron
             onClick={() => transitionNavigate('emoji')}
           />
-        </SettingsCard>
-        <SettingsCard>
+        </ListCard>
+        <ListCard>
           <SettingsLinkRow
             label="그룹 나가기"
             isDanger
             onClick={() => setIsLeaveDialogOpen(true)}
           />
-        </SettingsCard>
+        </ListCard>
       </div>
       <InviteSheet
         isOpen={isInviteSheetOpen}
