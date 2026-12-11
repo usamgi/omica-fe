@@ -446,6 +446,26 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
   });
 
+  it('메뉴에서 위아래 방향키로 항목을 옮기고, 끝에서는 반대쪽 끝으로 돈다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    const report = screen.getByRole('menuitem', { name: '신고하기' });
+    const block = screen.getByRole('menuitem', { name: '차단하기' });
+
+    await user.keyboard('{ArrowDown}');
+    expect(block).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(report).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(block).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(report).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(block).toHaveFocus();
+  });
+
   it('신고하기를 누르면 확인을 묻고, 신고하면 접수됐다고 알리며 댓글은 그대로 둔다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');

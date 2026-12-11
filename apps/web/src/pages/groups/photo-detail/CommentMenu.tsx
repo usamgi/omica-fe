@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 import { MoreIcon } from '@/shared/icons';
 import { useCloseOnEscape } from '@/shared/lib/use-close-on-escape';
@@ -43,6 +43,7 @@ interface CommentMenuProps {
  * @remarks
  * 댓글 시트 위에 막을 한 번 더 덮고, 고른 댓글만 회색 카드로 막 위에 띄웁니다. 메뉴는 카드 오른쪽 끝에 맞춰 카드 아래 8px에 붙고, 아래 자리가 모자라면 카드 위로 펼칩니다.
  * 내 댓글이면 삭제하기, 남의 댓글이면 신고하기와 차단하기가 있습니다.
+ * 열리면 첫 항목에 포커스가 가고, 위아래 방향키로 항목을 옮기며 끝에서는 반대쪽 끝으로 돕니다. Home과 End는 처음과 끝 항목으로 갑니다.
  */
 export function CommentMenu({ comment, anchor, onClose, onSelect }: CommentMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -50,6 +51,21 @@ export function CommentMenu({ comment, anchor, onClose, onSelect }: CommentMenuP
 
   useFocusTrap(true, menuRef);
   useCloseOnEscape(true, onClose);
+
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    const current = buttons.indexOf(document.activeElement as HTMLElement);
+    const last = buttons.length - 1;
+    const next = {
+      ArrowDown: current < last ? current + 1 : 0,
+      ArrowUp: current > 0 ? current - 1 : last,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    buttons[next].focus();
+  };
 
   const cardTop = anchor.top - CARD_GROW;
   const cardBottom = anchor.bottom + CARD_GROW;
@@ -73,6 +89,7 @@ export function CommentMenu({ comment, anchor, onClose, onSelect }: CommentMenuP
         ref={menuRef}
         role="menu"
         aria-label={`${comment.author.name} 댓글 메뉴`}
+        onKeyDown={moveFocus}
         style={
           opensUp
             ? { bottom: window.innerHeight - cardTop + MENU_GAP }
