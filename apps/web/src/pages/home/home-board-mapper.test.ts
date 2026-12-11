@@ -9,8 +9,22 @@ const response: HomeBoardResponse = {
   friendCount: 3,
   myPhoto: { photoId: 'p-me', thumbnailUrl: 'https://img.test/me.jpg' },
   friendPhotos: [
-    { photoId: 'p-1', authorName: '지우', thumbnailUrl: 'https://img.test/1.jpg', isOpen: true },
-    { photoId: 'p-2', authorName: '경섭', thumbnailUrl: 'https://img.test/2.jpg', isOpen: false },
+    {
+      photoId: 'p-1',
+      memberId: 'm-1',
+      authorName: '지우',
+      thumbnailUrl: 'https://img.test/1.jpg',
+      isOpen: true,
+      uploadedAt: '2026-12-11T09:00:00+09:00',
+    },
+    {
+      photoId: 'p-2',
+      memberId: 'm-2',
+      authorName: '경섭',
+      thumbnailUrl: 'https://img.test/2.jpg',
+      isOpen: false,
+      uploadedAt: '2026-12-11T08:00:00+09:00',
+    },
   ],
 };
 

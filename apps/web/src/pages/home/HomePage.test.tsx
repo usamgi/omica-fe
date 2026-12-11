@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/shared/api/api-fetch';
+import { useToastStore } from '@/shared/ui/toast/toast-store';
 
+import { arrivalMessage } from './arrival-message';
 import type { HomeBoard } from './home-types';
 import { HomePage } from './HomePage';
 
@@ -12,6 +14,14 @@ const homeBoardState = vi.hoisted(() => ({ current: {} as Record<string, unknown
 
 vi.mock('@/services/home/use-home-board', () => ({
   useHomeBoard: () => homeBoardState.current,
+}));
+
+const realtimeState = vi.hoisted(() => ({ onArrival: null as ((name: string) => void) | null }));
+
+vi.mock('@/services/home/use-home-realtime', () => ({
+  useHomeRealtime: (onArrival: (name: string) => void) => {
+    realtimeState.onArrival = onArrival;
+  },
 }));
 
 vi.mock('@/services/notifications/use-has-unread-notification', () => ({
@@ -44,6 +54,7 @@ function renderHome(path = '/home') {
 
 afterEach(() => {
   homeBoardState.current = {};
+  realtimeState.onArrival = null;
 });
 
 describe('HomePage', () => {
@@ -112,11 +123,24 @@ describe('HomePage', () => {
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   });
 
-  it('개발 서버에서 ?mock=이 있으면 서버 보드 대신 가짜 보드를 그린다', () => {
+  it('개발 서버에서 ?mock=이 있으면 서버 보드 대신 가짜 보드를 그리고 실시간 연결을 걸지 않는다', () => {
     homeBoardState.current = { isPending: true, data: undefined };
 
     renderHome('/home?mock=empty');
 
     expect(screen.getByText('홈 화면: 친구 0명, 알림 없음')).toBeInTheDocument();
+    expect(realtimeState.onArrival).toBeNull();
+  });
+
+  it('친구 사진이 실시간으로 들어오면 도착 토스트를 띄운다', () => {
+    homeBoardState.current = {
+      isPending: false,
+      data: { board: serverBoard, mission: { word: '컵' } },
+    };
+    renderHome();
+
+    act(() => realtimeState.onArrival?.('지우'));
+
+    expect(useToastStore.getState().message).toBe(arrivalMessage('지우', '컵', true));
   });
 });

@@ -3,8 +3,11 @@ import { useLocation } from 'react-router';
 import { getErrorMessage, isRetryableError } from '@/shared/api/error-message';
 import type { HomeBoardResponse } from '@/services/home/home-types';
 import { useHomeBoard } from '@/services/home/use-home-board';
+import { useHomeRealtime } from '@/services/home/use-home-realtime';
 import { useHasUnreadNotification } from '@/services/notifications/use-has-unread-notification';
+import { useToast } from '@/shared/ui/toast';
 
+import { arrivalMessage } from './arrival-message';
 import { toHomeBoard, toTodayMission } from './home-board-mapper';
 import { HomeError, HomeLoading } from './HomeFallback';
 import { HomeScreen } from './HomeScreen';
@@ -19,6 +22,14 @@ function selectHomeData(response: HomeBoardResponse) {
 function ServerHome() {
   const { data, isPending, error, refetch } = useHomeBoard(selectHomeData);
   const hasUnread = useHasUnreadNotification();
+  const showToast = useToast();
+
+  useHomeRealtime((authorName) => {
+    if (!data?.mission) return;
+
+    const isBeforeShoot = data.board.myPhoto === null;
+    showToast(arrivalMessage(authorName, data.mission.word, isBeforeShoot), { hasCheck: false });
+  });
 
   if (isPending) return <HomeLoading />;
   if (!data) {

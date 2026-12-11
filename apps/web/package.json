@@ -12,6 +12,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@microsoft/fetch-event-source": "2.0.1",
     "@mission/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.5",
     "html-to-image": "^1.11.13",
