@@ -2,7 +2,28 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '@/shared/api/api-fetch';
+
+import type { GroupSections } from './group-order';
 import { ShareStep } from './ShareStep';
+
+const SECTIONS: GroupSections = {
+  favorites: [
+    { id: 'home', name: '우리집', isFavorite: true, todayCount: 4 },
+    { id: 'design', name: '21 디자인과 동기', isFavorite: true, todayCount: 4 },
+    { id: 'depromeet', name: '디프만 19기', isFavorite: true, todayCount: 3 },
+  ],
+  others: [
+    { id: 'company', name: '회사동기 (이직드가자)', isFavorite: false, todayCount: 4 },
+    { id: 'club', name: '동아리 팀', isFavorite: false, todayCount: 2 },
+  ],
+};
+
+const roomsState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+
+vi.mock('@/services/rooms/use-my-rooms', () => ({
+  useMyRooms: () => roomsState.current,
+}));
 
 let finishSending: () => void = () => {};
 
@@ -13,19 +34,83 @@ vi.mock('./send-photo', () => ({
     }),
 }));
 
-function renderStep() {
+function renderStep(rooms: Record<string, unknown> = { data: SECTIONS, isPending: false }) {
+  roomsState.current = { refetch: vi.fn(), error: null, ...rooms };
   const handlers = { onBack: vi.fn(), onRetake: vi.fn(), onSent: vi.fn() };
-  const { unmount } = render(
-    <ShareStep photoUrl="blob:shot" caption="집 가고 싶다" {...handlers} />,
-  );
+  const step = () => <ShareStep photoUrl="blob:shot" caption="집 가고 싶다" {...handlers} />;
+  const { unmount, rerender } = render(step());
 
-  return { ...handlers, unmount };
+  return {
+    ...handlers,
+    unmount,
+    refetch: roomsState.current.refetch,
+    rerender: () => rerender(step()),
+  };
 }
 
 const card = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 const sendButton = () => screen.getByRole('button', { name: '다음' });
 
 describe('ShareStep', () => {
+  it('그룹을 읽는 동안에는 안내를 보이고 전송 버튼이 꺼진다', () => {
+    renderStep({ data: undefined, isPending: true });
+
+    expect(screen.getByText('그룹을 불러오는 중이에요')).toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+  });
+
+  it('그룹을 늦게 받아도 맨 위 즐겨찾기 그룹을 골라 둔다', () => {
+    const { rerender } = renderStep({ data: undefined, isPending: true });
+    roomsState.current = { ...roomsState.current, data: SECTIONS, isPending: false };
+    rerender();
+
+    expect(card('우리집')).toHaveAttribute('aria-pressed', 'true');
+    expect(sendButton()).toBeEnabled();
+  });
+
+  it('고른 뒤 다시 읽은 목록에서 사라진 그룹은 선택과 전송에서 빠진다', async () => {
+    const { rerender, onSent } = renderStep();
+
+    await userEvent.click(card('동아리 팀'));
+    roomsState.current = {
+      ...roomsState.current,
+      data: { favorites: SECTIONS.favorites, others: [SECTIONS.others[0]] },
+    };
+    rerender();
+
+    const selectAll = screen.getByRole('button', { name: '전체 선택' });
+    expect(selectAll).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(sendButton());
+    finishSending();
+
+    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home']));
+  });
+
+  it('다시 해 볼 만한 실패면 다시 시도 버튼으로 다시 읽는다', async () => {
+    const { refetch } = renderStep({
+      data: undefined,
+      isPending: false,
+      error: new ApiError(0, '연결 실패', { code: 'NETWORK_ERROR' }),
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('그룹을 불러오지 못했어요');
+    expect(sendButton()).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('다시 해도 같은 실패면 다시 시도 버튼이 없다', () => {
+    renderStep({
+      data: undefined,
+      isPending: false,
+      error: new ApiError(403, '권한이 없어요', { code: 'FORBIDDEN' }),
+    });
+
+    expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
+  });
+
   it('처음 들어오면 맨 위 즐겨찾기 그룹 하나만 골라 둔다', () => {
     renderStep();
 

@@ -3,8 +3,8 @@ import { ChevronLeftIcon } from '@/shared/icons';
 import { shootPromptSuffix } from './camera-title';
 
 interface CameraHeaderProps {
-  /** 오늘의 단어 */
-  word: string;
+  /** 오늘의 단어. 읽는 중이거나 없으면 `null`이고 제목 자리를 비워 둡니다. */
+  word: string | null;
   /**
    * @description 찍은 사진 위에 겹치는 프리뷰이면 `true`. 제목 전체를 같은 굵기의 흰색으로 그립니다.
    * @default false
@@ -32,12 +32,14 @@ export function CameraHeader({ word, isOverPhoto = false, onBack }: CameraHeader
       >
         <ChevronLeftIcon className="size-6" />
       </button>
-      <h1
-        className={`absolute left-1/2 -translate-x-1/2 text-title-nav whitespace-nowrap ${isOverPhoto ? 'text-white' : 'text-text-secondary'}`}
-      >
-        <span className={isOverPhoto ? undefined : 'font-semibold text-white'}>{word}</span>
-        {shootPromptSuffix(word)}
-      </h1>
+      {word ? (
+        <h1
+          className={`absolute left-1/2 -translate-x-1/2 text-title-nav whitespace-nowrap ${isOverPhoto ? 'text-white' : 'text-text-secondary'}`}
+        >
+          <span className={isOverPhoto ? undefined : 'font-semibold text-white'}>{word}</span>
+          {shootPromptSuffix(word)}
+        </h1>
+      ) : null}
     </header>
   );
 }
