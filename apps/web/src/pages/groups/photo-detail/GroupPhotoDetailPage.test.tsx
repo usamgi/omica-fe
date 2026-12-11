@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -92,15 +92,88 @@ describe('GroupPhotoDetailPage', () => {
       '이모티콘은 한 사진에 5개까지 붙일 수 있어요',
     );
     expect(screen.getByText('내 이모티콘 5 / 5')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('이모티콘 더보기는 아직 준비 중이라고 알린다', async () => {
+  it('더보기를 누르면 시트가 열리고, 탭을 바꾸면 그 탭의 이모티콘을 보여 준다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
 
     await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    const sheet = screen.getByRole('dialog', { name: '이모티콘 더보기' });
+    expect(within(sheet).getByRole('button', { name: '최근' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
-    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    await user.click(within(sheet).getByRole('button', { name: '동물' }));
+
+    expect(within(sheet).getByRole('button', { name: '🐶 붙이기' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: '🍔 붙이기' })).not.toBeInTheDocument();
+  });
+
+  it('검색하면 이름에 검색어가 든 이모티콘만 보이고, 지우면 고른 탭으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    const sheet = screen.getByRole('dialog', { name: '이모티콘 더보기' });
+    await user.click(within(sheet).getByRole('button', { name: '음식' }));
+    const search = within(sheet).getByRole('textbox', { name: '이모티콘 검색' });
+
+    await user.type(search, '고양');
+
+    expect(within(sheet).getByRole('button', { name: '🐱 붙이기' })).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: '🍔 붙이기' })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: '음식' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await user.clear(search);
+
+    expect(within(sheet).getByRole('button', { name: '🍔 붙이기' })).toBeInTheDocument();
+  });
+
+  it('맞는 이모티콘이 없으면 검색어와 함께 없다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+
+    await user.type(screen.getByRole('textbox', { name: '이모티콘 검색' }), '뷁');
+
+    expect(screen.getByText("'뷁'에 맞는 이모티콘이 없어요")).toBeInTheDocument();
+  });
+
+  it('시트에서 이모티콘을 탭하면 시트가 닫히고 사진에 붙는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    const sheet = screen.getByRole('dialog', { name: '이모티콘 더보기' });
+    await user.click(within(sheet).getByRole('button', { name: '동물' }));
+
+    await user.click(within(sheet).getByRole('button', { name: '🐶 붙이기' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // 시트가 닫히고 0.22초 뒤에 붙는다
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('도윤님에게 반응을 보냈어요'),
+    );
+    expect(currentSlide()).toHaveTextContent('🐶');
+    expect(screen.getByText('내 이모티콘 2 / 5')).toBeInTheDocument();
+  });
+
+  it('시트 제목을 누르면 아무것도 붙이지 않고 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기 닫기' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
   });
 
   it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {
