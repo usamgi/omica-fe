@@ -9,6 +9,7 @@ import { GroupListPage } from './pages/groups/GroupListPage';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
+import { NoticeDetailPage, NoticeListPage } from './pages/profile/notice';
 import { PhotoCropPage } from './pages/profile/photo-crop';
 import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
@@ -41,6 +42,8 @@ export function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
+            <Route path="/profile/notices" element={<NoticeListPage />} />
+            <Route path="/profile/notices/:noticeId" element={<NoticeDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
             <Route path="/settings/blocked" element={<BlockedListPage />} />

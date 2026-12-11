@@ -9,14 +9,21 @@ import { MOCK_ALBUM_PHOTO, MOCK_CAMERA_PHOTO } from './mock/crop';
 import { saveMockNickname } from './mock/nickname';
 import { MOCK_PROFILE } from './mock/profile';
 import { NicknameSheet } from './nickname';
+import { useHasUnreadNotice } from './notice';
 import { PhotoCalendar } from './photo-calendar';
 import type { PhotoCropState } from './photo-crop';
 import { ProfileInfo } from './ProfileInfo';
-import { ProfileMenu } from './ProfileMenu';
+import { ProfileMenu, type ProfileMenuItem } from './ProfileMenu';
 import { ProfilePhotoSheet } from './ProfilePhotoSheet';
 
-/** 기본 이미지로 변경, 달 이동, 설정 밖의 메뉴가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
+/** 기본 이미지로 변경, 달 이동, 피드백 보내기가 갈 화면이나 데이터가 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
+
+/** 갈 화면이 있는 메뉴입니다. 여기 없는 메뉴는 준비 중 안내를 띄웁니다. */
+const MENU_PATHS: Partial<Record<ProfileMenuItem, string>> = {
+  설정: '/settings',
+  공지사항: '/profile/notices',
+};
 
 /**
  * @description 프로필 화면
@@ -28,6 +35,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  */
 export function ProfilePage() {
   const navigate = useNavigate();
+  const hasUnreadNotice = useHasUnreadNotice();
   const showToast = useToast();
   const [isPhotoSheetOpen, setIsPhotoSheetOpen] = useState(false);
   const [nickname, setNickname] = useState(MOCK_PROFILE.nickname);
@@ -60,7 +68,12 @@ export function ProfilePage() {
           onOpenDay={openDay}
         />
         <ProfileMenu
-          onSelect={(item) => (item === '설정' ? navigate('/settings') : showNotReady())}
+          hasUnreadNotice={hasUnreadNotice}
+          onSelect={(item) => {
+            const path = MENU_PATHS[item];
+            if (path) navigate(path);
+            else showNotReady();
+          }}
         />
       </div>
       <ProfilePhotoSheet
