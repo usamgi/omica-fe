@@ -4,11 +4,10 @@ import { countCharacters, limitCharacters } from '@/shared/lib/text-length';
 import { BottomSheet } from '@/shared/ui/bottom-sheet';
 import { Button } from '@/shared/ui/button';
 import { TextField } from '@/shared/ui/text-field';
-import { useToast, useToastBottomOffset } from '@/shared/ui/toast';
+import { useToastBottomOffset } from '@/shared/ui/toast';
 
 import { canSaveNickname, isNicknameFull, MAX_NICKNAME_LENGTH } from './nickname-rules';
 
-const SAVE_FAILED_MESSAGE = '저장하지 못했어요. 다시 시도해 주세요';
 /** 토스트를 시트(높이 307px) 위 28px에 띄웁니다. 시안의 저장 실패 토스트 자리입니다. */
 const TOAST_ABOVE_SHEET_OFFSET = 335;
 
@@ -17,7 +16,7 @@ interface NicknameSheetProps {
   /** 지금 닉네임. 시트를 열면 입력칸에 들어 있습니다. */
   nickname: string;
   onClose: () => void;
-  /** 바꾼 닉네임으로 완료를 누르면 불립니다. 저장에 실패하면 거부하는 Promise를 돌려줍니다. */
+  /** 바꾼 닉네임으로 완료를 누르면 불립니다. 저장에 실패하면 거부하는 Promise를 돌려줍니다. 실패 토스트는 부르는 쪽이 띄웁니다. */
   onSubmit: (nickname: string) => Promise<void>;
 }
 
@@ -26,12 +25,11 @@ interface NicknameSheetProps {
  *
  * @remarks
  * 열리면 입력칸에 포커스가 가서 키보드가 올라옵니다. 완료 없이 닫으면 입력한 글자를 버리고 다음에 열 때 지금 닉네임으로 돌아옵니다.
- * 저장에 실패하면 시트와 입력한 글자를 그대로 두고 토스트를 띄워, 완료를 다시 눌러 재시도할 수 있습니다.
+ * 저장에 실패하면 시트와 입력한 글자를 그대로 두어, 완료를 다시 눌러 재시도할 수 있습니다. 열려 있는 동안은 토스트가 시트 위로 올라옵니다.
  */
 export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameSheetProps) {
   const [value, setValue] = useState(nickname);
   const inputRef = useRef<HTMLInputElement>(null);
-  const showToast = useToast();
   const length = countCharacters(value);
   const isFull = isNicknameFull(value);
 
@@ -56,7 +54,8 @@ export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameS
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          onSubmit(value).catch(() => showToast(SAVE_FAILED_MESSAGE, { hasCheck: false }));
+          // 실패 토스트는 부르는 쪽(뮤테이션의 `MutationCache`)이 띄우고, 시트는 열린 채로 둔다
+          onSubmit(value).catch(() => undefined);
         }}
         className="flex flex-col gap-6 px-4 pt-4"
       >

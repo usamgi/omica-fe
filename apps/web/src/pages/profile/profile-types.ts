@@ -1,6 +1,7 @@
 export interface Profile {
   nickname: string;
-  avatarUrl: string;
+  /** 프로필 사진. 기본 이미지면 `null`이고 닉네임 첫 글자를 보여 줍니다. */
+  avatarUrl: string | null;
   /** 지금까지 올린 사진 수 */
   photoCount: number;
 }

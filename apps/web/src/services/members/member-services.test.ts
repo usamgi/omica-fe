@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { servCreateMember } from './member-services';
+import { servCreateMember, servUpdateMyInfo } from './member-services';
 
 vi.mock('@/shared/api/api-fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/api-fetch')>()),
@@ -50,5 +50,18 @@ describe('servCreateMember', () => {
     vi.mocked(apiFetch).mockRejectedValueOnce(error);
 
     await expect(servCreateMember(SIGNUP)).rejects.toBe(error);
+  });
+});
+
+describe('servUpdateMyInfo', () => {
+  it('바꿀 닉네임만 PATCH로 보내고 바뀐 내 정보를 돌려준다', async () => {
+    const updated = { memberId: 'm-1', nickname: '하람', language: 'ko' };
+    vi.mocked(apiFetch).mockResolvedValueOnce(updated);
+
+    expect(await servUpdateMyInfo({ nickname: '하람' })).toEqual(updated);
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me', {
+      method: 'PATCH',
+      body: { nickname: '하람' },
+    });
   });
 });

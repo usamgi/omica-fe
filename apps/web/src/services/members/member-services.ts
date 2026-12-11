@@ -1,7 +1,13 @@
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
 
-import type { MemberCreateRequest, MemberCreateResult, MyInfo } from './member-types';
+import type {
+  MemberCreateRequest,
+  MemberCreateResult,
+  MyInfo,
+  MyInfoUpdateRequest,
+  MyInfoUpdateResult,
+} from './member-types';
 
 const CONFLICT_STATUS = 409;
 
@@ -34,6 +40,15 @@ export async function servCreateMember(body: MemberCreateRequest): Promise<Membe
  * @remarks 가입을 마치지 않았으면 403, 토큰이 만료돼 재발급도 실패하면 401 `ApiError`를 던집니다.
  * @public
  */
-export function servGetMyInfo() {
-  return apiFetch<MyInfo>('/api/v1/members/me');
+export function servGetMyInfo(signal?: AbortSignal) {
+  return apiFetch<MyInfo>('/api/v1/members/me', { signal });
+}
+
+/**
+ * @description 내 닉네임이나 언어를 바꿉니다.
+ * @throws {ApiError} 닉네임이 8자를 넘거나 이모지가 있으면 `NICKNAME_INVALID`
+ * @public
+ */
+export function servUpdateMyInfo(body: MyInfoUpdateRequest) {
+  return apiFetch<MyInfoUpdateResult>('/api/v1/members/me', { method: 'PATCH', body });
 }
