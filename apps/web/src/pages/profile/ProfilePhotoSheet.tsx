@@ -8,6 +8,8 @@ interface ProfilePhotoSheetProps {
   /** 앨범이나 카메라로 사진을 골랐을 때. 고르다 취소하면 불리지 않습니다. */
   onPick: (photo: File) => void;
   onResetToDefault: () => void;
+  /** 기기 카메라를 열 수 없는 데스크톱 브라우저에서만 넘깁니다. 있으면 "사진 찍기"가 파일 입력 대신 이것을 부릅니다. */
+  onTakePhotoWithWebcam?: () => void;
 }
 
 /**
@@ -15,13 +17,14 @@ interface ProfilePhotoSheetProps {
  *
  * @remarks
  * 앨범과 촬영은 기기의 사진 고르기와 카메라를 파일 입력으로 엽니다. 누른 손길 안에서 열어야 브라우저가 막지 않아 시트를 닫으며 바로 엽니다.
- * 입력은 시트 밖에 두어 시트가 닫혀도 고른 사진을 받습니다.
+ * 입력은 시트 밖에 두어 시트가 닫혀도 고른 사진을 받습니다. 데스크톱 브라우저는 `capture`를 무시하므로 "사진 찍기"는 `onTakePhotoWithWebcam`으로 웹캠 촬영 화면을 엽니다.
  */
 export function ProfilePhotoSheet({
   isOpen,
   onClose,
   onPick,
   onResetToDefault,
+  onTakePhotoWithWebcam,
 }: ProfilePhotoSheetProps) {
   const albumInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +51,16 @@ export function ProfilePhotoSheet({
         <BottomSheetAction onClick={() => openPicker(albumInputRef.current)}>
           앨범에서 선택
         </BottomSheetAction>
-        <BottomSheetAction onClick={() => openPicker(cameraInputRef.current)}>
+        <BottomSheetAction
+          onClick={() => {
+            if (!onTakePhotoWithWebcam) {
+              openPicker(cameraInputRef.current);
+              return;
+            }
+            onClose();
+            onTakePhotoWithWebcam();
+          }}
+        >
           사진 찍기
         </BottomSheetAction>
         <BottomSheetAction

@@ -10,6 +10,7 @@ import { useHasUnreadNotice } from '@/services/notices/use-has-unread-notice';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
+import { canOpenDeviceCamera } from './device-camera';
 import { NicknameSheet } from './nickname';
 import { PhotoCalendar, PhotoCalendarError } from './photo-calendar';
 import { shiftMonth, toCalendarMonth } from './photo-calendar/calendar-month';
@@ -48,7 +49,7 @@ function toCalendarPhotos({ photoCount, days }: PhotoCalendarResponse): Calendar
  * @description 프로필 화면
  *
  * @remarks
- * 하단 탭이 없는 화면입니다. 내 정보(프로필 사진, 닉네임, 올린 사진 수)는 서버에서 읽고, 바꾼 닉네임과 프로필 사진은 서버에 저장합니다. 프로필 사진은 앨범이나 카메라로 골라 자르기 화면으로 넘기고, 기본 이미지로 되돌릴 수도 있습니다. 사진 달력은 이번 달에서 시작해 11달 전까지 넘겨 보고, 달마다 서버에서 읽습니다.
+ * 하단 탭이 없는 화면입니다. 내 정보(프로필 사진, 닉네임, 올린 사진 수)는 서버에서 읽고, 바꾼 닉네임과 프로필 사진은 서버에 저장합니다. 프로필 사진은 앨범이나 카메라로 골라 자르기 화면으로 넘기고(데스크톱 브라우저의 사진 찍기는 웹캠 촬영 화면), 기본 이미지로 되돌릴 수도 있습니다. 사진 달력은 이번 달에서 시작해 11달 전까지 넘겨 보고, 달마다 서버에서 읽습니다.
  * @internal
  * @name ProfilePage
  */
@@ -122,6 +123,14 @@ export function ProfilePage() {
           navigate('/profile/photo-crop', { state: { photoUrl } satisfies PhotoCropState });
         }}
         onResetToDefault={() => deleteProfileImage.mutate()}
+        onTakePhotoWithWebcam={
+          canOpenDeviceCamera(
+            navigator.userAgent,
+            window.matchMedia?.('(pointer: coarse)').matches ?? false,
+          )
+            ? undefined
+            : () => navigate('/profile/photo-camera')
+        }
       />
       {/* 시트는 열 때의 닉네임으로 입력칸을 채우므로 내 정보를 읽은 뒤에 그린다 */}
       {profile ? (

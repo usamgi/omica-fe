@@ -136,6 +136,7 @@ describe('ProfilePage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('서버의 내 닉네임과 올린 사진 수를 보여 준다', async () => {
@@ -269,8 +270,9 @@ describe('ProfilePage', () => {
     ['앨범에서 선택', '앨범에서 고를 사진'],
     ['사진 찍기', '찍을 사진'],
   ])(
-    '%s을 고르면 기기 화면을 열고, 고른 사진으로 사진 자르기 화면에 간다',
+    '모바일에서 %s을 고르면 기기 화면을 열고, 고른 사진으로 사진 자르기 화면에 간다',
     async (action, input) => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
       const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
       renderProfile(
         <Routes>
@@ -293,7 +295,23 @@ describe('ProfilePage', () => {
     },
   );
 
-  it('사진 찍기는 앞 카메라로 연다', () => {
+  it('데스크톱 브라우저에서 사진 찍기를 고르면 웹캠 촬영 화면으로 간다', async () => {
+    const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
+    renderProfile(
+      <Routes>
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/photo-camera" element={<p>웹캠 촬영 화면</p>} />
+      </Routes>,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: '프로필 사진 바꾸기' }));
+    await userEvent.click(screen.getByRole('button', { name: '사진 찍기' }));
+
+    expect(screen.getByText('웹캠 촬영 화면')).toBeInTheDocument();
+    expect(openPicker).not.toHaveBeenCalled();
+  });
+
+  it('모바일의 사진 찍기는 앞 카메라로 연다', () => {
     renderProfile();
 
     expect(screen.getByLabelText('찍을 사진')).toHaveAttribute('capture', 'user');
