@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { LoginPageState } from '@/pages/login/login-state';
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
@@ -25,6 +26,7 @@ const NOT_READY_MESSAGE = '아직 준비 중이에요';
  */
 export function SettingsPage() {
   const navigate = useNavigate();
+  const transitionNavigate = useTransitionNavigate();
   const showToast = useToast();
   const blockedCount = useBlockedUsersStore((state) => state.users.length);
   const notificationLabelId = useId();
@@ -70,7 +72,7 @@ export function SettingsPage() {
             label="차단 목록"
             value={`${blockedCount}명`}
             hasChevron
-            onClick={() => navigate('/settings/blocked')}
+            onClick={() => transitionNavigate('/settings/blocked')}
           />
         </SettingsCard>
         <SettingsCard>

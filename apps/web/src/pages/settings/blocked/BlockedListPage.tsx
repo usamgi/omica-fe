@@ -59,7 +59,7 @@ export function BlockedListPage() {
 
   return (
     <main
-      className={`flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)] motion-reduce:animate-none ${isExiting ? 'animate-screen-exit' : 'animate-screen-enter'}`}
+      className={`flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)] motion-reduce:animate-none ${isExiting ? 'animate-screen-exit' : ''}`}
     >
       <TopBar onBack={goBack} title="차단 목록" />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
