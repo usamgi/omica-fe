@@ -27,7 +27,8 @@ interface GroupPhotoSlideProps {
   /** 방금 붙은 이모티콘. 이 사진의 것이면 붙는 움직임을 그립니다. */
   attached: AttachedSticker | null;
   interaction: StickerInteraction;
-  onMore: () => void;
+  /** ⋯를 누르면 그 버튼과 함께 불립니다. 사진 메뉴가 버튼 아래에 뜹니다 (ROM-04r1, 04t). */
+  onMore: (button: HTMLElement) => void;
   onShoot: () => void;
 }
 
@@ -101,7 +102,7 @@ export function GroupPhotoSlide({
       <button
         type="button"
         aria-label="사진 메뉴"
-        onClick={onMore}
+        onClick={(event) => onMore(event.currentTarget)}
         className="absolute top-6 right-4 size-6 text-white-opacity-900"
       >
         <MoreIcon />
