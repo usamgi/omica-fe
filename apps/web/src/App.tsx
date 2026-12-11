@@ -1,8 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { CameraPage } from './pages/camera/CameraPage';
+import { GroupEmojiEditPage } from './pages/group-create/GroupEmojiEditPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
 import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
+import { GroupNameEditPage } from './pages/group-create/GroupNameEditPage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupDetailPage } from './pages/groups/GroupDetailPage';
 import { GroupListPage } from './pages/groups/GroupListPage';
@@ -10,6 +12,7 @@ import { GroupPhotoDetailPage } from './pages/groups/photo-detail';
 import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { InviteCodePage } from './pages/group-join/InviteCodePage';
 import { JoinGroupPage } from './pages/group-join/JoinGroupPage';
+import { GroupMembersPage, GroupSettingsPage } from './pages/group-settings';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { NoticeDetailPage, NoticeListPage } from './pages/profile/notice';
@@ -67,6 +70,10 @@ export function App() {
             <Route path="/groups/new/invite" element={<GroupInvitePage />} />
             <Route path="/groups/join" element={<InviteCodePage />} />
             <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
+            <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
+            <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
+            <Route path="/groups/:groupId/settings/name" element={<GroupNameEditPage />} />
+            <Route path="/groups/:groupId/settings/emoji" element={<GroupEmojiEditPage />} />
           </Routes>
         </div>
         <Toast />
