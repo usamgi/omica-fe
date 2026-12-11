@@ -7,6 +7,7 @@ import {
 } from '@/shared/hooks/use-transition-navigate';
 import { BellIcon } from '@/shared/icons';
 import { useTodayShotStore } from '@/shared/stores/today-shot';
+import { ListCard } from '@/shared/ui/list-card';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { MOCK_MY_PAST_UPLOAD_DATES, pickMockNotifications } from './mock/notifications';
@@ -65,25 +66,18 @@ export function NotificationsPage() {
       ) : (
         <div className="flex flex-col gap-8 px-4">
           {sections.map((section) => (
-            <section
-              key={section.label}
-              aria-label={section.label}
-              className="overflow-hidden rounded-3xl border border-grey-100 bg-white"
-            >
-              <h2 className="px-4 pt-4 text-body-l-semibold text-grey-500">{section.label}</h2>
-              <ul>
-                {section.notifications.map((notification) => (
-                  <NotificationCard
-                    key={notification.id}
-                    notification={notification}
-                    now={now}
-                    isUnread={isUnread(notification)}
-                    isPhotoHidden={isPhotoHidden(notification)}
-                    onOpen={() => transitionNavigate(notificationPath(notification))}
-                  />
-                ))}
-              </ul>
-            </section>
+            <ListCard key={section.label} title={section.label}>
+              {section.notifications.map((notification) => (
+                <NotificationCard
+                  key={notification.id}
+                  notification={notification}
+                  now={now}
+                  isUnread={isUnread(notification)}
+                  isPhotoHidden={isPhotoHidden(notification)}
+                  onOpen={() => transitionNavigate(notificationPath(notification))}
+                />
+              ))}
+            </ListCard>
           ))}
           <p className="text-center text-caption-m-medium text-grey-500">최근 30일 알림만 보여요</p>
         </div>
