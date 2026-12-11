@@ -1,25 +1,23 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { HOME_AFTER_SIGNUP_STATE } from '@/pages/home/after-signup';
 import { MAX_NICKNAME_LENGTH } from '@/pages/profile/nickname/nickname-rules';
+import { useCreateMember } from '@/services/members/use-create-member';
 import { limitCharacters } from '@/shared/lib/text-length';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TextField } from '@/shared/ui/text-field';
-import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
-
-/** 가입을 마친 뒤 갈 화면과 닉네임 저장 API가 아직 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /**
  * @description 약관 동의 다음에, 서비스에서 쓸 닉네임을 정하는 화면
  *
- * @remarks 닉네임은 프로필의 닉네임 수정과 같은 규칙(빈칸 포함 8자)을 따릅니다. 빈칸만 넣으면 `다음`을 누를 수 없습니다.
+ * @remarks 닉네임은 프로필의 닉네임 수정과 같은 규칙(빈칸 포함 8자)을 따릅니다. 빈칸만 넣으면 `다음`을 누를 수 없습니다. `다음`을 누르면 닉네임으로 가입을 마치고 홈으로 가서 방 추가 시트를 띄웁니다. 가입이 끝났으므로 뒤로 가기로 이 화면에 돌아오지 않게 기록을 바꿔 끼웁니다.
  * @name ProfileSetupPage
  */
 export function ProfileSetupPage() {
   const navigate = useNavigate();
-  const showToast = useToast();
+  const createMember = useCreateMember();
   const [nickname, setNickname] = useState('');
 
   return (
@@ -51,8 +49,15 @@ export function ProfileSetupPage() {
       </div>
       <BottomCta
         label="다음"
-        disabled={nickname.trim() === ''}
-        onClick={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+        disabled={nickname.trim() === '' || createMember.isPending}
+        onClick={() =>
+          createMember.mutate(
+            { nickname },
+            {
+              onSuccess: () => navigate('/home', { replace: true, state: HOME_AFTER_SIGNUP_STATE }),
+            },
+          )
+        }
       />
     </main>
   );

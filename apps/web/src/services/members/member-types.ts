@@ -5,3 +5,8 @@ export interface TermsAgreementRequest {
   privacy: boolean;
   marketing: boolean;
 }
+
+/** 가입을 마치는 요청. 프로필 설정에서 정한 닉네임입니다. */
+export interface MemberCreateRequest {
+  nickname: string;
+}
