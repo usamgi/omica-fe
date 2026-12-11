@@ -1,0 +1,158 @@
+import {
+  type ComponentProps,
+  type Dispatch,
+  lazy,
+  type SetStateAction,
+  Suspense,
+  useRef,
+  useState,
+} from 'react';
+
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { useToast } from '@/shared/ui/toast';
+
+import { AddRoomSheet } from './AddRoomSheet';
+import { Board, BoardViewport } from './board';
+import type { HomeBoard, TodayMission } from './home-types';
+import { HomeTopBar } from './HomeTopBar';
+import { useIntro, willPlayIntro } from './intro';
+import { TodayWord } from './today-word';
+import { useSentShotLanding } from './use-sent-shot-landing';
+
+/** 사진 상세, 방 만들기, 초대 링크 입력이 아직 없어서 이동하는 대신 띄우는 안내입니다. 이동하면 빠져나올 길 없는 빈 화면이 됩니다. */
+const NOT_READY_MESSAGE = '아직 준비 중이에요';
+
+/** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
+const DevPanel = import.meta.env.DEV
+  ? lazy(() => import('./dev/DevPanel').then((module) => ({ default: module.DevPanel })))
+  : null;
+
+interface HomeHeaderProps {
+  mission: TodayMission | null;
+  hasNewNotification: boolean;
+  /** 친구가 없으면 단어 카드를 접은 채로 시작합니다. 다만 인트로는 늘 카드가 3:4로 펼쳐지는 장면부터 보여야 해서, 인트로를 트는 진입이면 친구가 없어도 펼친 채 시작합니다. */
+  hasNoFriends: boolean;
+  /** 촬영 화면에서 보내고 돌아온 홈이면 `true`. 이때는 인트로를 틀지 않습니다. */
+  isLanding: boolean;
+}
+
+/** 홈 위쪽의 상단 막대와 오늘의 단어 카드입니다. */
+function HomeHeader({ mission, hasNewNotification, hasNoFriends, isLanding }: HomeHeaderProps) {
+  const [isIntroEntry] = useState(() => willPlayIntro(isLanding));
+
+  return (
+    <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
+      <HomeTopBar hasNewNotification={hasNewNotification} />
+      <div className="px-4">
+        <TodayWord
+          key={hasNoFriends ? 'no-friends' : 'friends'}
+          mission={mission}
+          isInitiallyFolded={hasNoFriends && !isIntroEntry}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** 마운트될 때 한 번 하얗게 번쩍입니다. 찍을 때마다 번쩍이려면 호출부가 `key`를 바꿔야 합니다. */
+function ShotFlash() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 bg-white opacity-0 motion-safe:animate-shot-flash" />
+  );
+}
+
+/** 개발 패널이 바꾼 보드. 서버에는 보내지 않습니다. */
+function useDevBoard(board: HomeBoard) {
+  const [devBoard, setDevBoard] = useState<HomeBoard | null>(null);
+  const changeBoard: Dispatch<SetStateAction<HomeBoard>> = (action) =>
+    setDevBoard((current) => (typeof action === 'function' ? action(current ?? board) : action));
+
+  return { shownBoard: devBoard ?? board, changeBoard };
+}
+
+function HomeDevTools(props: ComponentProps<NonNullable<typeof DevPanel>>) {
+  if (!DevPanel) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <DevPanel {...props} />
+    </Suspense>
+  );
+}
+
+function useAddRoomSheet(showNotReady: () => void) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return {
+    isOpen,
+    open: () => setIsOpen(true),
+    close: () => setIsOpen(false),
+    closeWithNotice: () => {
+      setIsOpen(false);
+      showNotReady();
+    },
+  };
+}
+
+interface HomeScreenProps {
+  board: HomeBoard;
+  mission: TodayMission | null;
+  hasNewNotification: boolean;
+}
+
+/**
+ * @description 데이터를 받은 뒤의 홈 화면
+ *
+ * @remarks
+ * 인트로가 처음 그릴 때 보드 칸을 찾아 움직이므로 데이터가 온 뒤에 마운트합니다.
+ * @internal
+ * @name HomeScreen
+ */
+export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenProps) {
+  const navigate = useTransitionNavigate();
+  const showToast = useToast();
+  const { shownBoard, changeBoard } = useDevBoard(board);
+  const [shotCount, setShotCount] = useState(0);
+  const landing = useSentShotLanding(shownBoard, shotCount);
+  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+
+  const addRoom = useAddRoomSheet(showNotReady);
+
+  const [introReplayCount, setIntroReplayCount] = useState(0);
+  const mainRef = useRef<HTMLElement>(null);
+  useIntro(mainRef, introReplayCount, landing.isLanding);
+
+  return (
+    <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
+      <BoardViewport>
+        <Board
+          board={landing.shownBoard}
+          onShoot={() => navigate('/camera')}
+          onOpenPhoto={showNotReady}
+          onOpenLockedPhoto={() => showToast('내 사진을 올리면 열려요', { hasCheck: false })}
+          onInvite={addRoom.open}
+          shotCount={landing.landingCount}
+        />
+      </BoardViewport>
+      <HomeHeader
+        mission={mission}
+        hasNewNotification={hasNewNotification}
+        hasNoFriends={shownBoard.friendCount === 0}
+        isLanding={landing.isLanding}
+      />
+      {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
+      <AddRoomSheet
+        isOpen={addRoom.isOpen}
+        onClose={addRoom.close}
+        onCreateRoom={addRoom.closeWithNotice}
+        onJoinWithLink={addRoom.closeWithNotice}
+      />
+      <HomeDevTools
+        board={shownBoard}
+        onChange={changeBoard}
+        onShot={() => setShotCount((count) => count + 1)}
+        onReplayIntro={() => setIntroReplayCount((count) => count + 1)}
+      />
+    </main>
+  );
+}

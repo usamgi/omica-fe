@@ -71,7 +71,7 @@ export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
       onClick={() => onOpen(photo)}
       className={`${CARD} ${PRESSABLE} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
     >
-      <img src={photo.photoUrl} alt="" className="size-full object-cover" />
+      <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
       <NameChip name={photo.authorName} />
     </button>
   );
@@ -91,7 +91,7 @@ interface FriendPhotoCardProps {
  * @description 친구 사진 칸. 열리지 않은 사진은 흐린 덮개로 가리고 클로버 창으로만 살짝 보입니다.
  *
  * @remarks
- * `photo.isOpen`이 바뀌면 덮개가 서서히 걷힙니다. 화면에서 가린 것일 뿐 사진 원본은 그대로 받습니다. 서버가 붙으면 열리지 않은 사진의 원본은 주지 않게 해야 합니다.
+ * `photo.isOpen`이 바뀌면 덮개가 서서히 걷힙니다. 화면에서 가린 것일 뿐, 서버가 열리지 않은 사진의 원본 주소도 내려 줍니다. 원본을 주지 않게 바꾸는 일은 백엔드에 요청할 일입니다.
  * @internal
  */
 export function FriendPhotoCard({
@@ -109,7 +109,12 @@ export function FriendPhotoCard({
       onClick={() => (isOpen ? onOpen(photo) : onOpenLocked(photo))}
       className={`${CARD} ${isOpen ? PRESSABLE : DRAGGABLE} shadow-400`}
     >
-      <img src={photo.photoUrl} alt="" className="absolute inset-0 size-full object-cover" />
+      <img
+        src={photo.photoUrl}
+        alt=""
+        decoding="async"
+        className="absolute inset-0 size-full object-cover"
+      />
       <span
         aria-hidden
         className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
@@ -118,10 +123,11 @@ export function FriendPhotoCard({
         <img
           src={photo.photoUrl}
           alt=""
+          decoding="async"
           className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
         />
         <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
-          <img src={photo.photoUrl} alt="" className="size-full object-cover" />
+          <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
           <span className="absolute inset-0 bg-grey-50 opacity-20" />
         </span>
       </span>

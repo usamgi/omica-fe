@@ -10,7 +10,7 @@ import { withSentShot } from './with-sent-shot';
  *
  * @remarks
  * 보낸 뒤 처음 그려진 홈에서만 내려앉고, 그때 스토어에 모션을 틀었다고 남겨 다시 들어와도 반복되지 않습니다. 이때 친구 사진은 처음에 닫아 두었다가 다음 프레임에 열어 덮개가 걷히게 합니다.
- * @param board 가짜 데이터나 개발 패널이 정한 프레임 보드
+ * @param board 서버에서 읽은 보드. 개발 서버에서는 `?mock=`의 가짜 보드나 개발 패널이 바꾼 보드
  * @param shotCount 홈에서 찍은 횟수(개발 패널)
  * @returns 그릴 프레임 보드 `shownBoard`, 내려앉는 모션을 틀 횟수 `landingCount`(늘 때마다 모션이 한 번 돕니다), 이번에 보낸 뒤 처음 그려진 홈인지 `isLanding`
  * @internal

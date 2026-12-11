@@ -5,7 +5,7 @@ const FAKE_SEND_MS = 800;
  * @description 서버가 붙기 전에 쓰는 가짜 전송
  *
  * @remarks
- * 잠깐 기다렸다가 끝납니다. 사진과 한마디는 어디에도 올리지 않습니다. 서버가 붙으면 `shared/services`의 올리기 함수로 바꿉니다.
+ * 잠깐 기다렸다가 끝납니다. 사진과 한마디는 어디에도 올리지 않습니다. 서버가 붙으면 `services`의 올리기 함수로 바꿉니다.
  * @internal
  */
 export function fakeSendPhoto() {
