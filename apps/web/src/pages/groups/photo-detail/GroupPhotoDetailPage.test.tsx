@@ -1,9 +1,28 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '@/shared/api/api-fetch';
 
 import { GroupPhotoDetailPage } from './GroupPhotoDetailPage';
+import { getMockGroupPhotos } from './mock/group-photos';
+
+/** 서버 대신 가짜 그룹 사진을 돌려준다. 테스트마다 읽는 중이나 실패로 바꿀 수 있다. */
+const dataState = vi.hoisted(() => ({ override: null as Record<string, unknown> | null }));
+
+vi.mock('./use-group-photo-data', () => ({
+  useGroupPhotoData: (groupId: string, date: string) =>
+    dataState.override ?? {
+      data: getMockGroupPhotos(groupId, date),
+      isPending: false,
+      error: null,
+    },
+}));
+
+afterEach(() => {
+  dataState.override = null;
+});
 
 function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
@@ -36,6 +55,30 @@ async function swipe(from: number, to: number) {
 function currentSlide() {
   return screen.getByRole('listitem');
 }
+
+describe('GroupPhotoDetailPage 서버에서 읽기', () => {
+  it('그룹 사진을 읽는 동안에는 사진 대신 빈 화면을 보인다', () => {
+    dataState.override = { data: undefined, isPending: true, error: null };
+
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('region', { name: '사진' })).not.toBeInTheDocument();
+  });
+
+  it('읽기에 실패하면 서버가 준 코드로 에러 안내를 보인다', () => {
+    dataState.override = {
+      data: undefined,
+      isPending: false,
+      error: new ApiError(404, '', { code: 'PHOTO_DELETED' }),
+    };
+
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    expect(screen.getByText('앗, 문제가 생겼어요')).toBeInTheDocument();
+    expect(screen.getByText('PHOTO_DELETED')).toBeInTheDocument();
+  });
+});
 
 describe('GroupPhotoDetailPage', () => {
   it('누른 사진부터 그룹 이름, 올린 사람, 한마디, 내 이모티콘 수를 보여 준다', () => {

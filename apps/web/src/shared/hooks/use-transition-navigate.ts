@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router';
 /**
  * 새 화면이 위로 덮이며 들어오면 `forward`, 지금 화면이 걷히며 뒤 화면이 드러나면 `back`입니다.
  * `fade`는 제자리에서 지금 화면만 흐려지며 새 화면이 드러납니다. 스플래시처럼 앞뒤 관계가 없는 이동에 씁니다.
+ * `rise`는 새 화면이 조금 아래에서 떠오르며 커집니다. 홈에서 사진 상세를 열 때처럼 지금 화면 위에 펼쳐 보는 이동에 씁니다.
  */
-export type ScreenDirection = 'forward' | 'back' | 'fade';
+export type ScreenDirection = 'forward' | 'back' | 'fade' | 'rise';
 
 /**
  * @description 화면 전환 효과(View Transitions)로 감싸 화면을 바꿉니다.

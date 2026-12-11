@@ -2,10 +2,13 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
-import { servFetchMyRooms } from './rooms-services';
+import { servFetchMyRooms, servFetchRoomDetail } from './rooms-services';
 
 /** 오늘 올린 인원이 언제든 바뀌어 화면에 다시 들어오면 새로 읽습니다. */
 const ROOMS_STALE_TIME_MS = 30_000;
+
+/** 그룹 이름과 내 닉네임은 그룹 설정에서만 바뀌어 자주 읽지 않습니다. */
+const ROOM_DETAIL_STALE_TIME_MS = 5 * 60_000;
 
 /** 그룹 도메인의 쿼리 */
 export const roomsQueries = {
@@ -15,5 +18,11 @@ export const roomsQueries = {
       queryFn: ({ signal }) => servFetchMyRooms(signal),
       staleTime: ROOMS_STALE_TIME_MS,
       ...PHOTO_URL_CACHE,
+    }),
+  detail: (roomId: string) =>
+    queryOptions({
+      queryKey: ['rooms', 'detail', roomId] as const,
+      queryFn: ({ signal }) => servFetchRoomDetail(roomId, signal),
+      staleTime: ROOM_DETAIL_STALE_TIME_MS,
     }),
 };

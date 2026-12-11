@@ -24,3 +24,10 @@ export interface RoomCreateResponse {
   inviteUrl: string;
   createdAt: string;
 }
+
+export interface RoomDetailResponse {
+  roomId: string;
+  name: string;
+  /** 이 그룹에서 쓰는 내 닉네임 */
+  myNickname: string;
+}
