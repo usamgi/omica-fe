@@ -24,6 +24,12 @@
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   --animate-shot-flash: shot-flash 450ms ease-out;
   --animate-invite-pop: invite-pop 420ms var(--ease-pop);
+  /** 사진 상세 이모티콘 붙기(ROM-04b). 작게 투명 → 115% → 제자리 */
+  --animate-sticker-attach: sticker-attach 420ms var(--ease-pop) both;
+  /** 방금 붙은 이모티콘 둘레의 흰 원이 퍼지며 사라진다 */
+  --animate-sticker-ring: sticker-ring 700ms var(--ease-screen) both;
+  /** 겹쳐서 비켜 붙었을 때 손 뗀 자리의 터치 자국(ROM-04p) */
+  --animate-sticker-touch: sticker-touch 700ms ease-out both;
   --animate-screen-enter:
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
@@ -54,6 +60,50 @@
   @keyframes screen-slide-out {
     to {
       translate: 24px 0;
+    }
+  }
+
+  @keyframes sticker-attach {
+    0% {
+      scale: 0.2;
+      opacity: 0;
+    }
+    60% {
+      scale: 1.15;
+      opacity: 1;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+
+  @keyframes sticker-ring {
+    0% {
+      scale: 0.55;
+      opacity: 0;
+    }
+    25% {
+      scale: 1;
+      opacity: 1;
+    }
+    70% {
+      scale: 1.08;
+      opacity: 0.9;
+    }
+    100% {
+      scale: 1.35;
+      opacity: 0;
+    }
+  }
+
+  @keyframes sticker-touch {
+    from {
+      scale: 0.6;
+      opacity: 1;
+    }
+    to {
+      scale: 1.2;
+      opacity: 0;
     }
   }
 

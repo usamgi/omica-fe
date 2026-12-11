@@ -4,9 +4,15 @@ import { TOAST_DURATION_MS } from '@/shared/ui/toast/toast-store';
 
 export interface PhotoToastState {
   message: string;
+  /** 반응을 보냈을 때 문구 왼쪽에 붙는 이모티콘 */
+  emoji?: string;
   isOpen: boolean;
   /** 띄울 때마다 바뀝니다. 같은 문구를 다시 띄워도 새 알림으로 읽히게 합니다. */
   showCount: number;
+}
+
+interface PhotoToastOptions {
+  emoji?: string;
 }
 
 /**
@@ -20,9 +26,9 @@ export function usePhotoToast() {
 
   useEffect(() => () => clearTimeout(hideTimerRef.current), []);
 
-  const show = useCallback((message: string) => {
+  const show = useCallback((message: string, { emoji }: PhotoToastOptions = {}) => {
     clearTimeout(hideTimerRef.current);
-    setToast((prev) => ({ message, isOpen: true, showCount: prev.showCount + 1 }));
+    setToast((prev) => ({ message, emoji, isOpen: true, showCount: prev.showCount + 1 }));
     hideTimerRef.current = setTimeout(
       () => setToast((prev) => ({ ...prev, isOpen: false })),
       TOAST_DURATION_MS,

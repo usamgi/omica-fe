@@ -58,13 +58,83 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByText('내 이모티콘 0 / 5')).toBeInTheDocument();
   });
 
-  it('열린 사진에서 아직 없는 기능을 누르면 준비 중이라고 알린다', async () => {
+  it('이모티콘을 탭하면 사진에 붙고, 올린 사람에게 반응을 보냈다고 알린다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
 
-    await user.click(screen.getByRole('button', { name: '😍 붙이기' }));
+    await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('도윤님에게 반응을 보냈어요');
+    expect(currentSlide()).toHaveTextContent('🔥');
+    expect(screen.getByText('내 이모티콘 2 / 5')).toBeInTheDocument();
+  });
+
+  it('내 사진에 붙이면 나에게 반응을 보냈다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(screen.getByRole('button', { name: '😂 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('나에게 반응을 보냈어요');
+  });
+
+  it('내 이모티콘이 5개면 더 붙이지 않고 한도를 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const fire = screen.getByRole('button', { name: '🔥 붙이기' });
+
+    for (let i = 0; i < 4; i += 1) await user.click(fire);
+    expect(screen.getByText('내 이모티콘 5 / 5')).toBeInTheDocument();
+
+    await user.click(fire);
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '이모티콘은 한 사진에 5개까지 붙일 수 있어요',
+    );
+    expect(screen.getByText('내 이모티콘 5 / 5')).toBeInTheDocument();
+  });
+
+  it('이모티콘 더보기는 아직 준비 중이라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+  });
+
+  it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '이모티콘 숨기기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('이모티콘을 숨겼어요');
+
+    await swipe(300, 200);
+    await user.click(screen.getByRole('button', { name: '이모티콘 보이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('이모티콘이 다시 보여요');
+    expect(screen.getByRole('button', { name: '이모티콘 숨기기' })).toBeInTheDocument();
+  });
+
+  it('가려진 사진에서 이모티콘을 누르면 붙이지 않고, 숨기기를 누르면 막는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/college/photos/2026-11-26/chaewon');
+
+    await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '내 사진을 올리면 반응을 남길 수 있어요',
+    );
+    expect(currentSlide()).not.toHaveTextContent('🔥');
+
+    await user.click(screen.getByRole('button', { name: '이모티콘 숨기기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '내 사진을 올리면 반응·한마디를 남길 수 있어요',
+    );
+    expect(screen.getByRole('button', { name: '이모티콘 숨기기' })).toBeInTheDocument();
   });
 
   it('내가 안 올린 날의 사진은 가리고 반응 수를 보여 주며, 반응을 남기려 하면 막는다', async () => {
