@@ -1,0 +1,93 @@
+/**
+ * 이모티콘 자리를 정하는 계산입니다. 시안의 사진 카드(370 × 493) 기준 px로 계산하고, 저장할 때는 0~1 비율로 바꿉니다.
+ */
+
+export interface PhotoPoint {
+  x: number;
+  y: number;
+}
+
+/** 시안의 사진 카드 크기 */
+export const PHOTO_SIZE = { width: 370, height: 493 } as const;
+
+/** 이모티콘 가운데가 사진 가장자리에서 이만큼 안쪽에 있어야 합니다. */
+const EDGE_INSET = 20;
+
+/** 이모티콘 줄을 탭하면 붙는 자리 (ROM-04b) */
+export const TAP_POINT: PhotoPoint = { x: 185, y: 240 };
+
+/** 다른 이모티콘 가운데가 이 거리 안에 있으면 찬 자리입니다. */
+const OCCUPIED_DISTANCE = 26;
+
+/** 빈 곳을 찾을 때 놓은 자리에서 차례로 넓혀 보는 반지름 (ROM-04p) */
+const SEARCH_RADII = [26, 36, 48, 62, 80];
+
+/** 고리마다 맨 위부터 시계 방향으로 45°씩 8방향을 봅니다. */
+const SEARCH_DIRECTIONS = 8;
+
+/** 사진 밖으로 나간 자리를 가장자리 안쪽 범위로 당깁니다. */
+export function clampToPhoto({ x, y }: PhotoPoint): PhotoPoint {
+  return {
+    x: Math.min(Math.max(x, EDGE_INSET), PHOTO_SIZE.width - EDGE_INSET),
+    y: Math.min(Math.max(y, EDGE_INSET), PHOTO_SIZE.height - EDGE_INSET),
+  };
+}
+
+function isOccupied(point: PhotoPoint, others: readonly PhotoPoint[]) {
+  return others.some(
+    (other) => Math.hypot(other.x - point.x, other.y - point.y) < OCCUPIED_DISTANCE,
+  );
+}
+
+/**
+ * @description 새 이모티콘을 붙일 자리를 찾습니다.
+ *
+ * @remarks
+ * 놓은 자리가 비었으면 그대로 붙습니다. 찼으면 반지름 26, 36, 48, 62, 80px 고리를 차례로 돌며 맨 위부터 시계 방향 8방향 중 처음 빈 곳에 붙습니다.
+ * 모든 자리가 찼으면 놓은 자리에 겹쳐 붙습니다. 이미 붙은 것을 옮길 때는 쓰지 않습니다.
+ * @param others 이미 붙은 이모티콘의 가운데 (px)
+ */
+export function findFreeSpot(dropped: PhotoPoint, others: readonly PhotoPoint[]): PhotoPoint {
+  const origin = clampToPhoto(dropped);
+  if (!isOccupied(origin, others)) return origin;
+
+  for (const radius of SEARCH_RADII) {
+    for (let step = 0; step < SEARCH_DIRECTIONS; step += 1) {
+      const angle = (step * 2 * Math.PI) / SEARCH_DIRECTIONS;
+      const candidate = clampToPhoto({
+        x: origin.x + radius * Math.sin(angle),
+        y: origin.y - radius * Math.cos(angle),
+      });
+      if (!isOccupied(candidate, others)) return candidate;
+    }
+  }
+  return origin;
+}
+
+/** 0~1 비율을 시안 사진 px로 바꿉니다. */
+export function ratioToPoint({ x, y }: PhotoPoint): PhotoPoint {
+  return { x: x * PHOTO_SIZE.width, y: y * PHOTO_SIZE.height };
+}
+
+/** 시안 사진 px를 0~1 비율로 바꿉니다. 서버에 보내는 좌표입니다. */
+export function pointToRatio({ x, y }: PhotoPoint): PhotoPoint {
+  return { x: x / PHOTO_SIZE.width, y: y / PHOTO_SIZE.height };
+}
+
+interface CardRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * @description 손가락을 뗀 화면 좌표를 시안 사진 px로 바꿉니다. 사진 카드 밖이면 `null`입니다.
+ * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
+ */
+export function clientToPhotoPoint(client: PhotoPoint, card: CardRect): PhotoPoint | null {
+  const x = client.x - card.left;
+  const y = client.y - card.top;
+  if (x < 0 || y < 0 || x > card.width || y > card.height) return null;
+  return { x: (x / card.width) * PHOTO_SIZE.width, y: (y / card.height) * PHOTO_SIZE.height };
+}

@@ -8,6 +8,8 @@ export interface PhotoSticker {
   y: number;
   /** 내가 붙였는지. '내 이모티콘 n / 5'를 셉니다. */
   isMine: boolean;
+  /** 붙일 때 살짝 돌아간 각도(°). -10 ~ 10입니다. */
+  rotation?: number;
 }
 
 /** 사진 상세에서 넘겨 보는 사진 한 장 */
@@ -23,6 +25,8 @@ export interface GroupPhoto {
   caption?: string;
   stickers: PhotoSticker[];
   commentCount: number;
+  /** 내가 올린 사진인지. 반응 토스트를 '나에게'로 씁니다. */
+  isMine: boolean;
   /** 그날 내가 사진을 안 올려 가려졌는지 */
   isLocked: boolean;
 }
