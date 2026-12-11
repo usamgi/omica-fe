@@ -36,11 +36,15 @@ function photo(photoId: string, isOpen: boolean): RoomPhotoResponse {
   };
 }
 
-function renderDay() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderDay(
+  photoId = 'a',
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(QueryClientProvider, { client: queryClient }, children);
-  const { result } = renderHook(() => useRoomDayPhotos('r-1', '2026-12-12'), { wrapper });
+  const { result } = renderHook(() => useRoomDayPhotos('r-1', '2026-12-12', photoId), {
+    wrapper,
+  });
 
   return { result, queryClient };
 }
@@ -68,7 +72,7 @@ describe('useRoomDayPhotos', () => {
     });
     vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
 
-    const { result } = renderDay();
+    const { result } = renderDay('open');
 
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['open', 'locked']);
@@ -141,5 +145,40 @@ describe('useRoomDayPhotos', () => {
     );
     expect(result.current.isPending).toBe(false);
     expect(servFetchPhotoDetail).toHaveBeenCalledWith('r-1', 'new', expect.anything());
+  });
+
+  it('캐시의 목록에 처음 볼 사진이 없으면 에러 없이 다시 읽은 목록을 기다린다', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(photoQueries.ofDay('r-1', '2026-12-12').queryKey, {
+      content: [photo('a', false)],
+    });
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+    vi.mocked(servFetchRoomPhotos).mockResolvedValue({
+      content: [photo('new', true), photo('a', false)],
+    });
+    vi.mocked(servFetchPhotoDetail).mockResolvedValue({
+      photoId: 'new',
+      isOpen: true,
+      reactions: [],
+    });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+
+    const { result } = renderDay('new', queryClient);
+
+    expect(result.current).toMatchObject({ data: undefined, isPending: true, error: null });
+    await waitFor(() =>
+      expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['new', 'a']),
+    );
+    expect(result.current.data?.reactions).toEqual({ new: [] });
+  });
+
+  it('다시 읽어도 처음 볼 사진이 없으면 데이터와 에러 없이 읽기를 마친다', async () => {
+    vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+    vi.mocked(servFetchRoomPhotos).mockResolvedValue({ content: [photo('a', false)] });
+
+    const { result } = renderDay('gone');
+
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current).toMatchObject({ data: undefined, error: null });
   });
 });
