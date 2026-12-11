@@ -14,6 +14,7 @@ import { PhotoCropPage } from './pages/profile/photo-crop';
 import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
+import { OAuthCallbackPage } from './pages/oauth/OAuthCallbackPage';
 import { SettingsPage } from './pages/settings';
 import { BlockedListPage } from './pages/settings/blocked';
 import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
@@ -31,6 +32,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<SplashPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/terms/:termId" element={<TermDetailPage />} />
             <Route path="/profile-setup" element={<ProfileSetupPage />} />

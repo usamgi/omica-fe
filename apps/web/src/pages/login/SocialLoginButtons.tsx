@@ -1,32 +1,35 @@
+import type { SocialProvider } from '@/shared/api/auth-api';
 import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 import { Button } from '@/shared/ui/button';
 
 interface SocialLoginButtonsProps {
   /** Apple 로그인은 iOS 앱에서만 보여 준다 */
   showApple: boolean;
-  /** 어느 버튼을 눌러도 불립니다. 실제 로그인이 붙기 전까지 다음 화면으로만 넘어갑니다. */
-  onLogin: () => void;
+  /** 카카오, Google 버튼을 누르면 불립니다. */
+  onLogin: (provider: SocialProvider) => void;
+  /** Apple 버튼을 누르면 불립니다. 백엔드에 Apple 로그인이 없어 따로 받습니다. */
+  onAppleLogin: () => void;
 }
 
 /**
  * @description 카카오, Google, Apple 로그인 버튼
  *
- * @remarks 실제 로그인은 백엔드 명세를 받은 뒤 붙인다. 지금은 누르면 `onLogin`만 부른다.
+ * @remarks 카카오, Google은 `onLogin`에 어느 쪽인지 넘깁니다.
  * @name SocialLoginButtons
  */
-export function SocialLoginButtons({ showApple, onLogin }: SocialLoginButtonsProps) {
+export function SocialLoginButtons({ showApple, onLogin, onAppleLogin }: SocialLoginButtonsProps) {
   return (
     <div className="flex flex-col gap-4 px-4">
-      <Button variant="kakao" onClick={onLogin}>
+      <Button variant="kakao" onClick={() => onLogin('kakao')}>
         <KakaoIcon />
         카카오로 계속하기
       </Button>
-      <Button variant="outline" onClick={onLogin}>
+      <Button variant="outline" onClick={() => onLogin('google')}>
         <GoogleIcon />
         Google로 계속하기
       </Button>
       {showApple ? (
-        <Button variant="apple" onClick={onLogin}>
+        <Button variant="apple" onClick={onAppleLogin}>
           <AppleIcon />
           Apple로 계속하기
         </Button>
