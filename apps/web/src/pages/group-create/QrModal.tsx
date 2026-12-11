@@ -3,11 +3,11 @@ import { useRef } from 'react';
 import { CloseIcon, DownloadIcon } from '@/shared/icons';
 import { useCloseOnEscape } from '@/shared/lib/use-close-on-escape';
 import { useFocusTrap } from '@/shared/lib/use-focus-trap';
+import { GroupProfile } from '@/shared/ui/group-profile';
 import { Scrim } from '@/shared/ui/scrim';
 import { useToast } from '@/shared/ui/toast';
 
 import qrMock from './assets/qr-mock.png';
-import { GroupProfile } from './GroupProfile';
 
 interface QrModalProps {
   isOpen: boolean;

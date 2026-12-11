@@ -4,12 +4,12 @@ import { useNavigate } from 'react-router';
 import { KakaoIcon, QrIcon } from '@/shared/icons';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { Button } from '@/shared/ui/button';
+import { GroupProfile } from '@/shared/ui/group-profile';
 import { PageTitle } from '@/shared/ui/page-title';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
-import { GroupProfile } from './GroupProfile';
 import { buildInviteMessage, formatCreatedDate, INVITE_MOCK } from './invite';
 import { InviteLinkField } from './InviteLinkField';
 import { QrModal } from './QrModal';
