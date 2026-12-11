@@ -14,6 +14,9 @@ import { GroupInvitePage } from './GroupInvitePage';
 vi.mock('./invite-qr', () => ({ createInviteQrImage: vi.fn() }));
 vi.mock('./kakao-share', () => ({ preloadKakaoSdk: vi.fn(), shareInviteToKakao: vi.fn() }));
 
+/** 서버의 inviteUrl이 아니라 지금 띄운 웹 주소로 만든 초대 링크 */
+const INVITE_LINK = `${window.location.origin}/invite/AB12CD34`;
+
 const QR_IMAGE = 'data:image/png;base64,qr';
 
 const CREATED_ROOM = {
@@ -24,7 +27,7 @@ const CREATED_ROOM = {
   memberCount: 1,
   maxMembers: 8,
   inviteCode: 'AB12CD34',
-  inviteUrl: 'https://omica.app/i/AB12CD34',
+  inviteUrl: 'http://server.example.com/i/AB12CD34',
   createdAt: '2026-12-11T03:00:00Z',
 };
 
@@ -59,7 +62,7 @@ describe('GroupInvitePage', () => {
       screen.getByRole('heading', { name: "'우3기' 그룹이 만들어졌어요" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/8명까지 참여할 수 있어요/)).toBeInTheDocument();
-    expect(screen.getByText('https://omica.app/i/AB12CD34')).toBeInTheDocument();
+    expect(screen.getByText(INVITE_LINK)).toBeInTheDocument();
     expect(screen.getByText('개설일: 2026.12.11')).toBeInTheDocument();
   });
 
@@ -80,7 +83,7 @@ describe('GroupInvitePage', () => {
     const copied = await navigator.clipboard.readText();
     expect(copied).toContain("서현님이 '우3기' 그룹에 초대했어요.");
     expect(copied).toContain('초대 코드: AB12CD34');
-    expect(copied).toContain('https://omica.app/i/AB12CD34');
+    expect(copied).toContain(INVITE_LINK);
     expect(screen.getByRole('status')).toHaveTextContent('링크 복사 완료');
   });
 
@@ -102,7 +105,7 @@ describe('GroupInvitePage', () => {
 
     expect(shareInviteToKakao).toHaveBeenCalledWith({
       text: "서현님이 '우3기' 그룹에 초대했어요.\n오미카에서 함께 오늘의 미션을 찍어봐요!📸\n초대 코드: AB12CD34",
-      link: 'https://omica.app/i/AB12CD34',
+      link: INVITE_LINK,
     });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
@@ -122,7 +125,7 @@ describe('GroupInvitePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
 
     const dialog = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
-    expect(createInviteQrImage).toHaveBeenCalledWith('https://omica.app/i/AB12CD34');
+    expect(createInviteQrImage).toHaveBeenCalledWith(INVITE_LINK);
     expect(await within(dialog).findByRole('img', { name: '초대 QR코드' })).toHaveAttribute(
       'src',
       QR_IMAGE,
