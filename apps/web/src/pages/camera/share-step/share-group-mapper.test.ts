@@ -7,8 +7,18 @@ import { toGroupSections } from './share-group-mapper';
 const room = (roomId: string, isFavorite: boolean): RoomSummaryResponse => ({
   roomId,
   name: `${roomId} 이름`,
-  isFavorite,
+  emoji: '🐣',
+  memberCount: 4,
+  maxMembers: 10,
+  uploadedToday: false,
+  isOpen: false,
   todayUploadedCount: 3,
+  newReactionCount: 0,
+  members: [],
+  isFavorite,
+  shareCount: 0,
+  joinedAt: '2026-12-01T00:00:00Z',
+  createdAt: '2026-12-01T00:00:00Z',
 });
 
 describe('toGroupSections', () => {

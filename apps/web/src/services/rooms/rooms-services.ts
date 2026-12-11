@@ -4,6 +4,8 @@ import type {
   RoomCreateRequest,
   RoomCreateResponse,
   RoomDetailResponse,
+  RoomMemberResponse,
+  RoomMissionResponse,
   RoomSummaryResponse,
 } from './rooms-types';
 
@@ -29,10 +31,44 @@ export function servCreateRoom(body: RoomCreateRequest) {
 }
 
 /**
- * @description 그룹 하나의 이름과 이 그룹에서 쓰는 내 닉네임을 읽습니다.
+ * @description 그룹 하나의 이름, 이모지, 즐겨찾기와 이 그룹에서 쓰는 내 닉네임을 읽습니다.
  * @throws {ApiError} 그룹 멤버가 아니면 `NOT_ROOM_MEMBER`
  * @public
  */
 export function servFetchRoomDetail(roomId: string, signal?: AbortSignal) {
   return apiFetch<RoomDetailResponse>(`/api/v1/rooms/${encodeURIComponent(roomId)}`, { signal });
+}
+
+/**
+ * @description 그룹 상세의 날짜 탭에 쓸 미션 날짜를 읽습니다.
+ *
+ * @remarks 내가 들어온 날부터 오고, 오늘이 맨 앞입니다.
+ * @public
+ */
+export function servFetchRoomMissions(roomId: string, signal?: AbortSignal) {
+  return apiFetch<RoomMissionResponse[]>(`/api/v1/rooms/${encodeURIComponent(roomId)}/missions`, {
+    signal,
+  });
+}
+
+/**
+ * @description 그룹 멤버를 읽습니다. 오늘 아직 안 올린 친구 칸에 씁니다.
+ * @public
+ */
+export function servFetchRoomMembers(roomId: string, signal?: AbortSignal) {
+  return apiFetch<RoomMemberResponse[]>(`/api/v1/rooms/${encodeURIComponent(roomId)}/members`, {
+    signal,
+  });
+}
+
+/**
+ * @description 그룹을 즐겨찾기에 넣거나 뺍니다.
+ *
+ * @remarks 넣을 때 `PUT`, 뺄 때 `DELETE`이고 둘 다 응답 본문이 없습니다.
+ * @public
+ */
+export function servSetRoomFavorite(roomId: string, isFavorite: boolean) {
+  return apiFetch<void>(`/api/v1/rooms/${encodeURIComponent(roomId)}/favorite`, {
+    method: isFavorite ? 'PUT' : 'DELETE',
+  });
 }

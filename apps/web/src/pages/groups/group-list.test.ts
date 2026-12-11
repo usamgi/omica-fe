@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import type { RoomSummaryResponse } from '@/services/rooms/rooms-types';
+
 import {
   countGroups,
   describeToday,
   filterGroups,
   type GroupSummary,
   sortGroups,
+  toGroupSummary,
 } from './group-list';
 
 function makeGroup(overrides: Partial<GroupSummary> & Pick<GroupSummary, 'id'>): GroupSummary {
@@ -69,6 +72,61 @@ describe('sortGroups', () => {
       '최근',
       '오래전',
     ]);
+  });
+
+  it('그룹이 없으면 빈 목록이다', () => {
+    expect(sortGroups([])).toEqual([]);
+  });
+});
+
+describe('toGroupSummary', () => {
+  it('서버 그룹을 카드 모양으로 바꾸고, 오늘 올린 멤버만 사진을 둔다', () => {
+    const room: RoomSummaryResponse = {
+      roomId: 'r-1',
+      name: '대학 동기',
+      emoji: '🐣',
+      memberCount: 2,
+      maxMembers: 10,
+      uploadedToday: true,
+      isOpen: true,
+      todayUploadedCount: 1,
+      newReactionCount: 0,
+      members: [
+        {
+          memberId: 'm-1',
+          nickname: '유진',
+          profileImageUrl: null,
+          uploadedToday: true,
+          uploadedAt: '2026-12-12T03:00:00Z',
+          thumbnailUrl: 'https://cdn.example.com/yujin.jpg',
+          isOpen: true,
+        },
+        {
+          memberId: 'm-2',
+          nickname: '상은',
+          profileImageUrl: null,
+          uploadedToday: false,
+          uploadedAt: null,
+          thumbnailUrl: null,
+          isOpen: false,
+        },
+      ],
+      isFavorite: true,
+      shareCount: 3,
+      joinedAt: '2026-12-01T00:00:00Z',
+      createdAt: '2026-12-01T00:00:00Z',
+    };
+
+    expect(toGroupSummary(room)).toEqual({
+      id: 'r-1',
+      name: '대학 동기',
+      isFavorite: true,
+      isOpen: true,
+      members: [
+        { id: 'm-1', name: '유진', photo: 'https://cdn.example.com/yujin.jpg' },
+        { id: 'm-2', name: '상은' },
+      ],
+    });
   });
 });
 

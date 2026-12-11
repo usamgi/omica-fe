@@ -33,4 +33,5 @@ export { default as SearchIcon } from './SearchIcon';
 export { default as SettingsIcon } from './SettingsIcon';
 export { default as ShareIcon } from './ShareIcon';
 export { default as StarIcon } from './StarIcon';
+export { default as StarOutlineIcon } from './StarOutlineIcon';
 export { default as TrashIcon } from './TrashIcon';

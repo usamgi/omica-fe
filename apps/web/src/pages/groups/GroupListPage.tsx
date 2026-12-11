@@ -1,23 +1,32 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { roomsQueries } from '@/services/rooms/queries';
 import { PlusIcon } from '@/shared/icons';
 
 import { GroupCard } from './GroupCard';
 import { GroupFilterChips } from './GroupFilterChips';
-import { countGroups, filterGroups, type GroupFilter, sortGroups } from './group-list';
-import { MOCK_GROUPS } from './mock/groups';
+import {
+  countGroups,
+  filterGroups,
+  type GroupFilter,
+  sortGroups,
+  toGroupSummary,
+} from './group-list';
 
 /**
  * @description 탭바의 그룹 화면. 내가 속한 그룹을 카드로 늘어놓고 열림과 잠김으로 거릅니다.
  *
- * @remarks 그룹 API가 없어서 목 데이터를 씁니다. 탭 루트 화면이라 뒤로 가기가 없고, 아래는 탭바에 가리지 않게 비워 둡니다.
+ * @remarks 내 그룹 목록(`GET /api/v1/rooms`)을 즐겨찾기를 맨 위에 두고, 그 안팎은 서버가 준 순서대로 보여 줍니다. 탭 루트 화면이라 뒤로 가기가 없고, 아래는 탭바에 가리지 않게 비워 둡니다.
  * @name GroupListPage
  */
 export function GroupListPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<GroupFilter>('all');
-  const groups = sortGroups(MOCK_GROUPS);
+  const rooms = useQuery(roomsQueries.list());
+  const groups = sortGroups((rooms.data ?? []).map(toGroupSummary));
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
@@ -35,13 +44,21 @@ export function GroupListPage() {
         </header>
         <GroupFilterChips selected={filter} counts={countGroups(groups)} onSelect={setFilter} />
       </div>
-      <ul className="flex flex-col gap-4 px-4">
-        {filterGroups(groups, filter).map((group) => (
-          <li key={group.id}>
-            <GroupCard group={group} />
-          </li>
-        ))}
-      </ul>
+      {rooms.data ? (
+        <ul className="flex flex-col gap-4 px-4">
+          {filterGroups(groups, filter).map((group) => (
+            <li key={group.id}>
+              <GroupCard group={group} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <GroupListFallback
+          isPending={rooms.isPending}
+          error={rooms.error}
+          onRetry={() => void rooms.refetch()}
+        />
+      )}
     </main>
   );
 }
