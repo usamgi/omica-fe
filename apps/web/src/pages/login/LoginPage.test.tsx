@@ -73,14 +73,20 @@ describe('LoginPage', () => {
   it.each([
     ['카카오로 계속하기', 'kakao'],
     ['Google로 계속하기', 'google'],
-  ])('%s를 누르면 백엔드 소셜 로그인으로 보낸다', async (name, provider) => {
-    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
-    renderWithRouter(<LoginPage />);
+  ])(
+    '%s를 누르면 지금 사이트로 돌아오도록 백엔드 소셜 로그인으로 보낸다',
+    async (name, provider) => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
+      renderWithRouter(<LoginPage />);
 
-    await userEvent.click(screen.getByRole('button', { name }));
+      await userEvent.click(screen.getByRole('button', { name }));
 
-    expect(redirectTo).toHaveBeenCalledWith(`https://api.test/oauth2/authorization/${provider}`);
-  });
+      const redirect = encodeURIComponent(window.location.origin);
+      expect(redirectTo).toHaveBeenCalledWith(
+        `https://api.test/oauth2/authorization/${provider}?redirect=${redirect}`,
+      );
+    },
+  );
 
   it('Apple을 누르면 로그인 직후임을 알리며 약관 동의로 간다', async () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone) OmicaApp/ios' });
