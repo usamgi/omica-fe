@@ -7,7 +7,6 @@ import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
 import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
 import { useRoomFavorite } from '@/services/rooms/use-room-favorite';
-import { ApiError } from '@/shared/api/api-fetch';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
@@ -17,16 +16,7 @@ import { EmptyDay } from './EmptyDay';
 import { GroupDetailTopBar } from './GroupDetailTopBar';
 import { buildDaySlots, describeWord } from './mission-day';
 import { MissionDateTabs } from './MissionDateTabs';
-
-const NOT_FOUND_STATUS = 404;
-
-/** 그룹이 없거나 내가 멤버가 아니라 다시 해 봐도 소용없는 실패인지 봅니다. */
-function isMissingRoom(error: unknown) {
-  return (
-    error instanceof ApiError &&
-    (error.code === 'NOT_ROOM_MEMBER' || error.status === NOT_FOUND_STATUS)
-  );
-}
+import { isMissingRoom } from './room-error';
 
 /**
  * @description 그룹 상세 화면. 날짜 탭으로 그날의 단어와 멤버 사진을 봅니다.
