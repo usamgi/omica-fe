@@ -60,3 +60,15 @@ export function servFetchRoomMembers(roomId: string, signal?: AbortSignal) {
     signal,
   });
 }
+
+/**
+ * @description 그룹을 즐겨찾기에 넣거나 뺍니다.
+ *
+ * @remarks 넣을 때 `PUT`, 뺄 때 `DELETE`이고 둘 다 응답 본문이 없습니다.
+ * @public
+ */
+export function servSetRoomFavorite(roomId: string, isFavorite: boolean) {
+  return apiFetch<void>(`/api/v1/rooms/${encodeURIComponent(roomId)}/favorite`, {
+    method: isFavorite ? 'PUT' : 'DELETE',
+  });
+}

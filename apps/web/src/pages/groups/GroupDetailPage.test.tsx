@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,7 @@ import {
   servFetchRoomDetail,
   servFetchRoomMembers,
   servFetchRoomMissions,
+  servSetRoomFavorite,
 } from '@/services/rooms/rooms-services';
 import type {
   RoomDetailResponse,
@@ -26,6 +27,7 @@ vi.mock('@/services/rooms/rooms-services', () => ({
   servFetchRoomDetail: vi.fn(),
   servFetchRoomMissions: vi.fn(),
   servFetchRoomMembers: vi.fn(),
+  servSetRoomFavorite: vi.fn(),
 }));
 vi.mock('@/services/photos/photo-services', () => ({ servFetchRoomPhotos: vi.fn() }));
 
@@ -102,8 +104,11 @@ function photo(
 }
 
 /** 오늘은 상은만 올렸고(내가 안 올려 가려짐), 지난 가위바위보 날은 나와 상은이 올렸습니다. */
-function serveRoom({ today = TODAY }: { today?: RoomMissionResponse } = {}) {
-  vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
+function serveRoom({
+  today = TODAY,
+  isFavorite = true,
+}: { today?: RoomMissionResponse; isFavorite?: boolean } = {}) {
+  vi.mocked(servFetchRoomDetail).mockResolvedValue({ ...ROOM, isFavorite });
   vi.mocked(servFetchRoomMissions).mockResolvedValue([today, EMPTY_DAY, PAST_DAY]);
   vi.mocked(servFetchRoomMembers).mockResolvedValue(MEMBERS);
   vi.mocked(servFetchRoomPhotos).mockImplementation((_roomId, date) => {
@@ -128,7 +133,9 @@ function CurrentPath() {
 }
 
 function renderDetail(previousPath?: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   const entries = previousPath ? [previousPath, '/groups/r-1'] : ['/groups/r-1'];
   render(
     <QueryClientProvider client={queryClient}>
@@ -149,13 +156,65 @@ describe('GroupDetailPage', () => {
     useToastStore.setState({ isOpen: false, message: '' });
   });
 
-  it('주소의 그룹을 읽어 제목에 이름과 즐겨찾기 별을 보여 준다', async () => {
+  it('주소의 그룹을 읽어 제목에 이름과 켜진 즐겨찾기 별을 보여 준다', async () => {
     serveRoom();
     renderDetail();
 
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('대학 동기');
     expect(servFetchRoomDetail).toHaveBeenCalledWith('r-1', expect.anything());
-    expect(screen.getByRole('img', { name: '즐겨찾기' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '즐겨찾기' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('즐겨찾기가 아니면 빈 별이고, 누르면 즐겨찾기에 넣고 별이 켜진다', async () => {
+    const user = userEvent.setup();
+    serveRoom({ isFavorite: false });
+    vi.mocked(servSetRoomFavorite).mockResolvedValue(undefined);
+    renderDetail();
+
+    const star = await screen.findByRole('button', { name: '즐겨찾기' });
+    expect(star).toHaveAttribute('aria-pressed', 'false');
+    await user.click(star);
+
+    expect(servSetRoomFavorite).toHaveBeenCalledWith('r-1', true);
+    expect(screen.getByRole('button', { name: '즐겨찾기' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('즐겨찾기인 그룹에서 별을 누르면 즐겨찾기에서 뺀다', async () => {
+    const user = userEvent.setup();
+    serveRoom({ isFavorite: true });
+    vi.mocked(servSetRoomFavorite).mockResolvedValue(undefined);
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '즐겨찾기' }));
+
+    expect(servSetRoomFavorite).toHaveBeenCalledWith('r-1', false);
+    expect(screen.getByRole('button', { name: '즐겨찾기' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('즐겨찾기를 바꾸지 못하면 별을 원래대로 돌린다', async () => {
+    const user = userEvent.setup();
+    serveRoom({ isFavorite: false });
+    vi.mocked(servSetRoomFavorite).mockRejectedValue(new ApiError(500, ''));
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '즐겨찾기' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '즐겨찾기' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      ),
+    );
+    expect(servSetRoomFavorite).toHaveBeenCalledWith('r-1', true);
   });
 
   it('오늘 내가 안 올렸으면 촬영하기 칸이 맨 앞이고, 친구 사진이 가려지고, 안 올린 친구 칸이 있다', async () => {

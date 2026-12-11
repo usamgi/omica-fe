@@ -8,19 +8,25 @@ import { PlusIcon } from '@/shared/icons';
 
 import { GroupCard } from './GroupCard';
 import { GroupFilterChips } from './GroupFilterChips';
-import { countGroups, filterGroups, type GroupFilter, toGroupSummary } from './group-list';
+import {
+  countGroups,
+  filterGroups,
+  type GroupFilter,
+  sortGroups,
+  toGroupSummary,
+} from './group-list';
 
 /**
  * @description 탭바의 그룹 화면. 내가 속한 그룹을 카드로 늘어놓고 열림과 잠김으로 거릅니다.
  *
- * @remarks 내 그룹 목록(`GET /api/v1/rooms`)을 서버가 정렬해 준 순서(즐겨찾기, 많이 공유한 순)대로 보여 줍니다. 탭 루트 화면이라 뒤로 가기가 없고, 아래는 탭바에 가리지 않게 비워 둡니다.
+ * @remarks 내 그룹 목록(`GET /api/v1/rooms`)을 즐겨찾기를 맨 위에 두고, 그 안팎은 서버가 준 순서대로 보여 줍니다. 탭 루트 화면이라 뒤로 가기가 없고, 아래는 탭바에 가리지 않게 비워 둡니다.
  * @name GroupListPage
  */
 export function GroupListPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<GroupFilter>('all');
   const rooms = useQuery(roomsQueries.list());
-  const groups = (rooms.data ?? []).map(toGroupSummary);
+  const groups = sortGroups((rooms.data ?? []).map(toGroupSummary));
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(7.5rem+env(safe-area-inset-bottom))]">

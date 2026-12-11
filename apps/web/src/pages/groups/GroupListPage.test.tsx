@@ -36,11 +36,11 @@ function room(
   };
 }
 
-/** 서버가 정렬해 준 순서입니다. 회사 동기만 내가 오늘 올려 열렸습니다. */
+/** 서버가 준 순서입니다. 즐겨찾기인 회사 동기가 맨 뒤에 있고, 회사 동기만 내가 오늘 올려 열렸습니다. */
 const ROOMS = [
-  room('r-company', '회사 동기', { isOpen: true, uploadedToday: true, isFavorite: true }),
   room('r-family', '우리 가족'),
   room('r-college', '대학 친구들'),
+  room('r-company', '회사 동기', { isOpen: true, uploadedToday: true, isFavorite: true }),
 ];
 
 function CurrentPath() {
@@ -66,7 +66,7 @@ describe('GroupListPage', () => {
     vi.mocked(servFetchMyRooms).mockReset();
   });
 
-  it('처음에는 전체가 골라져 있고 서버가 준 순서대로 모든 그룹을 보여 준다', async () => {
+  it('처음에는 전체가 골라져 있고, 즐겨찾기를 맨 위에 두고 나머지는 서버가 준 순서대로 보여 준다', async () => {
     vi.mocked(servFetchMyRooms).mockResolvedValue(ROOMS);
     renderPage();
 

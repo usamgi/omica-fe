@@ -33,6 +33,15 @@ export function countGroups(groups: readonly GroupSummary[]): Record<GroupFilter
 }
 
 /**
+ * @description 즐겨찾기 그룹을 위로 올립니다.
+ *
+ * @remarks 즐겨찾기 안과 밖에서는 서버가 준 순서를 그대로 둡니다.
+ */
+export function sortGroups(groups: readonly GroupSummary[]) {
+  return [...groups].sort((a, b) => Number(b.isFavorite) - Number(a.isFavorite));
+}
+
+/**
  * @description 서버의 내 그룹 하나를 카드 모양으로 바꿉니다.
  *
  * @remarks 오늘 올린 멤버만 사진을 둡니다. 순서는 서버가 정렬해 준 그대로입니다.

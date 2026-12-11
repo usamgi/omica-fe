@@ -7,6 +7,7 @@ import {
   describeToday,
   filterGroups,
   type GroupSummary,
+  sortGroups,
   toGroupSummary,
 } from './group-list';
 
@@ -53,6 +54,28 @@ describe('countGroups', () => {
 
   it('그룹이 없으면 모두 0이다', () => {
     expect(countGroups([])).toEqual({ all: 0, open: 0, locked: 0 });
+  });
+});
+
+describe('sortGroups', () => {
+  it('즐겨찾기 그룹을 위로 올리고, 나머지는 받은 순서를 지킨다', () => {
+    const groups = [
+      makeGroup({ id: '최근' }),
+      makeGroup({ id: '즐겨찾기1', isFavorite: true }),
+      makeGroup({ id: '오래전' }),
+      makeGroup({ id: '즐겨찾기2', isFavorite: true }),
+    ];
+
+    expect(sortGroups(groups).map((group) => group.id)).toEqual([
+      '즐겨찾기1',
+      '즐겨찾기2',
+      '최근',
+      '오래전',
+    ]);
+  });
+
+  it('그룹이 없으면 빈 목록이다', () => {
+    expect(sortGroups([])).toEqual([]);
   });
 });
 
