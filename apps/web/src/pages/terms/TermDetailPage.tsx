@@ -3,15 +3,15 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 
+import { TermBody } from './TermBody';
 import { findTermWithDetail } from './terms';
-import { TermBodyPlaceholder } from './TermBodyPlaceholder';
 import { useTermsAgreementStore } from './terms-store';
 
 /**
  * @description 약관 항목의 > 를 누르면 여는 약관 본문 화면
  *
  * @remarks
- * 본문은 약관 웹 페이지를 iframe으로 띄웁니다. 주소가 정해지기 전에는 자리 표시를 보여 줍니다. 동의를 누르면 그 항목을 체크한 채로 약관 동의로 돌아갑니다.
+ * 본문은 노션에서 옮겨 온 약관을 그리고, 길면 본문만 스크롤됩니다. 노션 공개 페이지는 다른 사이트의 iframe에 띄울 수 없어서(X-Frame-Options) 앱 안에 텍스트로 둡니다. 동의를 누르면 그 항목을 체크한 채로 약관 동의로 돌아갑니다.
  * @name TermDetailPage
  */
 export function TermDetailPage() {
@@ -32,11 +32,7 @@ export function TermDetailPage() {
         <TopBar onBack={backToTerms} title={term.detail.title} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {term.detail.url ? (
-          <iframe src={term.detail.url} title={term.detail.title} className="size-full" />
-        ) : (
-          <TermBodyPlaceholder />
-        )}
+        <TermBody sections={term.detail.body} />
       </div>
       <BottomCta
         label="동의"
