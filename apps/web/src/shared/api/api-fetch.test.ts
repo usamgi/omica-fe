@@ -187,3 +187,164 @@ describe('apiFetch', () => {
     expect(onExpired).not.toHaveBeenCalled();
   });
 });
+
+describe('apiFetch 응답과 연결 처리', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  /** 받은 취소 신호가 끊길 때까지 응답하지 않는 fetch. 끊기면 신호의 이유로 실패한다. */
+  const fetchUntilAborted: typeof fetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
+    vi.stubGlobal('fetch', fetchMock);
+    tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+    tokenStorage.clear();
+    setSessionExpiredHandler(null);
+  });
+
+  it('204면 본문 없이 undefined를 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(apiFetch('/api/v1/photos/p1', { method: 'DELETE' })).resolves.toBeUndefined();
+  });
+
+  it('실패 본문의 code를 ApiError에 담는다', async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json(
+        { success: false, code: 'ROOM_FULL', message: '미션방의 최대 인원에 도달했습니다.' },
+        { status: 409 },
+      ),
+    );
+
+    await expect(apiFetch('/api/v1/invites/abc/join', { method: 'POST' })).rejects.toMatchObject({
+      status: 409,
+      code: 'ROOM_FULL',
+      message: '미션방의 최대 인원에 도달했습니다.',
+    });
+  });
+
+  it('본문에 code가 없으면 UNKNOWN이다', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('<html>Bad Gateway</html>', { status: 502 }));
+
+    await expect(apiFetch('/api/v1/home/board')).rejects.toMatchObject({
+      status: 502,
+      code: 'UNKNOWN',
+    });
+  });
+
+  it('쿼리에서 undefined와 null을 빼고 주소에 붙인다', async () => {
+    fetchMock.mockResolvedValueOnce(ok(null));
+
+    await apiFetch('/api/v1/home/board', {
+      query: { since: '2026-12-11T09:00:00+09:00', page: 0, sort: undefined, size: null },
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      'https://api.test/api/v1/home/board?since=2026-12-11T09%3A00%3A00%2B09%3A00&page=0',
+    );
+  });
+
+  it('서버에 닿지 못하면 status 0, code NETWORK_ERROR를 던진다', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await expect(apiFetch('/api/v1/home/board')).rejects.toMatchObject({
+      status: 0,
+      code: 'NETWORK_ERROR',
+    });
+  });
+
+  it('시간 상한이 지나면 NETWORK_ERROR를 던진다', async () => {
+    fetchMock.mockImplementationOnce(fetchUntilAborted);
+
+    await expect(apiFetch('/api/v1/home/board', { timeoutMs: 10 })).rejects.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
+  });
+
+  it('취소 신호를 넘겨도 시간 상한이 함께 걸린다', async () => {
+    fetchMock.mockImplementationOnce(fetchUntilAborted);
+
+    await expect(
+      apiFetch('/api/v1/home/board', { signal: new AbortController().signal, timeoutMs: 10 }),
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+  });
+
+  it('호출부가 취소하면 NETWORK_ERROR가 아니라 원래 취소 에러를 던진다', async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementationOnce(fetchUntilAborted);
+
+    const pending = apiFetch('/api/v1/home/board', { signal: controller.signal });
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('본문을 받는 도중 시간 상한이 지나도 NETWORK_ERROR를 던진다', async () => {
+    const response = ok({});
+    response.json = () => Promise.reject(new DOMException('시간 초과', 'TimeoutError'));
+    fetchMock.mockResolvedValueOnce(response);
+
+    await expect(apiFetch('/api/v1/home/board')).rejects.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
+  });
+
+  it('재발급까지 거절돼 로그인이 끝났으면 isSessionExpired인 401을 던진다', async () => {
+    setSessionExpiredHandler(vi.fn());
+    fetchMock
+      .mockResolvedValueOnce(fail(401, '만료'))
+      .mockResolvedValueOnce(fail(401, '유효하지 않은 토큰입니다.'));
+
+    await expect(apiFetch('/api/v1/home/board')).rejects.toMatchObject({
+      status: 401,
+      isSessionExpired: true,
+    });
+  });
+
+  it('로그인 전 요청의 401은 isSessionExpired가 아니다', async () => {
+    fetchMock.mockResolvedValueOnce(fail(401, '코드가 만료됐어요'));
+
+    await expect(
+      apiFetch('/api/v1/auth/exchange', { method: 'POST', auth: false }),
+    ).rejects.toMatchObject({ status: 401, isSessionExpired: false });
+  });
+
+  describe('AbortSignal.any가 없는 WebView', () => {
+    const originalAny = AbortSignal.any;
+
+    beforeEach(() => {
+      Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(AbortSignal, 'any', { value: originalAny, configurable: true });
+    });
+
+    it('취소 신호와 시간 상한을 직접 이어 시간 상한이 지나면 NETWORK_ERROR를 던진다', async () => {
+      fetchMock.mockImplementationOnce(fetchUntilAborted);
+
+      await expect(
+        apiFetch('/api/v1/home/board', { signal: new AbortController().signal, timeoutMs: 10 }),
+      ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    });
+
+    it('호출부가 취소하면 원래 취소 에러를 던진다', async () => {
+      const controller = new AbortController();
+      fetchMock.mockImplementationOnce(fetchUntilAborted);
+
+      const pending = apiFetch('/api/v1/home/board', { signal: controller.signal });
+      controller.abort();
+
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    });
+  });
+});
