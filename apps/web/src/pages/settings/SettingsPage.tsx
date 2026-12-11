@@ -5,7 +5,7 @@ import type { LoginPageState } from '@/pages/login/login-state';
 import { tokenStorage } from '@/shared/auth/token-storage';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
-import { SettingsCard, SettingsLinkRow } from '@/shared/ui/settings-card';
+import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -46,7 +46,7 @@ export function SettingsPage() {
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <TopBar onBack={() => navigate(-1)} title="설정" />
       <div className="flex flex-col gap-4 px-4">
-        <SettingsCard title="알림">
+        <ListCard title="알림">
           <li className="flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <p id={notificationLabelId} className="text-body-l-semibold text-grey-900">
@@ -63,29 +63,29 @@ export function SettingsPage() {
               descriptionId={notificationDescriptionId}
             />
           </li>
-        </SettingsCard>
-        <SettingsCard title="계정">
+        </ListCard>
+        <ListCard title="계정">
           {MOCK_SETTINGS.accounts.map((account) => (
             <AccountRow key={account.provider} account={account} onToggleLink={showNotReady} />
           ))}
-        </SettingsCard>
-        <SettingsCard>
+        </ListCard>
+        <ListCard>
           <SettingsLinkRow
             label="차단 목록"
             value={`${blockedCount}명`}
             hasChevron
             onClick={() => transitionNavigate('/settings/blocked')}
           />
-        </SettingsCard>
-        <SettingsCard>
+        </ListCard>
+        <ListCard>
           <SettingsLinkRow label="로그아웃" onClick={() => setIsLogoutDialogOpen(true)} />
           <SettingsLinkRow
             label="탈퇴하기"
             isDanger
             onClick={() => navigate('/settings/withdraw')}
           />
-        </SettingsCard>
-        <SettingsCard>
+        </ListCard>
+        <ListCard>
           <SettingsLinkRow
             label="이용약관"
             hasChevron
@@ -96,7 +96,7 @@ export function SettingsPage() {
             hasChevron
             onClick={() => navigate('/settings/terms/privacy')}
           />
-        </SettingsCard>
+        </ListCard>
         <p className="text-center text-caption-m-regular text-grey-400">Omica {MOCK_APP_VERSION}</p>
       </div>
       <Dialog
