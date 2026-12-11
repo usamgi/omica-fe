@@ -64,6 +64,9 @@ export function GroupDetailPage() {
         dayIndex={dayIndex}
         onSelectDay={setDayIndex}
         onShoot={() => transitionNavigate('/camera')}
+        onOpenPhoto={(date, photoId) =>
+          transitionNavigate(`/groups/${group.id}/photos/${date}/${photoId}`)
+        }
       />
     </main>
   );
@@ -75,9 +78,18 @@ interface GroupDetailBodyProps {
   dayIndex: number;
   onSelectDay: (index: number) => void;
   onShoot: () => void;
+  /** 사진 칸을 누르면 그날 날짜와 사진(올린 멤버) id로 불립니다. */
+  onOpenPhoto: (date: string, photoId: string) => void;
 }
 
-function GroupDetailBody({ days, members, dayIndex, onSelectDay, onShoot }: GroupDetailBodyProps) {
+function GroupDetailBody({
+  days,
+  members,
+  dayIndex,
+  onSelectDay,
+  onShoot,
+  onOpenPhoto,
+}: GroupDetailBodyProps) {
   const day = days[dayIndex];
   const slots = buildSlots(day, members, MY_ID, dayIndex === 0);
 
@@ -97,7 +109,12 @@ function GroupDetailBody({ days, members, dayIndex, onSelectDay, onShoot }: Grou
               <li key={slot.kind === 'shoot' ? MY_ID : slot.id}>
                 {slot.kind === 'shoot' ? <ShootCard onShoot={onShoot} /> : null}
                 {slot.kind === 'photo' ? (
-                  <PhotoCard name={slot.name} photo={slot.photo} isLocked={slot.isLocked} />
+                  <PhotoCard
+                    name={slot.name}
+                    photo={slot.photo}
+                    isLocked={slot.isLocked}
+                    onOpen={() => onOpenPhoto(day.date, slot.id)}
+                  />
                 ) : null}
                 {slot.kind === 'waiting' ? <WaitingCard name={slot.name} /> : null}
               </li>

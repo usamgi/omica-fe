@@ -111,6 +111,17 @@ describe('GroupDetailPage', () => {
     expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
   });
 
+  it('사진 칸을 누르면 그날 그 사진의 상세로 간다', async () => {
+    const user = userEvent.setup();
+    renderDetail('company');
+
+    await user.click(screen.getByRole('button', { name: '도윤의 사진 크게 보기' }));
+
+    expect(
+      screen.getByText('현재 경로: /groups/company/photos/2026-11-26/doyun'),
+    ).toBeInTheDocument();
+  });
+
   it('날짜 탭을 누르면 그날 단어와 사진으로 바뀐다', async () => {
     const user = userEvent.setup();
     renderDetail('college');

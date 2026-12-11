@@ -1,0 +1,114 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import { GroupPhotoDetailPage } from './GroupPhotoDetailPage';
+
+function CurrentPath() {
+  return <p>현재 경로: {useLocation().pathname}</p>;
+}
+
+/** 그룹 상세에서 사진을 눌러 들어온 것처럼 그린다. `isDirect`면 주소로 바로 들어온 것이다. */
+function renderPhoto(path: string, { isDirect = false } = {}) {
+  const entries = isDirect ? [path] : ['/previous', path];
+  render(
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+      <Routes>
+        <Route path="/groups/:groupId/photos/:date/:photoId" element={<GroupPhotoDetailPage />} />
+        <Route path="*" element={<CurrentPath />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+/** 사진 카드 위에서 손가락을 `from`에서 `to`까지 가로로 밀었다 뗍니다. */
+async function swipe(from: number, to: number) {
+  const carousel = screen.getByRole('region', { name: '사진' });
+  await userEvent.pointer([
+    { keys: '[TouchA>]', target: carousel, coords: { clientX: from } },
+    { pointerName: 'TouchA', target: carousel, coords: { clientX: to } },
+    { keys: '[/TouchA]', target: carousel, coords: { clientX: to } },
+  ]);
+}
+
+/** 지금 보이는 사진 카드. 옆 카드는 화면 낭독기에서 숨겨져 있다. */
+function currentSlide() {
+  return screen.getByRole('listitem');
+}
+
+describe('GroupPhotoDetailPage', () => {
+  it('누른 사진부터 그룹 이름, 올린 사람, 한마디, 내 이모티콘 수를 보여 준다', () => {
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('회사 동기');
+    expect(currentSlide()).toHaveTextContent('도윤');
+    expect(currentSlide()).toHaveTextContent('오늘 하늘 진짜 맑다');
+    expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '댓글 1개' })).toBeInTheDocument();
+  });
+
+  it('왼쪽으로 밀면 다음 사진으로 넘어가고, 한마디가 없으면 캡션을 그리지 않는다', async () => {
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await swipe(300, 200);
+
+    expect(currentSlide()).toHaveTextContent('가은');
+    expect(currentSlide()).not.toHaveTextContent('오늘 하늘 진짜 맑다');
+    expect(screen.getByText('내 이모티콘 0 / 5')).toBeInTheDocument();
+  });
+
+  it('열린 사진에서 아직 없는 기능을 누르면 준비 중이라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '😍 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+  });
+
+  it('내가 안 올린 날의 사진은 가리고 반응 수를 보여 주며, 반응을 남기려 하면 막는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/college/photos/2026-11-26/chaewon');
+
+    expect(currentSlide()).toHaveTextContent('내 사진을 올리면 열려요');
+    expect(currentSlide()).not.toHaveTextContent('채원');
+    expect(screen.queryByText(/내 이모티콘/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '사진에 한마디를 남겨보세요' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '내 사진을 올리면 반응·한마디를 남길 수 있어요',
+    );
+  });
+
+  it('가려진 사진에서 촬영하기를 누르면 사진 상세를 닫고 카메라로 간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/college/photos/2026-11-26/chaewon');
+
+    await user.click(screen.getByRole('button', { name: '촬영하기' }));
+
+    expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
+  });
+
+  it('사진을 찾지 못하면 에러 안내를 보이고, 주소로 바로 들어왔으면 뒤로 가기가 그룹 상세로 간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/nobody', { isDirect: true });
+
+    expect(screen.getByRole('heading', { name: '앗, 문제가 생겼어요' })).toBeInTheDocument();
+    expect(screen.getByText('RESOURCE_NOT_FOUND')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('현재 경로: /groups/company')).toBeInTheDocument();
+  });
+
+  it('앞 화면이 있으면 뒤로 가기가 그 화면으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('현재 경로: /previous')).toBeInTheDocument();
+  });
+});

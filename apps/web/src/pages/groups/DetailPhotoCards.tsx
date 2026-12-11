@@ -38,6 +38,8 @@ interface PhotoCardProps {
   photo: string;
   /** 내가 그날 안 올렸으면 흐리게 가립니다. */
   isLocked: boolean;
+  /** 누르면 사진 상세를 엽니다. */
+  onOpen: () => void;
 }
 
 /**
@@ -45,7 +47,7 @@ interface PhotoCardProps {
  *
  * @remarks 화면에서 가린 것일 뿐 원본은 그대로 받습니다. 서버가 붙으면 가려진 사진의 원본은 주지 않게 해야 합니다.
  */
-export function PhotoCard({ name, photo, isLocked }: PhotoCardProps) {
+export function PhotoCard({ name, photo, isLocked, onOpen }: PhotoCardProps) {
   return (
     <figure
       aria-label={isLocked ? `${name}의 가려진 사진` : `${name}의 사진`}
@@ -64,6 +66,13 @@ export function PhotoCard({ name, photo, isLocked }: PhotoCardProps) {
         <img src={photo} alt="" className="size-full object-cover" />
       )}
       <NameChip name={name} />
+      {/* figure 안에 버튼을 펼쳐 둡니다. 버튼 안에는 figure를 넣을 수 없습니다. */}
+      <button
+        type="button"
+        aria-label={`${name}의 사진 크게 보기`}
+        onClick={onOpen}
+        className="absolute inset-0"
+      />
     </figure>
   );
 }
