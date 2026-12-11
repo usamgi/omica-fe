@@ -3,6 +3,11 @@ export interface TodayMission {
   word: string;
 }
 
+/** 사진에 달린 이모지나 한마디 하나. 홈 판 위로 뿅 떠오릅니다. */
+export type BoardReaction =
+  | { kind: 'emoji'; emoji: string; groupId: string }
+  | { kind: 'comment'; text: string; groupId: string };
+
 /** 프레임 보드에 올라온 사진 한 장 */
 export interface BoardPhoto {
   id: string;
@@ -10,6 +15,8 @@ export interface BoardPhoto {
   photoUrl: string;
   /** 내가 공유한 그룹과 겹쳐 볼 수 있는 사진. 아니면 흐리게 가립니다. 내 사진은 늘 `true`입니다. */
   isOpen: boolean;
+  /** 이 사진에 달린 반응. 없으면 뿅이 뜨지 않습니다. */
+  reactions?: BoardReaction[];
 }
 
 /** 홈 프레임 보드에 그리는 값 */
