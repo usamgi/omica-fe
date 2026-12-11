@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+
+import type { HomeBoardResponse } from '@/services/home/home-types';
+
+import { toHomeBoard, toTodayMission } from './home-board-mapper';
+
+const response: HomeBoardResponse = {
+  word: '컵',
+  friendCount: 3,
+  myPhoto: { photoId: 'p-me', thumbnailUrl: 'https://img.test/me.jpg' },
+  friendPhotos: [
+    { photoId: 'p-1', authorName: '지우', thumbnailUrl: 'https://img.test/1.jpg', isOpen: true },
+    { photoId: 'p-2', authorName: '경섭', thumbnailUrl: 'https://img.test/2.jpg', isOpen: false },
+  ],
+};
+
+describe('toHomeBoard', () => {
+  it('내 사진은 이름표 "나"로 늘 열고, 친구 사진은 서버 순서와 열림을 그대로 둔다', () => {
+    expect(toHomeBoard(response)).toEqual({
+      myPhoto: { id: 'p-me', authorName: '나', photoUrl: 'https://img.test/me.jpg', isOpen: true },
+      friendPhotos: [
+        { id: 'p-1', authorName: '지우', photoUrl: 'https://img.test/1.jpg', isOpen: true },
+        { id: 'p-2', authorName: '경섭', photoUrl: 'https://img.test/2.jpg', isOpen: false },
+      ],
+      friendCount: 3,
+    });
+  });
+
+  it('오늘 아직 안 올렸으면 내 사진이 null이고, 친구가 없으면 빈 목록이다', () => {
+    expect(toHomeBoard({ word: '컵', friendCount: 0, myPhoto: null, friendPhotos: [] })).toEqual({
+      myPhoto: null,
+      friendPhotos: [],
+      friendCount: 0,
+    });
+  });
+});
+
+describe('toTodayMission', () => {
+  it('오늘의 단어를 꺼낸다', () => {
+    expect(toTodayMission(response)).toEqual({ word: '컵' });
+  });
+
+  it('오늘 미션이 없으면 null이다', () => {
+    expect(toTodayMission({ ...response, word: null })).toBeNull();
+  });
+});
