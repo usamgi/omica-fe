@@ -11,6 +11,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { GroupListPage } from './GroupListPage';
 
 vi.mock('@/services/rooms/rooms-services', () => ({ servFetchMyRooms: vi.fn() }));
+vi.mock('@/services/rooms/use-room-realtime', () => ({ useRoomRealtime: vi.fn() }));
 
 function room(
   roomId: string,

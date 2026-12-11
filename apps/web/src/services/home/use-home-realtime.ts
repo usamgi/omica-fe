@@ -1,13 +1,10 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { servFetchHomeBoard } from './home-services';
-import { connectHomeStream } from './home-stream';
 import { latestUploadedAt, mergeNewFriendPhotos } from './merge-new-photos';
 import { homeQueries } from './queries';
-
-/** 실시간 연결이 끊긴 동안 새 사진을 확인하는 간격. 백엔드가 안내한 값입니다. */
-const OFFLINE_POLL_MS = 60_000;
+import { usePhotoStream } from './use-photo-stream';
 
 const BOARD_KEY = homeQueries.board().queryKey;
 
@@ -47,32 +44,6 @@ async function fetchNewPhotosOnce(
 ) {
   const newest = await fetchArrivals(queryClient, signal);
   if (newest) onArrival(newest.authorName);
-}
-
-/**
- * @description 실시간 연결 하나를 열고 닫는 손잡이를 만듭니다.
- *
- * @remarks
- * 이미 열려 있으면 다시 열지 않아 연결이 늘 하나입니다. 닫으면 라이브러리가 기다리던 다시 연결도 함께 멈춥니다.
- */
-function createStreamConnection(options: Omit<Parameters<typeof connectHomeStream>[0], 'signal'>) {
-  let controller: AbortController | null = null;
-
-  return {
-    open() {
-      if (controller) return;
-
-      const current = new AbortController();
-      controller = current;
-      connectHomeStream({ ...options, signal: current.signal }).catch(() =>
-        options.onOpenChange(false),
-      );
-    },
-    close() {
-      controller?.abort();
-      controller = null;
-    },
-  };
 }
 
 /**
@@ -120,47 +91,29 @@ function createNewPhotoFetcher(
 export function useHomeRealtime(onArrival: (authorName: string) => void) {
   const queryClient = useQueryClient();
   const handleArrival = useEffectEvent(onArrival);
+  const fetchNewPhotosRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    const fetchNewPhotos = createNewPhotoFetcher(queryClient, controller.signal, handleArrival);
-    const refetchBoard = () => void queryClient.invalidateQueries({ queryKey: BOARD_KEY });
-    let pollTimer: ReturnType<typeof setInterval> | undefined;
-    let hasOpened = false;
-
-    function handleOpenChange(isOpen: boolean) {
-      if (isOpen) {
-        clearInterval(pollTimer);
-        pollTimer = undefined;
-        if (hasOpened) refetchBoard();
-        hasOpened = true;
-        return;
-      }
-
-      pollTimer ??= setInterval(() => {
-        if (document.visibilityState === 'visible') void fetchNewPhotos();
-      }, OFFLINE_POLL_MS);
-    }
-
-    const connection = createStreamConnection({
-      onNewPhoto: () => void fetchNewPhotos(),
-      onPhotoRemoved: refetchBoard,
-      onOpenChange: handleOpenChange,
-    });
-
-    function handleVisibilityChange() {
-      if (document.visibilityState === 'visible') connection.open();
-      else connection.close();
-    }
-
-    handleVisibilityChange();
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    fetchNewPhotosRef.current = createNewPhotoFetcher(
+      queryClient,
+      controller.signal,
+      handleArrival,
+    );
 
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
       controller.abort();
-      connection.close();
-      clearInterval(pollTimer);
+      fetchNewPhotosRef.current = null;
     };
   }, [queryClient]);
+
+  const fetchNewPhotos = () => void fetchNewPhotosRef.current?.();
+  const refetchBoard = () => void queryClient.invalidateQueries({ queryKey: BOARD_KEY });
+
+  usePhotoStream({
+    onNewPhoto: fetchNewPhotos,
+    onPhotoRemoved: refetchBoard,
+    onReconnect: refetchBoard,
+    onOfflinePoll: fetchNewPhotos,
+  });
 }
