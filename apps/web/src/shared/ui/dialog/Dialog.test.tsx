@@ -70,7 +70,7 @@ describe('Dialog', () => {
     );
   });
 
-  it('열리면 포커스가 팝업으로 가고, 닫히면 팝업을 연 버튼으로 돌아온다', async () => {
+  it('열리면 포커스가 취소 버튼으로 가고, 닫히면 팝업을 연 버튼으로 돌아온다', async () => {
     function LogoutButton() {
       const [isOpen, setIsOpen] = useState(false);
       return (
@@ -92,12 +92,29 @@ describe('Dialog', () => {
     const opener = screen.getByRole('button', { name: '로그아웃 열기' });
 
     await userEvent.click(opener);
-    expect(screen.getByRole('alertdialog', { name: '로그아웃할까요?' })).toHaveFocus();
-
-    await userEvent.tab();
     expect(screen.getByRole('button', { name: '취소' })).toHaveFocus();
 
     await userEvent.keyboard('{Enter}');
     expect(opener).toHaveFocus();
+  });
+
+  it('열려 있는 동안 Tab과 Shift+Tab은 팝업 안의 버튼 사이에서만 돈다', async () => {
+    render(
+      <>
+        <button type="button">뒤 화면 버튼</button>
+        <Dialog {...baseProps} isOpen onClose={vi.fn()} onConfirm={vi.fn()} cancelLabel="취소" />
+      </>,
+    );
+    const cancel = screen.getByRole('button', { name: '취소' });
+    const confirm = screen.getByRole('button', { name: '로그아웃' });
+    expect(cancel).toHaveFocus();
+
+    await userEvent.tab();
+    expect(confirm).toHaveFocus();
+    await userEvent.tab();
+    expect(cancel).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(confirm).toHaveFocus();
+    expect(screen.getByRole('button', { name: '뒤 화면 버튼' })).not.toHaveFocus();
   });
 });
