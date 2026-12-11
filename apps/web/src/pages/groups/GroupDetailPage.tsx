@@ -56,8 +56,8 @@ export function GroupDetailPage() {
         onBack={goBack}
         onShare={() => {
           const day = days[dayIndex];
-          if (!group.isOpen) showToast('아직 잠긴 그룹이에요', { hasCheck: false });
-          else if (day.posts.length === 0) showToast('참여한 멤버가 없어요', { hasCheck: false });
+          if (!group.isOpen) showToast('아직 잠긴 그룹이에요', { hasError: true });
+          else if (day.posts.length === 0) showToast('참여한 멤버가 없어요', { hasError: true });
           else transitionNavigate(`/groups/${group.id}/share/${day.date}`);
         }}
         onSettings={() => transitionNavigate(`/groups/${group.id}/settings`)}
