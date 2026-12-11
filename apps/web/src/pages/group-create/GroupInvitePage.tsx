@@ -15,14 +15,11 @@ import { InviteLinkField } from './InviteLinkField';
 import { preloadKakaoSdk, shareInviteToKakao } from './kakao-share';
 import { QrModal } from './QrModal';
 
-/** 그룹 홈이 아직 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
-
 /**
  * @description 그룹 만들기의 마지막 화면. 만든 그룹을 보여 주고 친구를 초대합니다.
  *
  * @remarks 그룹 이름, 이모지, 최대 인원, 초대 코드와 링크, 개설일은 그룹 만들기 응답(`createdRoom`)을 씁니다. QR은 초대 링크로 그립니다.
- * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다.
+ * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다. 완료를 누르면 홈으로 바꿔 끼웁니다.
  * @name GroupInvitePage
  */
 export function GroupInvitePage() {
@@ -53,8 +50,6 @@ export function GroupInvitePage() {
       .then(() => showToast('링크 복사 완료'))
       .catch(() => showToast('링크를 복사하지 못했어요', { hasCheck: false }));
   };
-
-  const showNotReady = () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
 
   const shareToKakao = () => {
     const text = buildInviteText({
@@ -106,7 +101,7 @@ export function GroupInvitePage() {
           </div>
         </div>
       </div>
-      <BottomCta label="완료" onClick={showNotReady} />
+      <BottomCta label="완료" onClick={() => void navigate('/home', { replace: true })} />
       <QrModal isOpen={isQrOpen} onClose={closeQr} emoji={emoji} name={name} link={inviteLink} />
     </main>
   );

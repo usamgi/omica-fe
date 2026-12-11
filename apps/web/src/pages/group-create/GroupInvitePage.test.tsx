@@ -37,6 +37,7 @@ function renderInvitePage() {
       <Routes>
         <Route path="/groups/new" element={<p>그룹 이름 화면</p>} />
         <Route path="/groups/new/invite" element={<GroupInvitePage />} />
+        <Route path="/home" element={<p>홈 화면</p>} />
       </Routes>
       <Toast />
     </MemoryRouter>,
@@ -173,11 +174,11 @@ describe('GroupInvitePage', () => {
     expect(screen.getByRole('button', { name: 'QR코드로 초대하기' })).toHaveFocus();
   });
 
-  it('완료를 누르면 그룹 홈이 준비 중이라고 알린다', async () => {
+  it('완료를 누르면 홈으로 간다', async () => {
     renderInvitePage();
 
     await userEvent.click(screen.getByRole('button', { name: '완료' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
 });
