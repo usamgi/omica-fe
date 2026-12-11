@@ -39,7 +39,7 @@ home/
 │   ├── fold-motion.ts        # 카드가 칩으로 빨려 들어가는 모션 (Web Animations)
 │   ├── countdown.ts          # 한국 시간 자정까지 남은 시간 (순수 함수)
 │   └── use-countdown.ts      # 1초마다 남은 시간 갱신
-├── intro/                    # 홈 인트로. index.ts로 useIntro만 내보낸다
+├── intro/                    # 홈 인트로. index.ts로 useIntro와 willPlayIntro를 내보낸다
 │   ├── play-intro.ts         # 인트로 타임라인 (data-intro 표시가 붙은 요소를 움직인다)
 │   └── use-intro.ts          # 언제 틀지 정한다 (지금은 앱을 연 뒤 첫 진입 한 번)
 ├── dev/                      # 모션 확인용 개발 패널. 로컬 개발 서버에서만 보인다
@@ -102,6 +102,9 @@ mock/board.ts ─ pickMockBoard(?mock=) ─▶ HomePage useState(board) ─▶ B
 
 - 한 요소의 모션은 Tailwind 클래스와 `styles/tokens/effects.css`의 `--animate-*` 토큰으로 만든다.
 - 여러 요소가 한 타임라인으로 움직이는 인트로와 단어 카드 접기는 Web Animations API로 만든다. 움직일 요소에 `data-intro` 표시를 붙인다.
+- 인트로에서 단어 카드는 3:4(폭의 4/3 높이)까지 펼쳐졌다가 제자리로 돌아온다(디자이너 프로토타입 12/10).
+- 인트로는 늘 펼친 카드의 3:4 장면부터 보여야 한다. 그래서 인트로를 트는 진입(`willPlayIntro`)이면 친구가 없어도 단어 카드를 펼친 채 시작하고, 인트로가 끝나도 펼친 채 둔다. 인트로를 틀지 않는 진입은 친구가 없으면 칩으로 접힌 채 시작한다.
+- 단어 카드의 접기 버튼은 꺾쇠만 있고 글자가 없다. 이름은 `aria-label="접기"`로 준다.
 - 반복 모션과 이동 모션은 `motion-safe:`와 `motion-reduce:`로 움직임 줄이기 설정을 따른다.
 
 ### 찍은 직후 연출

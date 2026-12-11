@@ -34,7 +34,7 @@ function keepFocusInside(event: KeyboardEvent, sheet: HTMLElement | null) {
 function SheetHeader() {
   return (
     <>
-      <div aria-hidden className="flex justify-center p-2.5">
+      <div aria-hidden className="flex justify-center px-2.5 py-2">
         <span className="h-1.25 w-10 rounded-[3px] bg-grey-200" />
       </div>
       <div className="flex flex-col gap-4 px-4 py-2">

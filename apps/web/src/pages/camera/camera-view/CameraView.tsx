@@ -74,7 +74,7 @@ function Controller({ canShoot, flipCount, onShoot, onFlip }: ControllerProps) {
           className="size-13 shrink-0 cursor-pointer text-white"
         >
           <span
-            className="ease-screen block size-full transition-[rotate] duration-350 motion-reduce:transition-none"
+            className="block size-full transition-[rotate] duration-350 ease-screen motion-reduce:transition-none"
             style={{ rotate: `${flipCount * FLIP_TURN_DEG}deg` }}
           >
             <FlipIcon className="size-full" />

@@ -2,9 +2,11 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { CameraPage } from './pages/camera/CameraPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
+import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupDetailPage } from './pages/groups/GroupDetailPage';
 import { GroupListPage } from './pages/groups/GroupListPage';
+import { GroupNicknamePage } from './pages/group-create/GroupNicknamePage';
 import { HomePage } from './pages/home/HomePage';
 import { ProfilePage } from './pages/profile/ProfilePage';
 import { PhotoCropPage } from './pages/profile/photo-crop';
@@ -12,6 +14,7 @@ import { PhotoDetailPage } from './pages/profile/photo-detail';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { SettingsPage } from './pages/settings';
+import { BlockedListPage } from './pages/settings/blocked';
 import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
@@ -39,11 +42,15 @@ export function App() {
             <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
             <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
+            <Route path="/settings/blocked" element={<BlockedListPage />} />
             <Route path="/settings/withdraw" element={<WithdrawPage />} />
             <Route path="/withdrawn" element={<WithdrawDonePage />} />
             <Route path="/groups/new" element={<GroupNamePage />} />
             <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
             <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+            <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
+            <Route path="/groups/new/invite" element={<GroupInvitePage />} />
           </Routes>
         </div>
         <Toast />

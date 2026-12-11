@@ -8,7 +8,6 @@ export const MOCK_SETTINGS = {
     { provider: 'apple', email: null },
     { provider: 'google', email: null },
   ] satisfies LinkedAccount[],
-  blockedCount: 3,
 };
 
 export const MOCK_APP_VERSION = '1.0.0';
