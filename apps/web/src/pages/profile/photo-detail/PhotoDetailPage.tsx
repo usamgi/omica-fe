@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 
 import { MOCK_PHOTO_DAYS } from '@/pages/profile/mock/photo-detail';
+import { MoreIcon } from '@/shared/icons';
+import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PageIndicator } from '@/shared/ui/page-indicator';
+import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatTakenAt } from './format-taken-at';
-import { PhotoCarousel } from './PhotoCarousel';
 
 /** 사진 메뉴(사진 삭제)가 아직 없어서 더보기를 누르면 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
@@ -42,10 +44,26 @@ export function PhotoDetailPage() {
       />
       <div className="flex flex-col gap-4">
         <PhotoCarousel
-          photos={day.photos}
+          items={day.photos}
+          getKey={(item) => item.id}
           index={index}
           onIndexChange={setIndex}
-          onMore={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+          renderSlide={(item) => (
+            <>
+              <img src={item.url} alt="" draggable={false} className="size-full object-cover" />
+              <button
+                type="button"
+                aria-label="사진 메뉴"
+                onClick={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+                className="absolute top-6 right-4 size-6 text-white-opacity-900"
+              >
+                <MoreIcon />
+              </button>
+              <div className="absolute inset-x-px bottom-5 flex justify-center">
+                <CaptionChip caption={item.caption} />
+              </div>
+            </>
+          )}
         />
         <PageIndicator count={day.photos.length} current={index} />
       </div>
