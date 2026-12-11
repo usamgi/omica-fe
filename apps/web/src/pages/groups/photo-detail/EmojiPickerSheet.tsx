@@ -121,7 +121,8 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
             className="min-w-0 flex-1 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-grey-400"
           />
         </label>
-        <div className="mt-1.5 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-4">
+        {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 margin으로 둔다 */}
+        <div className="mx-4 mt-1.5 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
           {EMOJI_TABS.map((name) => {
             // 검색하는 동안은 고른 탭 표시를 끈다
             const isSelected = !isSearching && name === tab;
