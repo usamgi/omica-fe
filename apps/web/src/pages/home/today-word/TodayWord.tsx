@@ -23,7 +23,7 @@ interface TodayWordProps {
  * @description 오늘의 단어와 자정까지 남은 시간을 보여 주는 카드
  *
  * @remarks
- * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다.
+ * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다. 카드와 두 칩의 `data-board-cover`는 반응 뿅이 가려지는 자리를 피하는 표시입니다.
  * @internal
  * @name TodayWord
  */
@@ -59,6 +59,7 @@ export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps
       <div
         ref={cardRef}
         data-intro="word-card"
+        data-board-cover
         inert={isFolded}
         aria-hidden={isFolded}
         className={`absolute inset-x-0 top-0 origin-top-left rounded-3xl bg-white shadow-400 ${isFolded ? 'invisible' : ''}`}
@@ -89,6 +90,7 @@ function FoldedChips({ chipRef, timeChipRef, word, timeText, onUnfold }: FoldedC
       <button
         ref={chipRef}
         type="button"
+        data-board-cover
         aria-expanded={false}
         aria-label={`오늘의 단어 ${word}`}
         onClick={onUnfold}
@@ -102,6 +104,7 @@ function FoldedChips({ chipRef, timeChipRef, word, timeText, onUnfold }: FoldedC
       </button>
       <p
         ref={timeChipRef}
+        data-board-cover
         className="rounded-full bg-white px-4 py-2 text-body-s-semibold leading-6 text-grey-800 tabular-nums shadow-400"
       >
         {timeText}
