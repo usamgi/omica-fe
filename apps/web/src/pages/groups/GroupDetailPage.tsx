@@ -19,8 +19,8 @@ import { getMockMissionDays, MY_ID } from './mock/mission-days';
  *
  * @remarks
  * 그룹 API가 없어서 목 데이터를 씁니다.
- * 명세 N대로 내가 아직 안 올려 잠긴 그룹에서 공유를 누르면 잠겼다고 알립니다.
- * 설정 아이콘을 누르면 그룹 내 설정으로 갑니다. 공유하기(O) 화면은 아직 없어 그 밖에는 준비 중 토스트를 띄웁니다.
+ * 명세 N대로 내가 아직 안 올려 잠긴 그룹에서 공유를 누르면 잠겼다고 알립니다. 아무도 안 올린 날은 공유할 사진이 없어 참여한 멤버가 없다고 알립니다.
+ * 공유를 누르면 고른 날의 공유하기 화면(ROM-03)으로, 설정 아이콘을 누르면 그룹 내 설정으로 갑니다.
  * @name GroupDetailPage
  */
 export function GroupDetailPage() {
@@ -34,7 +34,6 @@ export function GroupDetailPage() {
   // 앞 화면이 있으면 기록을 쌓지 않고 돌아가고, 주소로 상세에 바로 들어왔으면 리스트로 바꿔 끼운다
   const goBack = () =>
     location.key === 'default' ? navigate('/groups', { replace: true }) : navigate(-1);
-  const showPreparing = () => showToast('아직 준비 중이에요', { hasCheck: false });
 
   if (!group) {
     return (
@@ -47,19 +46,24 @@ export function GroupDetailPage() {
     );
   }
 
+  const days = getMockMissionDays(group);
+
   return (
     <main className="flex min-h-full flex-col gap-2 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
       <GroupDetailTopBar
         name={group.name}
         isFavorite={group.isFavorite}
         onBack={goBack}
-        onShare={() =>
-          group.isOpen ? showPreparing() : showToast('아직 잠긴 그룹이에요', { hasCheck: false })
-        }
+        onShare={() => {
+          const day = days[dayIndex];
+          if (!group.isOpen) showToast('아직 잠긴 그룹이에요', { hasError: true });
+          else if (day.posts.length === 0) showToast('참여한 멤버가 없어요', { hasError: true });
+          else transitionNavigate(`/groups/${group.id}/share/${day.date}`);
+        }}
         onSettings={() => transitionNavigate(`/groups/${group.id}/settings`)}
       />
       <GroupDetailBody
-        days={getMockMissionDays(group)}
+        days={days}
         members={group.members}
         dayIndex={dayIndex}
         onSelectDay={setDayIndex}

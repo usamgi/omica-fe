@@ -20,6 +20,8 @@ export const TOAST_BOTTOM_OFFSET = {
 
 interface ToastOptions {
   hasCheck?: boolean;
+  /** 잠김이나 막힘을 알릴 때 `true`. 체크 대신 빨간 느낌표를 붙입니다. */
+  hasError?: boolean;
 }
 
 interface ToastState {
@@ -27,6 +29,7 @@ interface ToastState {
   showCount: number;
   message: string;
   hasCheck: boolean;
+  hasError: boolean;
   isOpen: boolean;
   /** 지금 화면의 토스트 아래 여백. `TOAST_BOTTOM_OFFSET` 참고 */
   bottomOffset: number;
@@ -39,11 +42,18 @@ export const useToastStore = create<ToastState>()((set) => ({
   showCount: 0,
   message: '',
   hasCheck: true,
+  hasError: false,
   isOpen: false,
   bottomOffset: TOAST_BOTTOM_OFFSET.default,
-  show: (message, { hasCheck = true } = {}) => {
+  show: (message, { hasCheck = true, hasError = false } = {}) => {
     clearTimeout(hideTimer);
-    set((state) => ({ showCount: state.showCount + 1, message, hasCheck, isOpen: true }));
+    set((state) => ({
+      showCount: state.showCount + 1,
+      message,
+      hasCheck: hasCheck && !hasError,
+      hasError,
+      isOpen: true,
+    }));
     hideTimer = setTimeout(() => set({ isOpen: false }), TOAST_DURATION_MS);
   },
 }));

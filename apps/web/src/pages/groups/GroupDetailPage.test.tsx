@@ -27,7 +27,7 @@ function renderDetail(groupId: string, previousPath?: string) {
 
 describe('GroupDetailPage', () => {
   afterEach(() => {
-    useToastStore.setState({ isOpen: false });
+    useToastStore.setState({ isOpen: false, message: '' });
   });
 
   it('제목에 그룹 이름과 즐겨찾기 별을 보여 준다', () => {
@@ -47,13 +47,34 @@ describe('GroupDetailPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('아직 잠긴 그룹이에요');
   });
 
-  it('열린 그룹에서 공유를 누르면 잠겼다고 하지 않는다', async () => {
+  it('열린 그룹에서 공유를 누르면 오늘의 공유하기 화면으로 간다', async () => {
     const user = userEvent.setup();
     renderDetail('company');
 
     await user.click(screen.getByRole('button', { name: '공유하기' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    expect(screen.getByText('현재 경로: /groups/company/share/2026-11-26')).toBeInTheDocument();
+  });
+
+  it('다른 날을 고르고 공유를 누르면 그날의 공유하기 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    renderDetail('company');
+
+    await user.click(screen.getByRole('button', { name: /가위바위보/ }));
+    await user.click(screen.getByRole('button', { name: '공유하기' }));
+
+    expect(screen.getByText('현재 경로: /groups/company/share/2026-11-24')).toBeInTheDocument();
+  });
+
+  it('아무도 안 올린 날에 공유를 누르면 참여한 멤버가 없다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderDetail('company');
+
+    await user.click(screen.getByRole('button', { name: /붕어빵/ }));
+    await user.click(screen.getByRole('button', { name: '공유하기' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('참여한 멤버가 없어요');
+    expect(screen.queryByText(/현재 경로/)).not.toBeInTheDocument();
   });
 
   it('앞 화면에서 들어왔으면 뒤로 가기가 그 화면으로 돌아간다', async () => {
