@@ -5,10 +5,19 @@ import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
+import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import type { CommentAction } from './CommentMenu';
 import { CommentSheet } from './CommentSheet';
+import {
+  blockText,
+  DELETE_PHOTO_TEXT,
+  PHOTO_DELETED_MESSAGE,
+  REPORT_COMMENT_TEXT,
+  REPORT_PHOTO_TEXT,
+  REPORTED_MESSAGE,
+} from './confirm-texts';
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
 import {
@@ -21,6 +30,7 @@ import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { getMockGroupPhotos } from './mock/group-photos';
 import { PhotoErrorState } from './PhotoErrorState';
 import { PhotoInputBar } from './PhotoInputBar';
+import { PhotoMenu, type PhotoAction } from './PhotoMenu';
 import { PhotoToast } from './PhotoToast';
 import { StickerBubble } from './StickerBubble';
 import { StickerDragGhost } from './StickerDragGhost';
@@ -31,9 +41,8 @@ import { usePhotoComments } from './use-photo-comments';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
+import { useVisiblePhotos } from './use-visible-photos';
 
-/** 사진 메뉴가 아직 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 /** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
 /** 가려진 사진에서 이모티콘 줄을 누를 때의 안내 (ROM-04k) */
@@ -55,11 +64,16 @@ interface TrashState extends TrashNearness {
 /** 끌기 전 휴지통 상태 */
 const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
 
-/** 남의 댓글 메뉴에서 신고나 차단을 고르면 뜨는 확인 팝업 (ROM-04u1, 04u3) */
-interface CommentConfirm {
-  action: Exclude<CommentAction, 'delete'>;
-  comment: PhotoComment;
+/** 확인 팝업의 글과 확인을 누르면 할 일 (ROM-04r2, 04t1, 04t3, 04u1, 04u3) */
+interface ConfirmContent {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
 }
+
+/** 내 사진을 지우면 화면이 나가는 움직임으로 닫혔다가, 이만큼(ms) 뒤 잠긴 채로 다시 열립니다 (ROM-04r2). */
+const REOPEN_DELAY = 350;
 
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
@@ -71,7 +85,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 사진 메뉴는 하위 이슈에서 붙이고, 그전에는 준비 중 토스트를 띄웁니다.
+ * 그룹 API가 없어서 `mock/group-photos.ts`를 씁니다. 사진을 지우거나 사람을 차단해도 이 화면 안에서만 남습니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -140,13 +154,29 @@ function PhotoDetail({
     commentsOf,
     send: sendCommentTo,
     remove: removeComment,
-    block: blockAuthor,
+    block: blockCommentAuthor,
   } = usePhotoComments(initialComments, me);
   // 닫히는 동안에도 글이 남도록 팝업 내용과 열림을 따로 둔다
-  const [confirm, setConfirm] = useState<CommentConfirm | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmContent | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
+  // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
+  const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
   const { toast, show: showToast } = usePhotoToast();
-  const { photos, attach, move, remove, lastAttached } = usePhotoStickers(initialPhotos, me);
+  // 이전 화면으로 돌아갈 때는 그 화면 아래쪽 토스트로 알린다
+  const showScreenToast = useToast();
+  const {
+    photos: stickerPhotos,
+    attach,
+    move,
+    remove,
+    lastAttached,
+  } = usePhotoStickers(initialPhotos, me);
+  const {
+    visiblePhotos: photos,
+    deletePhoto,
+    blockAuthor: blockPhotoAuthor,
+  } = useVisiblePhotos(stickerPhotos);
   const [trash, setTrash] = useState(FAR_FROM_TRASH);
   // 휴지통에 놓아 줄어드는 중인 이모티콘
   const [removing, setRemoving] = useState<StickerDrag | null>(null);
@@ -154,10 +184,12 @@ function PhotoDetail({
   const trashRef = useRef<HTMLDivElement>(null);
   const pickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const removeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const reopenTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(
     () => () => {
       clearTimeout(pickTimerRef.current);
       clearTimeout(removeTimerRef.current);
+      clearTimeout(reopenTimerRef.current);
     },
     [],
   );
@@ -209,19 +241,76 @@ function PhotoDetail({
       showToast('댓글을 지웠어요');
       return;
     }
-    setConfirm({ action, comment });
+    const { author } = comment;
+    openConfirm(
+      action === 'report'
+        ? { ...REPORT_COMMENT_TEXT, onConfirm: () => showToast(REPORTED_MESSAGE) }
+        : {
+            ...blockText(author.name),
+            onConfirm: () => {
+              blockCommentAuthor(author);
+              showToast(`${author.name}님을 차단했어요`);
+            },
+          },
+    );
+  };
+
+  const openConfirm = (content: ConfirmContent) => {
+    setConfirm(content);
     setIsConfirmOpen(true);
   };
 
-  const confirmComment = () => {
-    if (!confirm) return;
-    setIsConfirmOpen(false);
-    if (confirm.action === 'report') {
-      showToast('신고가 접수됐어요');
+  // 내 사진은 지우고, 남의 사진은 신고하거나 올린 사람을 차단한다. 모두 확인 팝업을 먼저 띄운다 (ROM-04r1, 04t)
+  const selectPhotoMenu = (action: PhotoAction) => {
+    setPhotoMenuAnchor(null);
+    const target = photo;
+    if (action === 'delete') {
+      openConfirm({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
+    } else if (action === 'report') {
+      openConfirm({ ...REPORT_PHOTO_TEXT, onConfirm: () => showToast(REPORTED_MESSAGE) });
+    } else {
+      openConfirm({ ...blockText(target.authorName), onConfirm: () => blockPhotoOwner(target) });
+    }
+  };
+
+  // 볼 사진이 남지 않으면 목록을 비우지 않고 들어왔던 화면으로 돌아가, 그 화면 아래쪽에 알린다 (ROM-04t3)
+  const leaveWith = (message: string) => {
+    onBack();
+    showScreenToast(message);
+  };
+
+  // 빠진 사진 자리에는 다음 사진이, 마지막이었으면 이전 사진이 온다 (ROM-04t3)
+  const showRemaining = (remaining: number, message: string) => {
+    setIndex(Math.min(index, remaining - 1));
+    showToast(message);
+  };
+
+  // 이 그룹에서만 지운다. 화면이 나가는 움직임으로 닫히고 잠긴 채로 다시 열린다 (ROM-04r2, 04r3)
+  const deleteMyPhoto = (photoId: string) => {
+    const remaining = photos.length - 1;
+    setScreenMotion('exit');
+    reopenTimerRef.current = setTimeout(() => {
+      if (remaining === 0) {
+        leaveWith(PHOTO_DELETED_MESSAGE);
+        return;
+      }
+      deletePhoto(photoId);
+      showRemaining(remaining, PHOTO_DELETED_MESSAGE);
+      setScreenMotion('enter');
+    }, REOPEN_DELAY);
+  };
+
+  // 그 사람의 사진, 이모티콘, 댓글을 이 화면에서 뺀다 (ROM-04t3)
+  const blockPhotoOwner = ({ authorName, authorAvatarUrl }: GroupPhoto) => {
+    const message = `${authorName}님을 차단했어요`;
+    const remaining = photos.filter((item) => item.authorName !== authorName).length;
+    if (remaining === 0) {
+      leaveWith(message);
       return;
     }
-    blockAuthor(confirm.comment.author);
-    showToast(`${confirm.comment.author.name}님을 차단했어요`);
+    blockPhotoAuthor(authorName);
+    blockCommentAuthor({ name: authorName, avatarUrl: authorAvatarUrl });
+    showRemaining(remaining, message);
   };
 
   /** 화면에 그려진 사진 카드의 자리 */
@@ -296,7 +385,15 @@ function PhotoDetail({
   };
 
   return (
-    <main className={`${SCREEN} gap-4 pb-[max(2.875rem,env(safe-area-inset-bottom))]`}>
+    <main
+      className={`${SCREEN} gap-4 pb-[max(2.875rem,env(safe-area-inset-bottom))] motion-reduce:animate-none ${
+        screenMotion ? SCREEN_MOTION[screenMotion] : ''
+      }`}
+      // 다 들어오면 움직임을 지운다. 남겨 두면 화면이 시트(fixed)의 기준이 되어 시트 자리가 어긋난다
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && screenMotion === 'enter') setScreenMotion(null);
+      }}
+    >
       <TopBar
         mode="dark"
         onBack={onBack}
@@ -324,7 +421,7 @@ function PhotoDetail({
                 liftedStickerId: lifted?.sticker.id ?? null,
                 onPointerDown: stickerPress.startPress,
               }}
-              onMore={() => showToast(NOT_READY_MESSAGE)}
+              onMore={(button) => setPhotoMenuAnchor(button.getBoundingClientRect())}
               onShoot={onShoot}
             />
           )}
@@ -378,6 +475,14 @@ function PhotoDetail({
           isRemoving={!stickerPress.drag}
         />
       ) : null}
+      {photoMenuAnchor ? (
+        <PhotoMenu
+          isMine={photo.isMine}
+          anchor={photoMenuAnchor}
+          onClose={() => setPhotoMenuAnchor(null)}
+          onSelect={selectPhotoMenu}
+        />
+      ) : null}
       <CommentSheet
         isOpen={isCommentsOpen}
         // 확인 팝업이 열려 있으면 Esc는 팝업만 닫는다
@@ -392,9 +497,14 @@ function PhotoDetail({
         <Dialog
           isOpen={isConfirmOpen}
           onClose={() => setIsConfirmOpen(false)}
-          {...confirmText(confirm)}
+          title={confirm?.title ?? ''}
+          description={confirm?.description ?? ''}
+          confirmLabel={confirm?.confirmLabel ?? ''}
           cancelLabel="취소"
-          onConfirm={confirmComment}
+          onConfirm={() => {
+            setIsConfirmOpen(false);
+            confirm?.onConfirm();
+          }}
         />
       </div>
       <EmojiPickerSheet
@@ -407,22 +517,7 @@ function PhotoDetail({
   );
 }
 
-/** 신고(ROM-04u1)와 차단(ROM-04u3) 확인 팝업의 글 */
-function confirmText(confirm: CommentConfirm | null) {
-  if (confirm?.action === 'block') {
-    const { name } = confirm.comment.author;
-    return {
-      title: `${name}님을 차단할까요?`,
-      description: `서로의 사진과 반응, 댓글이 안 보여요\n${name}님에게는 알리지 않아요`,
-      confirmLabel: '차단',
-    };
-  }
-  return {
-    title: '이 댓글을 신고할까요?',
-    description: '운영팀이 확인하고 조치해요\n누가 신고했는지는 알리지 않아요',
-    confirmLabel: '신고',
-  };
-}
+const SCREEN_MOTION = { exit: 'animate-screen-exit', enter: 'animate-screen-enter' };
 
 /** 숨기기 버튼 아이콘. 켜면 0.2초 동안 감긴 눈(아이콘 자체가 50% 투명)으로 바뀝니다. */
 function HideIcon({ isHidden }: { isHidden: boolean }) {

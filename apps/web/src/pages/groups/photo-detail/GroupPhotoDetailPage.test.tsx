@@ -519,6 +519,99 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByRole('button', { name: '댓글 0개' })).toBeInTheDocument();
   });
 
+  it('내 사진의 메뉴에는 사진 삭제만 있고, Esc를 누르면 아무것도 하지 않고 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    const menu = screen.getByRole('menu', { name: '사진 메뉴' });
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['사진 삭제']);
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(currentSlide()).toHaveTextContent('나');
+  });
+
+  it('사진 삭제를 취소하면 사진이 그대로 남는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '사진 삭제' }));
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '댓글 4개' })).toBeInTheDocument();
+  });
+
+  it('내 사진을 지우면 이 그룹의 남은 친구 사진이 잠기고 지웠다고 알린다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '사진 삭제' }));
+    const confirm = screen.getByRole('alertdialog', { name: '사진을 지울까요?' });
+    expect(confirm).toHaveTextContent('자정 전까지 다시 찍을 수 있어요');
+    await user.click(within(confirm).getByRole('button', { name: '삭제' }));
+
+    // 화면이 나갔다가 0.35초 뒤 다시 들어오며 알린다
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('사진을 지웠어요'));
+    expect(currentSlide()).toHaveTextContent('내 사진을 올리면 열려요');
+    expect(screen.queryByText(/내 이모티콘/)).not.toBeInTheDocument();
+  });
+
+  it('남의 사진을 신고하면 접수됐다고 알리고 사진은 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    expect(
+      within(screen.getByRole('menu', { name: '사진 메뉴' }))
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['신고하기', '차단하기']);
+    await user.click(screen.getByRole('menuitem', { name: '신고하기' }));
+    const confirm = screen.getByRole('alertdialog', { name: '이 사진을 신고할까요?' });
+    await user.click(within(confirm).getByRole('button', { name: '신고' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
+    expect(currentSlide()).toHaveTextContent('도윤');
+  });
+
+  it('올린 사람을 차단하면 그 사진이 빠지고 다음 사진을 보이며, 그 사람 댓글도 빠진다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+    const confirm = screen.getByRole('alertdialog', { name: '도윤님을 차단할까요?' });
+    expect(confirm).toHaveTextContent('도윤님에게는 알리지 않아요');
+    await user.click(within(confirm).getByRole('button', { name: '차단' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('도윤님을 차단했어요');
+    expect(currentSlide()).toHaveTextContent('가은');
+    expect(screen.queryByText('도윤')).not.toBeInTheDocument();
+  });
+
+  it('볼 사진이 남지 않게 차단하면 들어왔던 화면으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/college/photos/2026-11-26/chaewon');
+
+    // 그날 사진을 한 장씩 모두 차단한다
+    for (let i = 0; i < 5 && screen.queryByRole('button', { name: '사진 메뉴' }); i++) {
+      await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+      await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+      await user.click(screen.getByRole('button', { name: '차단' }));
+    }
+
+    expect(await screen.findByText('현재 경로: /previous')).toBeInTheDocument();
+  });
+
   it('숨기기를 켜면 알리고, 다른 사진으로 넘겨도 숨긴 채로 두며, 다시 누르면 보인다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');

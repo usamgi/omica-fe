@@ -43,6 +43,10 @@
   /** 댓글 메뉴가 92%에서 커지며 나타난다(ROM-04n2). 불투명도 0.16초, 크기 0.2초 */
   --animate-comment-menu:
     comment-menu-fade 160ms ease both, comment-menu-scale 200ms var(--ease-bounce) both;
+  /** 사진 메뉴 뒤 막이 0.18초 동안 나타난다(ROM-04r1, 04t) */
+  --animate-photo-menu-scrim: photo-menu-scrim 180ms ease both;
+  /** 사진 메뉴가 위 4px에서 내려오며 0.16초 동안 나타난다(ROM-04r1, 04t) */
+  --animate-photo-menu: photo-menu 160ms ease both;
   --animate-screen-enter:
     screen-fade-in 260ms ease both, screen-slide-in 300ms var(--ease-screen) both;
   --animate-screen-exit:
@@ -159,6 +163,19 @@
   @keyframes comment-menu-scale {
     from {
       scale: 0.92;
+    }
+  }
+
+  @keyframes photo-menu-scrim {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes photo-menu {
+    from {
+      translate: 0 -4px;
+      opacity: 0;
     }
   }
 
