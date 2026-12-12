@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { Avatar } from '@/shared/ui/avatar';
+
 import type { StickerPress } from './use-sticker-press';
 
 /** 말풍선 위 끝은 이모티콘 가운데에서 이만큼 위입니다. */
@@ -51,7 +53,11 @@ export function StickerBubble({ press, isShown }: StickerBubbleProps) {
         sticker.isMine ? 'pr-3.5' : 'pr-4'
       } ${isShown ? '' : 'translate-y-1 scale-96 opacity-0'}`}
     >
-      <img src={sticker.author.avatarUrl} alt="" className="size-5 rounded-full object-cover" />
+      <Avatar
+        name={sticker.author.name}
+        src={sticker.author.avatarUrl}
+        className="size-5 text-caption-m-semibold"
+      />
       <span className="text-body-s-semibold text-white">{sticker.author.name}</span>
       <span className="text-caption-m-medium text-grey-400">
         {sticker.isMine ? `${sticker.timeText} · 끌어서 옮기기` : sticker.timeText}

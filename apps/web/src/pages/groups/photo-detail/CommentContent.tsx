@@ -1,3 +1,5 @@
+import { Avatar } from '@/shared/ui/avatar';
+
 import type { PhotoComment } from './group-photo';
 
 /** 댓글 줄과 메뉴를 열 때 떠오르는 카드가 함께 쓰는 프로필, 이름, 시각, 글 (ROM-04d, 04n2) */
@@ -5,10 +7,10 @@ export function CommentContent({ comment }: { comment: PhotoComment }) {
   const { author, text, timeText } = comment;
   return (
     <>
-      <img
+      <Avatar
+        name={author.name}
         src={author.avatarUrl}
-        alt=""
-        className="relative size-9 shrink-0 rounded-full object-cover"
+        className="relative size-9 text-body-s-semibold"
       />
       <div className="relative min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
