@@ -1,8 +1,14 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  servCreateReaction,
+  servDeleteReaction,
+  servMoveReaction,
+} from '@/services/photos/photo-services';
 import { ApiError } from '@/shared/api/api-fetch';
 
 import { GroupPhotoDetailPage } from './GroupPhotoDetailPage';
@@ -20,6 +26,28 @@ vi.mock('./use-group-photo-data', () => ({
     },
 }));
 
+vi.mock('@/services/photos/photo-services', () => ({
+  servCreateReaction: vi.fn(),
+  servMoveReaction: vi.fn(),
+  servDeleteReaction: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.mocked(servCreateReaction)
+    .mockReset()
+    .mockResolvedValue({
+      reactionId: 900,
+      emoji: '🔥',
+      posX: 0.5,
+      posY: 0.5,
+      member: { memberId: 'me', nickname: '나', profileImageUrl: null },
+      createdAt: '2026-11-26T09:00:00Z',
+      isMine: true,
+    });
+  vi.mocked(servMoveReaction).mockReset().mockResolvedValue(undefined);
+  vi.mocked(servDeleteReaction).mockReset().mockResolvedValue(undefined);
+});
+
 afterEach(() => {
   dataState.override = null;
 });
@@ -32,12 +60,14 @@ function CurrentPath() {
 function renderPhoto(path: string, { isDirect = false } = {}) {
   const entries = isDirect ? [path] : ['/previous', path];
   render(
-    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-      <Routes>
-        <Route path="/groups/:groupId/photos/:date/:photoId" element={<GroupPhotoDetailPage />} />
-        <Route path="*" element={<CurrentPath />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+        <Routes>
+          <Route path="/groups/:groupId/photos/:date/:photoId" element={<GroupPhotoDetailPage />} />
+          <Route path="*" element={<CurrentPath />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -110,6 +140,19 @@ describe('GroupPhotoDetailPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('도윤님에게 반응을 보냈어요');
     expect(currentSlide()).toHaveTextContent('🔥');
     expect(screen.getByText('내 이모티콘 2 / 5')).toBeInTheDocument();
+  });
+
+  it('이모티콘을 서버에 저장하지 못하면 떼고 사진 위에 실패를 알린다', async () => {
+    vi.mocked(servCreateReaction).mockRejectedValue(new ApiError(0, '', { code: 'NETWORK_ERROR' }));
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
+    );
+    expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
   });
 
   it('내 사진에 붙이면 나에게 반응을 보냈다고 알린다', async () => {

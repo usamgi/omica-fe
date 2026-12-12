@@ -1,4 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+
+import {
+  servCreateReaction,
+  servDeleteReaction,
+  servMoveReaction,
+} from '@/services/photos/photo-services';
+import type { ReactionResponse } from '@/services/photos/photo-types';
+import { photoQueries } from '@/services/photos/queries';
 
 import {
   MAX_MY_STICKERS,
@@ -38,19 +47,49 @@ export function countMyStickers(stickers: readonly PhotoSticker[]) {
 }
 
 /**
- * @description 사진마다 붙은 이모티콘을 들고, 붙이고 옮기고 지웁니다.
+ * @description 사진마다 붙은 이모티콘을 들고, 붙이고 옮기고 지운 것을 서버에 저장합니다.
  *
  * @remarks
- * 서버가 붙기 전이라 화면 안에서만 기억합니다. 붙일 자리는 `findFreeSpot`으로 겹치지 않게 고릅니다.
- * 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다. 옮길 때는 겹쳐도 비키지 않습니다 (ROM-04p).
+ * 화면에는 바로 반영하고 서버에 보냅니다. 서버가 거절하면 화면을 되돌리고 `onSyncError`로 알립니다. 저장되면 사진 상세 캐시의 이모티콘을 바로 고쳐 이 화면에 다시 들어와도 보입니다.
+ * 방금 붙여 아직 서버 번호를 모르는 이모티콘을 옮기거나 지우면, 붙이기가 끝나 번호를 받은 뒤에 보냅니다.
+ * 붙일 자리는 `findFreeSpot`으로 겹치지 않게 고릅니다. 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다. 옮길 때는 겹쳐도 비키지 않습니다 (ROM-04p).
+ * @param roomId 사진을 보는 그룹
  * @param me 새로 붙이는 이모티콘의 붙인 사람
+ * @param onSyncError 서버가 거절해 화면을 되돌렸을 때 그 에러로 불립니다.
  */
-export function usePhotoStickers(initialPhotos: readonly GroupPhoto[], me: StickerAuthor) {
+export function usePhotoStickers(
+  roomId: string,
+  initialPhotos: readonly GroupPhoto[],
+  me: StickerAuthor,
+  onSyncError: (error: unknown) => void,
+) {
+  const queryClient = useQueryClient();
   const [stickersByPhoto, setStickersByPhoto] = useState<Record<string, PhotoSticker[]>>(() =>
     Object.fromEntries(initialPhotos.map(({ id, stickers }) => [id, stickers])),
   );
   const [lastAttached, setLastAttached] = useState<AttachedSticker | null>(null);
   const nextIdRef = useRef(0);
+  // 방금 붙인 이모티콘의 화면 id마다 서버가 줄 번호. 붙이지 못했으면 null로 끝난다
+  const pendingIdsRef = useRef(new Map<string, Promise<number | null>>());
+
+  /** 서버에서 읽은 이모티콘의 id는 서버 번호 그대로이고, 방금 붙인 것은 붙이기가 끝나야 번호를 안다 */
+  const reactionIdOf = (stickerId: string) =>
+    pendingIdsRef.current.get(stickerId) ?? Promise.resolve(Number(stickerId));
+
+  /**
+   * 저장한 결과를 사진 상세 캐시에 바로 옮기고 서버에서도 다시 읽게 합니다.
+   * 다시 읽기가 끝나기 전에 화면을 나가 취소돼도, 다시 들어오면 캐시의 이모티콘이 맞게 보입니다.
+   */
+  const saveToCache = (
+    photoId: string,
+    update: (reactions: ReactionResponse[]) => ReactionResponse[],
+  ) => {
+    const { queryKey } = photoQueries.detail(roomId, photoId);
+    queryClient.setQueryData(queryKey, (detail) =>
+      detail ? { ...detail, reactions: update(detail.reactions) } : detail,
+    );
+    void queryClient.invalidateQueries({ queryKey });
+  };
 
   const attach = (
     photoId: string,
@@ -75,28 +114,87 @@ export function usePhotoStickers(initialPhotos: readonly GroupPhoto[], me: Stick
       rotation: (Math.random() * 2 - 1) * MAX_ROTATION,
     };
 
-    setStickersByPhoto((prev) => ({ ...prev, [photoId]: [...(prev[photoId] ?? []), sticker] }));
+    updateStickers(photoId, (list) => [...list, sticker]);
     setLastAttached({
       photoId,
       stickerId: sticker.id,
       touch: isDropped && isMoved ? pointToRatio(origin) : undefined,
     });
+
+    const created = servCreateReaction(roomId, photoId, { emoji, posX: sticker.x, posY: sticker.y })
+      .then((reaction) => {
+        saveToCache(photoId, (reactions) => [
+          ...reactions.filter(({ reactionId }) => reactionId !== reaction.reactionId),
+          reaction,
+        ]);
+        return reaction.reactionId;
+      })
+      .catch((error: unknown) => {
+        updateStickers(photoId, (list) => list.filter(({ id }) => id !== sticker.id));
+        onSyncError(error);
+        return null;
+      });
+    pendingIdsRef.current.set(sticker.id, created);
     return 'attached';
   };
 
-  const updateStickers = (photoId: string, update: (stickers: PhotoSticker[]) => PhotoSticker[]) =>
+  function updateStickers(photoId: string, update: (stickers: PhotoSticker[]) => PhotoSticker[]) {
     setStickersByPhoto((prev) => ({ ...prev, [photoId]: update(prev[photoId] ?? []) }));
+  }
 
-  /** 붙은 이모티콘을 놓은 자리로 옮깁니다. 사진 밖이면 안쪽 범위로 당깁니다. */
+  /** 붙은 이모티콘을 놓은 자리로 옮깁니다. 사진 밖이면 안쪽 범위로 당깁니다. 저장하지 못하면 원래 자리로 돌아갑니다. */
   const move = (photoId: string, stickerId: string, dropped: PhotoPoint) => {
+    const before = stickersByPhoto[photoId]?.find(({ id }) => id === stickerId);
+    if (!before) return;
     const ratio = pointToRatio(clampToPhoto(dropped));
-    updateStickers(photoId, (stickers) =>
-      stickers.map((sticker) => (sticker.id === stickerId ? { ...sticker, ...ratio } : sticker)),
-    );
+    const placeAt = (point: PhotoPoint) =>
+      updateStickers(photoId, (stickers) =>
+        stickers.map((sticker) => (sticker.id === stickerId ? { ...sticker, ...point } : sticker)),
+      );
+    placeAt(ratio);
+
+    void reactionIdOf(stickerId)
+      .then((reactionId) => {
+        if (reactionId === null) return;
+        return servMoveReaction(roomId, photoId, reactionId, { posX: ratio.x, posY: ratio.y }).then(
+          () =>
+            saveToCache(photoId, (reactions) =>
+              reactions.map((reaction) =>
+                reaction.reactionId === reactionId
+                  ? { ...reaction, posX: ratio.x, posY: ratio.y }
+                  : reaction,
+              ),
+            ),
+        );
+      })
+      .catch((error: unknown) => {
+        placeAt({ x: before.x, y: before.y });
+        onSyncError(error);
+      });
   };
 
-  const remove = (photoId: string, stickerId: string) =>
-    updateStickers(photoId, (stickers) => stickers.filter(({ id }) => id !== stickerId));
+  /** 붙은 이모티콘을 뗍니다. 저장하지 못하면 원래 자리에 다시 붙습니다. */
+  const remove = (photoId: string, stickerId: string) => {
+    const stickers = stickersByPhoto[photoId] ?? [];
+    const index = stickers.findIndex(({ id }) => id === stickerId);
+    if (index < 0) return;
+    const removed = stickers[index];
+    updateStickers(photoId, (list) => list.filter(({ id }) => id !== stickerId));
+
+    void reactionIdOf(stickerId)
+      .then((reactionId) => {
+        if (reactionId === null) return;
+        return servDeleteReaction(roomId, photoId, reactionId).then(() =>
+          saveToCache(photoId, (reactions) =>
+            reactions.filter((reaction) => reaction.reactionId !== reactionId),
+          ),
+        );
+      })
+      .catch((error: unknown) => {
+        updateStickers(photoId, (list) => [...list.slice(0, index), removed, ...list.slice(index)]);
+        onSyncError(error);
+      });
+  };
 
   const photos = initialPhotos.map((photo) => ({
     ...photo,

@@ -86,10 +86,15 @@ export interface GroupPhotoData {
  * @description 그룹의 그날 사진 응답을 사진 상세 화면의 모양으로 바꿉니다.
  *
  * @remarks
- * 내 이름은 이 그룹에서 쓰는 닉네임입니다. 내 프로필 사진은 이 응답에 없어 비워 두고, 새로 남긴 이모티콘과 댓글은 서버에서 다시 읽으면 채워집니다.
+ * 내 이름은 이 그룹에서 쓰는 닉네임이고, 내 프로필 사진은 내 정보(`GET /api/v1/members/me`)에서 받습니다.
  * @param now 지금 시각(ms). "N분 전"을 만듭니다.
+ * @param myAvatarUrl 내 프로필 사진. 없거나 아직 읽지 못했으면 빈 주소입니다.
  */
-export function toGroupPhotoData(day: RoomDayPhotos, now: number): GroupPhotoData {
+export function toGroupPhotoData(
+  day: RoomDayPhotos,
+  now: number,
+  myAvatarUrl: string,
+): GroupPhotoData {
   return {
     groupName: day.room.name,
     photos: day.photos.map((photo) => toGroupPhoto(photo, day.reactions[photo.photoId] ?? [], now)),
@@ -99,6 +104,6 @@ export function toGroupPhotoData(day: RoomDayPhotos, now: number): GroupPhotoDat
         list.map((comment) => toComment(comment, now)),
       ]),
     ),
-    me: { name: day.room.myNickname, avatarUrl: '' },
+    me: { name: day.room.myNickname, avatarUrl: myAvatarUrl },
   };
 }
