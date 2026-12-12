@@ -82,6 +82,20 @@ const card = (name: string) => screen.getByRole('button', { name: new RegExp(nam
 const sendButton = () => screen.getByRole('button', { name: '다음' });
 
 describe('ShareStep', () => {
+  it('즐겨찾기와 다른 그룹이 둘 다 있으면 두 묶음 제목을 보인다', () => {
+    renderStep();
+
+    expect(screen.getByRole('heading', { name: '즐겨찾기' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '다른 그룹' })).toBeInTheDocument();
+  });
+
+  it('즐겨찾기가 없으면 다른 그룹 제목 없이 그룹만 보인다', () => {
+    renderStep({ data: { favorites: [], others: SECTIONS.others }, isPending: false });
+
+    expect(screen.queryByRole('heading', { name: '다른 그룹' })).not.toBeInTheDocument();
+    expect(card('동아리 팀')).toBeInTheDocument();
+  });
+
   it('그룹을 읽는 동안에는 안내를 보이고 전송 버튼이 꺼진다', () => {
     renderStep({ data: undefined, isPending: true });
 

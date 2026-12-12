@@ -7,7 +7,8 @@ import { GroupCard } from './GroupCard';
 import type { GroupSections, ShareGroup } from './group-order';
 
 interface GroupSectionProps {
-  label: ReactNode;
+  /** 묶음 제목. 없으면 제목 없이 목록만 그립니다. */
+  label?: ReactNode;
   groups: ShareGroup[];
   selectedIds: ReadonlySet<string>;
   onToggle: (groupId: string) => void;
@@ -18,7 +19,9 @@ function GroupSection({ label, groups, selectedIds, onToggle }: GroupSectionProp
 
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="flex items-center gap-1 text-body-s-medium text-grey-500">{label}</h3>
+      {label ? (
+        <h3 className="flex items-center gap-1 text-body-s-medium text-grey-500">{label}</h3>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {groups.map((group) => (
           <li key={group.id}>
@@ -44,7 +47,7 @@ interface GroupPickerProps {
  * @description 공유할 그룹 목록. 제목줄의 전체 선택과 즐겨찾기, 다른 그룹 두 묶음
  *
  * @remarks
- * 상태를 내부에 두지 않는 제어 컴포넌트입니다. 묶음이 비면 그 묶음을 그리지 않고, 둘 다 비면 안내 문구를 보입니다.
+ * 상태를 내부에 두지 않는 제어 컴포넌트입니다. 묶음이 비면 그 묶음을 그리지 않고, 둘 다 비면 안내 문구를 보입니다. 즐겨찾기가 없으면 나눌 묶음이 없어 '다른 그룹' 제목 없이 목록만 보입니다.
  * @internal
  */
 export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: GroupPickerProps) {
@@ -84,7 +87,7 @@ export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: Gr
             onToggle={onToggle}
           />
           <GroupSection
-            label="다른 그룹"
+            label={sections.favorites.length > 0 ? '다른 그룹' : undefined}
             groups={sections.others}
             selectedIds={selectedIds}
             onToggle={onToggle}
