@@ -162,5 +162,5 @@ export function getMockGroupPhotos(groupId: string, date: string) {
       },
     ];
   });
-  return { groupName: group.name, photos, comments, me: ME };
+  return { groupName: group.name, photos, comments, previousCommentCounts: {}, me: ME };
 }

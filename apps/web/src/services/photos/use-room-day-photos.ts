@@ -16,6 +16,8 @@ export interface RoomDayPhotos {
   reactions: Record<string, ReactionResponse[]>;
   /** 열린 사진의 id마다 오래된 순 댓글 */
   comments: Record<string, CommentResponse[]>;
+  /** 열린 사진의 id마다 아직 읽지 않은 이전 댓글 수 */
+  previousCommentCounts: Record<string, number>;
 }
 
 function byPhotoId<Item>(photoIds: readonly string[], lists: readonly (Item[] | undefined)[]) {
@@ -61,6 +63,9 @@ export function useRoomDayPhotos(roomId: string, date: string, photoId: string) 
           comments: byPhotoId(
             openIds,
             comments.map((query) => query.data?.comments),
+          ),
+          previousCommentCounts: Object.fromEntries(
+            openIds.map((id, index) => [id, comments[index]?.data?.previousCount ?? 0]),
           ),
         }
       : undefined;

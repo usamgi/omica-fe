@@ -65,6 +65,7 @@ function day(overrides: Partial<RoomDayPhotos> = {}): RoomDayPhotos {
         },
       ],
     },
+    previousCommentCounts: { 'p-1': 0 },
     ...overrides,
   };
 }
@@ -117,8 +118,12 @@ describe('toGroupPhotoData', () => {
     expect(shown.caption).toBeUndefined();
   });
 
-  it('댓글을 사진 id마다 바꾸고, 그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {
-    const data = toGroupPhotoData(day(), NOW, 'https://cdn.test/me.jpg');
+  it('댓글과 아직 읽지 않은 이전 댓글 수를 사진 id마다 바꾸고, 그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {
+    const data = toGroupPhotoData(
+      day({ previousCommentCounts: { 'p-1': 120 } }),
+      NOW,
+      'https://cdn.test/me.jpg',
+    );
 
     expect(data.groupName).toBe('대학 동기');
     expect(data.me).toEqual({ name: '유녕', avatarUrl: 'https://cdn.test/me.jpg' });
@@ -131,5 +136,6 @@ describe('toGroupPhotoData', () => {
         isMine: true,
       },
     ]);
+    expect(data.previousCommentCounts).toEqual({ 'p-1': 120 });
   });
 });

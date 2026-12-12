@@ -26,6 +26,10 @@ interface CommentSheetProps {
   onClose: () => void;
   /** 오래된 순 댓글. 시트에는 최신이 맨 위로 보입니다. */
   comments: PhotoComment[];
+  /** 아직 읽지 않은 이전 댓글 수. 제목과 '이전 댓글 n개'에 더해 셉니다. */
+  previousCount: number;
+  /** 가려진 댓글 없이 아래 끝까지 봤는데 이전 댓글이 남았을 때 '이전 댓글'을 누르면 불립니다. */
+  onLoadPrevious: () => void;
   /** 방금 남긴 댓글. 1.6초 동안 밝게 보입니다 (ROM-04d2). */
   highlightId: string | null;
   /** 보내기를 누르면 앞뒤 공백을 지운 글로 불립니다. */
@@ -38,7 +42,7 @@ interface CommentSheetProps {
  * @description 사진의 댓글 시트 (ROM-04d, 04d1, 04d2, 04m)
  *
  * @remarks
- * 최신 댓글이 맨 위입니다. 열 때마다 줄이 아래 6px에서 떠오르고, 아래에 가려진 댓글이 있으면 '이전 댓글 n개'를 띄웁니다.
+ * 최신 댓글이 맨 위입니다. 열 때마다 줄이 아래 6px에서 떠오르고, 아래에 가려진 댓글이나 아직 읽지 않은 이전 댓글이 있으면 '이전 댓글 n개'를 띄웁니다. 누르면 가려진 댓글로 내려가고, 다 내려가 있으면 이전 댓글을 읽습니다.
  * 입력하다 키보드가 올라오면 시트 위 끝이 화면 위 117px까지 올라와 키보드 위에 붙습니다. 보내면 목록 맨 위로 스크롤합니다.
  * 댓글의 ⋯를 누르면 메뉴가 뜹니다. 열린 동안 댓글이 빠지면 그 줄이 왼쪽으로 빠진 뒤 남은 줄이 다시 떠오릅니다.
  */
@@ -46,6 +50,8 @@ export function CommentSheet({
   isOpen,
   onClose,
   comments,
+  previousCount,
+  onLoadPrevious,
   highlightId,
   onSend,
   onMenuSelect,
@@ -94,6 +100,8 @@ export function CommentSheet({
   const sheetHeight = isRaised ? visibleHeight - RAISED_TOP : SHEET_HEIGHT;
   const newestFirst = [...shownComments].reverse();
   const hasText = draft.trim().length > 0;
+  const totalCount = comments.length + previousCount;
+  const olderCount = hiddenCount + previousCount;
 
   // 목록 아래로 가려진 댓글 수
   const measureHidden = () => {
@@ -114,6 +122,14 @@ export function CommentSheet({
     listRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
   };
 
+  const showOlder = () => {
+    if (hiddenCount === 0) {
+      onLoadPrevious();
+      return;
+    }
+    listRef.current?.scrollTo?.({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+  };
+
   const openMenu = (comment: PhotoComment, row: HTMLElement) => {
     if ('vibrate' in navigator) navigator.vibrate(10);
     setMenu({ comment, anchor: row.getBoundingClientRect() });
@@ -131,7 +147,7 @@ export function CommentSheet({
         isOpen={isOpen}
         // 메뉴가 열려 있으면 Esc는 메뉴만 닫는다
         onClose={menu ? () => setMenu(null) : onClose}
-        title={comments.length > 0 ? `댓글 ${comments.length}` : '댓글'}
+        title={totalCount > 0 ? `댓글 ${totalCount}` : '댓글'}
         keyboardHeight={isRaised ? keyboardHeight : 0}
       >
         <div
@@ -165,18 +181,13 @@ export function CommentSheet({
                 ))}
               </ul>
             )}
-            {hiddenCount > 0 ? (
+            {olderCount > 0 ? (
               <button
                 type="button"
-                onClick={() =>
-                  listRef.current?.scrollTo?.({
-                    top: listRef.current.scrollHeight,
-                    behavior: 'smooth',
-                  })
-                }
+                onClick={showOlder}
                 className="sticky bottom-0 h-5.5 w-full bg-grey-800 pt-0.5 text-center text-caption-m-medium whitespace-pre text-grey-400"
               >
-                {`↓  이전 댓글 ${hiddenCount}개`}
+                {`↓  이전 댓글 ${olderCount}개`}
               </button>
             ) : null}
           </div>

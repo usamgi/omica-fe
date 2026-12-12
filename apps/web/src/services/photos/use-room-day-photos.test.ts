@@ -67,7 +67,7 @@ afterEach(() => {
 });
 
 describe('useRoomDayPhotos', () => {
-  it('열린 사진만 이모티콘과 댓글을 읽어 사진 id마다 모은다', async () => {
+  it('열린 사진만 이모티콘과 댓글, 이전 댓글 수를 읽어 사진 id마다 모은다', async () => {
     vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
     vi.mocked(servFetchRoomPhotos).mockResolvedValue({
       content: [photo('open', true), photo('locked', false)],
@@ -78,13 +78,18 @@ describe('useRoomDayPhotos', () => {
       isOpen: true,
       reactions: [],
     });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({
+      comments: [],
+      previousCount: 7,
+      hasPrevious: true,
+    });
 
     const { result } = renderDay('open');
 
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['open', 'locked']);
     expect(Object.keys(result.current.data?.reactions ?? {})).toEqual(['open']);
+    expect(result.current.data?.previousCommentCounts).toEqual({ open: 7 });
     expect(servFetchPhotoDetail).toHaveBeenCalledExactlyOnceWith('r-1', 'open', expect.anything());
     expect(servFetchPhotoComments).toHaveBeenCalledExactlyOnceWith(
       'r-1',
@@ -116,7 +121,11 @@ describe('useRoomDayPhotos', () => {
         ? Promise.reject(new ApiError(404, '', { code: 'PHOTO_DELETED' }))
         : new Promise(() => {}),
     );
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({
+      comments: [],
+      previousCount: 0,
+      hasPrevious: false,
+    });
 
     const { result } = renderDay();
 
@@ -134,7 +143,11 @@ describe('useRoomDayPhotos', () => {
       isOpen: true,
       reactions: [],
     });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({
+      comments: [],
+      previousCount: 0,
+      hasPrevious: false,
+    });
     const { result, queryClient } = renderDay();
     await waitFor(() => expect(result.current.data).toBeDefined());
 
@@ -167,7 +180,11 @@ describe('useRoomDayPhotos', () => {
       isOpen: true,
       reactions: [],
     });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({ comments: [] });
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({
+      comments: [],
+      previousCount: 0,
+      hasPrevious: false,
+    });
 
     const { result } = renderDay('new', queryClient);
 
