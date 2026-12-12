@@ -87,7 +87,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
+ * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼거나 댓글을 남기고 지우면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -123,6 +123,7 @@ export function GroupPhotoDetailPage() {
       groupName={data.groupName}
       photos={data.photos}
       comments={data.comments}
+      previousCommentCounts={data.previousCommentCounts}
       me={data.me}
       startIndex={startIndex}
       onBack={goBack}
@@ -138,6 +139,8 @@ interface PhotoDetailProps {
   photos: GroupPhoto[];
   /** 사진 id마다 오래된 순 댓글 */
   comments: Record<string, PhotoComment[]>;
+  /** 사진 id마다 아직 읽지 않은 이전 댓글 수 */
+  previousCommentCounts: Record<string, number>;
   /** 내가 붙이는 이모티콘과 남기는 댓글의 주인 */
   me: StickerAuthor;
   startIndex: number;
@@ -150,6 +153,7 @@ function PhotoDetail({
   groupName,
   photos: initialPhotos,
   comments: initialComments,
+  previousCommentCounts,
   me,
   startIndex,
   onBack,
@@ -163,12 +167,6 @@ function PhotoDetail({
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   // 댓글 시트에서 방금 남긴 댓글. 시트를 닫으면 지운다
   const [sentInSheetId, setSentInSheetId] = useState<string | null>(null);
-  const {
-    commentsOf,
-    send: sendCommentTo,
-    remove: removeComment,
-    block: blockCommentAuthor,
-  } = usePhotoComments(initialComments, me);
   // 닫히는 동안에도 글이 남도록 팝업 내용과 열림을 따로 둔다
   const [confirm, setConfirm] = useState<ConfirmContent | null>(null);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -176,6 +174,15 @@ function PhotoDetail({
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
   const { toast, show: showToast } = usePhotoToast();
+  const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
+  const {
+    commentsOf,
+    previousCountOf,
+    send: sendCommentTo,
+    remove: removeComment,
+    loadPrevious: loadPreviousComments,
+    block: blockCommentAuthor,
+  } = usePhotoComments(roomId, initialComments, previousCommentCounts, me, showSyncError);
   // 이전 화면으로 돌아갈 때는 그 화면 아래쪽 토스트로 알린다
   const showScreenToast = useToast();
   const {
@@ -184,7 +191,7 @@ function PhotoDetail({
     move,
     remove,
     lastAttached,
-  } = usePhotoStickers(roomId, initialPhotos, me, (error) => showToast(getErrorMessage(error)));
+  } = usePhotoStickers(roomId, initialPhotos, me, showSyncError);
   const {
     visiblePhotos: photos,
     deletePhoto,
@@ -208,6 +215,7 @@ function PhotoDetail({
   );
   const photo = photos[index];
   const comments = commentsOf(photo.id);
+  const previousCommentCount = previousCountOf(photo.id);
 
   const toggleHidden = () => {
     if (photo.isLocked) {
@@ -470,7 +478,7 @@ function PhotoDetail({
             />
           </div>
           <PhotoInputBar
-            commentCount={comments.length}
+            commentCount={comments.length + previousCommentCount}
             onLockedTap={photo.isLocked ? () => showToast(LOCKED_MESSAGE) : undefined}
             onComments={openComments}
             onSend={sendComment}
@@ -501,6 +509,8 @@ function PhotoDetail({
         // 확인 팝업이 열려 있으면 Esc는 팝업만 닫는다
         onClose={isConfirmOpen ? () => setIsConfirmOpen(false) : closeComments}
         comments={comments}
+        previousCount={previousCommentCount}
+        onLoadPrevious={() => loadPreviousComments(photo.id)}
         highlightId={sentInSheetId}
         onSend={(text) => setSentInSheetId(sendCommentTo(photo.id, text).id)}
         onMenuSelect={selectCommentMenu}

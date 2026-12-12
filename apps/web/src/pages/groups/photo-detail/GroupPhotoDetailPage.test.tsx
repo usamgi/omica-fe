@@ -5,8 +5,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  servCreateComment,
   servCreateReaction,
+  servDeleteComment,
   servDeleteReaction,
+  servFetchPhotoComments,
   servMoveReaction,
 } from '@/services/photos/photo-services';
 import { ApiError } from '@/shared/api/api-fetch';
@@ -30,6 +33,9 @@ vi.mock('@/services/photos/photo-services', () => ({
   servCreateReaction: vi.fn(),
   servMoveReaction: vi.fn(),
   servDeleteReaction: vi.fn(),
+  servCreateComment: vi.fn(),
+  servDeleteComment: vi.fn(),
+  servFetchPhotoComments: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -46,6 +52,19 @@ beforeEach(() => {
     });
   vi.mocked(servMoveReaction).mockReset().mockResolvedValue(undefined);
   vi.mocked(servDeleteReaction).mockReset().mockResolvedValue(undefined);
+  vi.mocked(servCreateComment)
+    .mockReset()
+    .mockImplementation((_room, _photo, content) =>
+      Promise.resolve({
+        commentId: 901,
+        member: { memberId: 'me', nickname: '지우', profileImageUrl: null },
+        content,
+        createdAt: '2026-11-26T09:00:00Z',
+        isMine: true,
+      }),
+    );
+  vi.mocked(servDeleteComment).mockReset().mockResolvedValue(undefined);
+  vi.mocked(servFetchPhotoComments).mockReset();
 });
 
 afterEach(() => {
@@ -440,11 +459,80 @@ describe('GroupPhotoDetailPage', () => {
 
     expect(screen.getByRole('dialog', { name: '댓글 2' })).toBeInTheDocument();
     expect(within(sheet).getAllByRole('listitem')[0]).toHaveTextContent('지우방금양말 어디서 샀어');
+    expect(servCreateComment).toHaveBeenCalledExactlyOnceWith(
+      'company',
+      'doyun',
+      '양말 어디서 샀어',
+    );
     expect(within(sheet).getByRole('textbox', { name: '댓글 남기기' })).toHaveValue('');
 
     await user.click(within(sheet).getByRole('button', { name: '댓글 2 닫기' }));
 
     expect(screen.getByRole('button', { name: '댓글 2개' })).toBeInTheDocument();
+  });
+
+  it('댓글을 서버에 남기지 못하면 빼고 사진 위에 실패를 알린다', async () => {
+    vi.mocked(servCreateComment).mockRejectedValue(new ApiError(0, '', { code: 'NETWORK_ERROR' }));
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
+    await user.type(
+      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
+      '안 갈 댓글{Enter}',
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
+    );
+    // 빠진 줄은 왼쪽으로 빠지는 움직임이 끝난 뒤 사라진다
+    await waitFor(() => expect(sheet).not.toHaveTextContent('안 갈 댓글'));
+    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
+  });
+
+  it('읽지 않은 이전 댓글이 있으면 제목에 더해 세고, 이전 댓글을 누르면 더 읽어 붙인다', async () => {
+    const base = getMockGroupPhotos('company', '2026-11-26');
+    if (!base) throw new Error('목 데이터가 없다');
+    const [latest] = base.comments.doyun;
+    dataState.override = {
+      data: {
+        ...base,
+        comments: { ...base.comments, doyun: [{ ...latest, id: '41' }] },
+        previousCommentCounts: { doyun: 2 },
+      },
+      isPending: false,
+      error: null,
+    };
+    vi.mocked(servFetchPhotoComments).mockResolvedValue({
+      comments: [
+        {
+          commentId: 40,
+          member: { memberId: 'm-1', nickname: '경섭', profileImageUrl: null },
+          content: '처음 댓글',
+          createdAt: '2026-11-26T08:00:00Z',
+          isMine: false,
+        },
+      ],
+      previousCount: 1,
+      hasPrevious: true,
+    });
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '댓글 3개' }));
+    const sheet = screen.getByRole('dialog', { name: '댓글 3' });
+    await user.click(within(sheet).getByRole('button', { name: /이전 댓글 2개/ }));
+
+    expect(await within(sheet).findByText('처음 댓글')).toBeInTheDocument();
+    expect(servFetchPhotoComments).toHaveBeenCalledExactlyOnceWith(
+      'company',
+      'doyun',
+      undefined,
+      41,
+    );
+    expect(within(sheet).getByRole('button', { name: /이전 댓글 1개/ })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '댓글 3' })).toBeInTheDocument();
   });
 
   it('빈칸만 쓰면 시트에서 보낼 수 없다', async () => {

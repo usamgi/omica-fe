@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { apiFetch } from '@/shared/api/api-fetch';
 
-import { servCreateReaction, servDeleteReaction, servMoveReaction } from './photo-services';
+import {
+  servCreateComment,
+  servCreateReaction,
+  servDeleteComment,
+  servDeleteReaction,
+  servFetchPhotoComments,
+  servMoveReaction,
+} from './photo-services';
 
 vi.mock('@/shared/api/api-fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/api-fetch')>()),
@@ -37,5 +44,35 @@ describe('이모티콘', () => {
     await servDeleteReaction('room-1', 'photo-1', 7);
 
     expect(apiFetch).toHaveBeenCalledWith(`${REACTIONS}/7`, { method: 'DELETE' });
+  });
+});
+
+const COMMENTS = '/api/v1/rooms/room-1/photos/photo-1/comments';
+
+describe('댓글', () => {
+  it('처음에는 최신 쪽을 읽고, beforeId를 주면 그 댓글보다 오래된 쪽을 읽는다', async () => {
+    await servFetchPhotoComments('room-1', 'photo-1');
+    await servFetchPhotoComments('room-1', 'photo-1', undefined, 41);
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, COMMENTS, {
+      query: { size: 100, beforeId: undefined },
+      signal: undefined,
+    });
+    expect(apiFetch).toHaveBeenNthCalledWith(2, COMMENTS, {
+      query: { size: 100, beforeId: 41 },
+      signal: undefined,
+    });
+  });
+
+  it('남길 때는 글을 content로 POST한다', async () => {
+    await servCreateComment('room-1', 'photo-1', '좋다');
+
+    expect(apiFetch).toHaveBeenCalledWith(COMMENTS, { method: 'POST', body: { content: '좋다' } });
+  });
+
+  it('지울 때는 사진 경로 없이 댓글 번호로 DELETE를 보낸다', async () => {
+    await servDeleteComment(12);
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/comments/12', { method: 'DELETE' });
   });
 });

@@ -94,9 +94,12 @@ export interface CommentResponse {
   isMine: boolean;
 }
 
-/** 오래된 순 댓글 */
+/** 오래된 순 댓글. 처음에는 최신 쪽 한 쪽이 오고, 그보다 오래된 댓글 수가 `previousCount`입니다. */
 export interface CommentListResponse {
   comments: CommentResponse[];
+  /** 이 쪽보다 오래된 댓글 수 */
+  previousCount: number;
+  hasPrevious: boolean;
 }
 
 /** 내가 올린 사진 한 장. `GET /api/v1/photos`의 항목입니다. */

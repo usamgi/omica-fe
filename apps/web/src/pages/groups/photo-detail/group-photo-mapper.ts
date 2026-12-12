@@ -42,7 +42,7 @@ function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
   };
 }
 
-function toComment(comment: CommentResponse, now: number): PhotoComment {
+export function toComment(comment: CommentResponse, now: number): PhotoComment {
   return {
     id: String(comment.commentId),
     author: toAuthor(comment.member),
@@ -78,6 +78,8 @@ export interface GroupPhotoData {
   photos: GroupPhoto[];
   /** 사진 id마다 오래된 순 댓글 */
   comments: Record<string, PhotoComment[]>;
+  /** 사진 id마다 아직 읽지 않은 이전 댓글 수 */
+  previousCommentCounts: Record<string, number>;
   /** 새로 붙이는 이모티콘과 남기는 댓글의 주인 */
   me: StickerAuthor;
 }
@@ -104,6 +106,7 @@ export function toGroupPhotoData(
         list.map((comment) => toComment(comment, now)),
       ]),
     ),
+    previousCommentCounts: day.previousCommentCounts,
     me: { name: day.room.myNickname, avatarUrl: myAvatarUrl },
   };
 }
