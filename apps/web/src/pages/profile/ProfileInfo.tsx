@@ -1,5 +1,6 @@
 import { getErrorMessage, isRetryableError } from '@/shared/api/error-message';
 import { CameraIcon } from '@/shared/icons';
+import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 
 import { PencilIcon } from './icons/PencilIcon';
@@ -21,18 +22,11 @@ export function ProfileInfo({ profile, onEditAvatar, onEditNickname }: ProfileIn
         onClick={onEditAvatar}
         className="relative size-16 shrink-0"
       >
-        {profile.avatarUrl ? (
-          <img
-            src={profile.avatarUrl}
-            alt=""
-            className="size-full rounded-full border-2 border-white object-cover"
-          />
-        ) : (
-          // 시안의 Avatar Type=Initial, Size=64
-          <span className="flex size-full items-center justify-center rounded-full border-2 border-white bg-red-100 text-heading-h2 text-salmon-600">
-            {Array.from(profile.nickname)[0]}
-          </span>
-        )}
+        <Avatar
+          name={profile.nickname}
+          src={profile.avatarUrl}
+          className="size-full border-2 border-white text-heading-h2"
+        />
         <span className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border border-grey-100 bg-white text-grey-1000">
           <CameraIcon className="size-4" />
         </span>
