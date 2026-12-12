@@ -6,6 +6,9 @@ import type {
   PhotoCreateRequest,
   PhotoCreateResponse,
   PhotoDetailResponse,
+  ReactionCreateRequest,
+  ReactionMoveRequest,
+  ReactionResponse,
   RoomPhotoPageResponse,
   UploadUrlRequest,
   UploadUrlResponse,
@@ -95,5 +98,45 @@ export function servFetchMyDayPhotos(date: string, signal?: AbortSignal) {
   return apiFetch<MyPhotoPageResponse>('/api/v1/photos', {
     query: { date, size: MY_DAY_PHOTOS_PAGE_SIZE },
     signal,
+  });
+}
+
+/** 사진 하나의 이모티콘 주소 */
+function reactionsPath(roomId: string, photoId: string) {
+  return `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}/reactions`;
+}
+
+/**
+ * @description 사진에 이모티콘을 붙입니다.
+ * @throws {ApiError} 내 이모티콘이 이미 5개거나 잠긴 사진이면 서버가 거절합니다.
+ * @public
+ */
+export function servCreateReaction(roomId: string, photoId: string, body: ReactionCreateRequest) {
+  return apiFetch<ReactionResponse>(reactionsPath(roomId, photoId), { method: 'POST', body });
+}
+
+/**
+ * @description 내가 붙인 이모티콘을 옮깁니다.
+ * @public
+ */
+export function servMoveReaction(
+  roomId: string,
+  photoId: string,
+  reactionId: number,
+  body: ReactionMoveRequest,
+) {
+  return apiFetch<void>(`${reactionsPath(roomId, photoId)}/${reactionId}`, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+/**
+ * @description 내가 붙인 이모티콘을 뗍니다.
+ * @public
+ */
+export function servDeleteReaction(roomId: string, photoId: string, reactionId: number) {
+  return apiFetch<void>(`${reactionsPath(roomId, photoId)}/${reactionId}`, {
+    method: 'DELETE',
   });
 }

@@ -64,6 +64,19 @@ export interface ReactionResponse {
   isMine: boolean;
 }
 
+/** 이모티콘 붙이기 요청. 자리는 사진에 대한 0~1 비율이고, 한 사람이 한 사진에 5개까지 붙입니다. */
+export interface ReactionCreateRequest {
+  emoji: string;
+  posX: number;
+  posY: number;
+}
+
+/** 이모티콘 옮기기 요청. 자리는 사진에 대한 0~1 비율입니다. */
+export interface ReactionMoveRequest {
+  posX: number;
+  posY: number;
+}
+
 /** 그룹 기준 사진 상세. 잠긴 사진은 `reactions`가 비어 있습니다. */
 export interface PhotoDetailResponse {
   photoId: string;

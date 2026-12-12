@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { ApiError } from '@/shared/api/api-fetch';
+import { getErrorMessage } from '@/shared/api/error-message';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
@@ -86,7 +87,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
+ * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -118,6 +119,7 @@ export function GroupPhotoDetailPage() {
 
   return (
     <PhotoDetail
+      roomId={groupId}
       groupName={data.groupName}
       photos={data.photos}
       comments={data.comments}
@@ -131,6 +133,7 @@ export function GroupPhotoDetailPage() {
 }
 
 interface PhotoDetailProps {
+  roomId: string;
   groupName: string;
   photos: GroupPhoto[];
   /** 사진 id마다 오래된 순 댓글 */
@@ -143,6 +146,7 @@ interface PhotoDetailProps {
 }
 
 function PhotoDetail({
+  roomId,
   groupName,
   photos: initialPhotos,
   comments: initialComments,
@@ -180,7 +184,7 @@ function PhotoDetail({
     move,
     remove,
     lastAttached,
-  } = usePhotoStickers(initialPhotos, me);
+  } = usePhotoStickers(roomId, initialPhotos, me, (error) => showToast(getErrorMessage(error)));
   const {
     visiblePhotos: photos,
     deletePhoto,
