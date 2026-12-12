@@ -1,3 +1,5 @@
+import { Avatar } from '@/shared/ui/avatar';
+
 interface PhotoAuthorProps {
   name: string;
   avatarUrl: string;
@@ -9,7 +11,7 @@ interface PhotoAuthorProps {
 export function PhotoAuthor({ name, avatarUrl, timeText }: PhotoAuthorProps) {
   return (
     <div className="flex items-center gap-2">
-      <img src={avatarUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
+      <Avatar name={name} src={avatarUrl} className="size-8 text-body-s-semibold" />
       <div className="flex items-center gap-2 whitespace-nowrap text-white">
         <span className="text-title-month">{name}</span>
         <span className="text-body-s-medium opacity-50">{timeText}</span>
