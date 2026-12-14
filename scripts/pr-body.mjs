@@ -110,10 +110,25 @@ ${WHY_PLACEHOLDER}
 
 ## ✔️ 확인
 
-- [ ] \`pnpm typecheck\`와 \`pnpm lint\` 통과
-- [ ] Expo Go 또는 브라우저에서 직접 확인
-- [ ] 화면이 Figma 시안과 일치하는지 확인
+- [ ] \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm test\` 통과
 - [ ] 머지할 브랜치가 develop인지 확인
+
+### 🧪 직접 확인한 플랫폼
+
+<!-- 실제로 띄워 본 곳만 체크한다. Android, iOS는 Expo Go나 기기 빌드로 확인한다 -->
+
+- [ ] Web
+- [ ] Android
+- [ ] iOS
+
+### 🔍 UI 검증
+
+<!-- 화면을 바꾼 PR만 채우고, 아니면 섹션째 지운다 -->
+
+- [ ] Figma 시안과 일치
+- [ ] Safe Area, 상태 표시줄, 상단·하단 영역 겹침
+- [ ] 작은 화면(iPhone mini, SE)과 큰 화면에서 레이아웃
+- [ ] 키보드가 올라올 때 레이아웃
 
 ${branchMarker(branch)}
 `;
