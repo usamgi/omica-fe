@@ -9,6 +9,7 @@ import { useReadAllNotifications } from '@/services/notifications/use-read-all-n
 import { photoQueries } from '@/services/photos/queries';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
+import { toDayKey } from '@/shared/lib/date';
 import {
   startScreenTransition,
   useTransitionNavigate,
@@ -19,7 +20,6 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { NotificationCard } from './NotificationCard';
-import { toDayKey } from './notification-date';
 import { notificationMessage } from './notification-message';
 import { groupNotifications } from './notification-sections';
 import { DELETED_PHOTO_MESSAGE, groupPhotoPath, notificationTarget } from './notification-target';

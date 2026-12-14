@@ -1,3 +1,5 @@
+import { formatDotDate } from '@/shared/lib/date';
+
 interface InviteTextInput {
   nickname: string;
   groupName: string;
@@ -29,7 +31,5 @@ export function buildInviteMessage({ link, ...text }: InviteMessageInput) {
 
 /** 개설일을 `개설일: 2026.11.24` 모양으로 씁니다. */
 export function formatCreatedDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `개설일: ${date.getFullYear()}.${month}.${day}`;
+  return `개설일: ${formatDotDate(date)}`;
 }
