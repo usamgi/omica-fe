@@ -9,6 +9,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { toDayKey } from '@/shared/lib/date';
 import { BellIcon } from '@/shared/icons';
 import { ListCard } from '@/shared/ui/list-card';
 import { QueryFallback } from '@/shared/ui/query-fallback';
@@ -16,7 +17,6 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { NotificationCard } from './NotificationCard';
-import { toDayKey } from './notification-date';
 import { notificationMessage } from './notification-message';
 import { groupNotifications } from './notification-sections';
 import { DELETED_PHOTO_MESSAGE, groupPhotoPath, notificationTarget } from './notification-target';

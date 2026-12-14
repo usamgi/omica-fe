@@ -7,6 +7,7 @@ import { useMyInfo } from '@/services/members/use-my-info';
 import { usePhotoCalendar } from '@/services/members/use-photo-calendar';
 import { useUpdateNickname } from '@/services/members/use-update-nickname';
 import { useHasUnreadNotice } from '@/services/notices/use-has-unread-notice';
+import { toDayKey } from '@/shared/lib/date';
 import { TopBar } from '@/shared/ui/top-bar';
 import { useToast } from '@/shared/ui/toast';
 
@@ -72,8 +73,7 @@ export function ProfilePage() {
   const closePhotoSheet = () => setIsPhotoSheetOpen(false);
   const openDay = (day: number) => {
     const { year, month } = shownMonth;
-    const pad = (value: number) => String(value).padStart(2, '0');
-    navigate(`/profile/photos/${year}-${pad(month)}-${pad(day)}`);
+    navigate(`/profile/photos/${toDayKey(new Date(year, month - 1, day))}`);
   };
 
   return (

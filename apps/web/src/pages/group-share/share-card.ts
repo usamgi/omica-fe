@@ -1,4 +1,4 @@
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+import { WEEKDAYS } from '@/shared/lib/date';
 
 /** `2026-11-26`을 공유 카드의 `11. 26 (목)`으로 바꿉니다. */
 export function formatShareDate(date: string) {

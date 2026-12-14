@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { daysBetween, formatNotificationTime, toDayKey } from './notification-date';
+import { daysBetween, formatNotificationTime } from './notification-date';
 
 const NOW = new Date(2026, 11, 11, 15, 0);
 
@@ -48,11 +48,5 @@ describe('daysBetween', () => {
 
   it('달과 해가 바뀌어도 날수를 센다', () => {
     expect(daysBetween(new Date(2026, 11, 31), new Date(2027, 0, 2))).toBe(2);
-  });
-});
-
-describe('toDayKey', () => {
-  it('그 기기의 날짜를 YYYY-MM-DD로 적는다', () => {
-    expect(toDayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 });

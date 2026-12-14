@@ -1,6 +1,5 @@
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+import { DAY_MS, HOUR_MS, MINUTE_MS, toDayKey } from '@/shared/lib/date';
+
 /** 이 날수까지는 "N일 전"으로, 넘으면 날짜로 적습니다. */
 const MAX_RELATIVE_DAYS = 7;
 
@@ -10,14 +9,7 @@ function startOfDay(date: Date) {
 
 /** `from`의 날짜에서 `to`의 날짜까지 달력으로 며칠인지. 자정을 넘으면 하루입니다. */
 export function daysBetween(from: Date, to: Date) {
-  return Math.round((startOfDay(to) - startOfDay(from)) / DAY);
-}
-
-/** 그 기기의 날짜를 `YYYY-MM-DD`로 적습니다. 사진을 올린 시각으로 사진 상세 주소의 날짜를 만들 때 씁니다. */
-export function toDayKey(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+  return Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS);
 }
 
 /**
@@ -32,9 +24,9 @@ export function formatNotificationTime(createdAt: Date, now: Date) {
 
   if (days <= 0) {
     const elapsed = now.getTime() - createdAt.getTime();
-    if (elapsed < MINUTE) return '방금';
-    if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}분 전`;
-    return `${Math.floor(elapsed / HOUR)}시간 전`;
+    if (elapsed < MINUTE_MS) return '방금';
+    if (elapsed < HOUR_MS) return `${Math.floor(elapsed / MINUTE_MS)}분 전`;
+    return `${Math.floor(elapsed / HOUR_MS)}시간 전`;
   }
   if (days === 1) return '어제';
   if (days <= MAX_RELATIVE_DAYS) return `${days}일 전`;

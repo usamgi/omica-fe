@@ -1,11 +1,10 @@
 import type { CalendarMonth, CalendarPhotos } from '@/pages/profile/profile-types';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/shared/icons';
+import { WEEKDAYS } from '@/shared/lib/date';
 
 import { CalendarDay } from './CalendarDay';
 import { getCalendarCells } from './calendar-cells';
 import { monthsBetween, toCalendarMonth, VIEWABLE_PAST_MONTHS } from './calendar-month';
-
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
 interface PhotoCalendarProps {
   /** 보여 줄 달 */

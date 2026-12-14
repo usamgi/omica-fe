@@ -6,6 +6,7 @@ import { roomsQueries } from '@/services/rooms/queries';
 import { useLeaveRoom } from '@/services/rooms/use-room-settings';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { toDayKey } from '@/shared/lib/date';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { useToast } from '@/shared/ui/toast';
@@ -14,7 +15,6 @@ import { TopBar } from '@/shared/ui/top-bar';
 import { GroupProfile } from './GroupProfile';
 import { InviteSheet } from './InviteSheet';
 import { RoomFallback } from './RoomFallback';
-import { toLocalDate } from './room-date';
 
 /**
  * @description 그룹 내 설정 화면 (ROM-04)
@@ -63,7 +63,7 @@ export function GroupSettingsPage() {
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <TopBar onBack={goBack} title="설정" />
-      <GroupProfile name={name} emoji={emoji} createdAt={toLocalDate(createdAt)} />
+      <GroupProfile name={name} emoji={emoji} createdAt={toDayKey(new Date(createdAt))} />
       <div className="flex flex-col gap-4 px-4">
         <ListCard title="멤버">
           <SettingsLinkRow

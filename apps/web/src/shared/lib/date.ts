@@ -1,0 +1,19 @@
+/** 1분, 1시간, 하루의 밀리초 */
+export const MINUTE_MS = 60_000;
+export const HOUR_MS = 60 * MINUTE_MS;
+export const DAY_MS = 24 * HOUR_MS;
+
+/** `Date.getDay()` 순서(일요일이 0)의 요일 한 글자 */
+export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** 기기 시간대의 날짜를 `2026-01-05` 모양으로 씁니다. 주소와 API의 날짜에 씁니다. */
+export function toDayKey(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** 기기 시간대의 날짜를 `2026.01.05` 모양으로 씁니다. 화면에 보이는 날짜에 씁니다. */
+export function formatDotDate(date: Date) {
+  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+}

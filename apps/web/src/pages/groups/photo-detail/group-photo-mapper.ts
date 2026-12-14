@@ -5,12 +5,9 @@ import type {
   RoomPhotoResponse,
 } from '@/services/photos/photo-types';
 import type { RoomDayPhotos } from '@/services/photos/use-room-day-photos';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/shared/lib/date';
 
 import type { GroupPhoto, PhotoComment, PhotoSticker, StickerAuthor } from './group-photo';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 
 /**
  * @description 서버 시각을 "방금", "N분 전", "N시간 전", "N일 전"으로 바꿉니다.
