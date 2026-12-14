@@ -5,7 +5,7 @@ import { useReadAllNotices } from '@/services/notices/use-read-all-notices';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatNoticeDate } from './format-notice-date';
-import { NoticeFallback } from './NoticeFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 
 /**
  * @description 공지사항 목록 화면 (ANN-01)
@@ -42,7 +42,8 @@ export function NoticeListPage() {
           ))}
         </ul>
       ) : (
-        <NoticeFallback
+        <QueryFallback
+          subject="공지"
           isPending={!notices.error}
           error={notices.error}
           onRetry={() => void notices.refetch()}
