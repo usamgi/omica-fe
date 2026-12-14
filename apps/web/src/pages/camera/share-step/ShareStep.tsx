@@ -1,10 +1,10 @@
 import type { Shot } from '@/pages/camera/use-shot';
 import { useMyRooms } from '@/services/rooms/use-my-rooms';
 import { BottomCta } from '@/shared/ui/bottom-cta';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { type GroupSections, topGroupId } from './group-order';
-import { GroupListFallback } from './GroupListFallback';
 import { GroupPicker } from './GroupPicker';
 import { toGroupSections } from './share-group-mapper';
 import { ShotSummary } from './ShotSummary';
@@ -81,7 +81,7 @@ export function ShareStep({
               />
             </fieldset>
           ) : (
-            <GroupListFallback isPending={isPending} error={error} onRetry={() => void refetch()} />
+            <QueryFallback subject="그룹" isPending={isPending} error={error} onRetry={refetch} />
           )}
         </div>
       </div>

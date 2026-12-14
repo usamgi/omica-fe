@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
-import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { buildDaySlots } from '@/pages/groups/mission-day';
 import { isMissingRoom } from '@/pages/groups/room-error';
 import { photoQueries } from '@/services/photos/queries';
@@ -52,7 +52,8 @@ export function GroupSharePage() {
             공유할 사진을 찾을 수 없어요
           </p>
         ) : (
-          <GroupListFallback
+          <QueryFallback
+            subject="사진"
             isPending={!error}
             error={error}
             onRetry={() => queries.forEach((query) => void query.refetch())}

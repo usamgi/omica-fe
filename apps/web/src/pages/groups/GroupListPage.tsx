@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { roomsQueries } from '@/services/rooms/queries';
 import { useRoomRealtime } from '@/services/rooms/use-room-realtime';
 import { PlusIcon } from '@/shared/icons';
@@ -55,7 +55,8 @@ export function GroupListPage() {
           ))}
         </ul>
       ) : (
-        <GroupListFallback
+        <QueryFallback
+          subject="그룹"
           isPending={rooms.isPending}
           error={rooms.error}
           onRetry={() => void rooms.refetch()}

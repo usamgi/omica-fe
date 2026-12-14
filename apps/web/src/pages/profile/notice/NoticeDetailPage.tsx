@@ -5,7 +5,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatNoticeDate } from './format-notice-date';
-import { NoticeFallback } from './NoticeFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 
 const NOT_FOUND_STATUS = 404;
 
@@ -53,7 +53,8 @@ export function NoticeDetailPage() {
           </article>
         </div>
       ) : (
-        <NoticeFallback
+        <QueryFallback
+          subject="공지"
           isPending={!notice.error}
           error={notice.error}
           onRetry={() => void notice.refetch()}

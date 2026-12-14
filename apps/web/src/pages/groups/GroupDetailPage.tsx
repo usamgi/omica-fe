@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
-import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
 import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
@@ -57,7 +57,8 @@ export function GroupDetailPage() {
             그룹을 찾을 수 없어요
           </p>
         ) : (
-          <GroupListFallback
+          <QueryFallback
+            subject="그룹"
             isPending={!error}
             error={error}
             onRetry={() => queries.forEach((query) => void query.refetch())}
@@ -134,7 +135,8 @@ function GroupDay({ roomId, mission, members, onShoot, onOpenPhoto }: GroupDayPr
         <p className="text-caption-m-semibold text-grey-500">{describeWord(mission)}</p>
       </div>
       {!day.data ? (
-        <GroupListFallback
+        <QueryFallback
+          subject="사진"
           isPending={day.isPending}
           error={day.error}
           onRetry={() => void day.refetch()}
