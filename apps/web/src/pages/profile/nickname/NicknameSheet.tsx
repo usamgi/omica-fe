@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { lengthLimitHint, MAX_NICKNAME_LENGTH } from '@/shared/lib/input-limits';
 import { countCharacters, limitCharacters } from '@/shared/lib/text-length';
 import { BottomSheet } from '@/shared/ui/bottom-sheet';
 import { Button } from '@/shared/ui/button';
 import { TextField } from '@/shared/ui/text-field';
 import { useToastBottomOffset } from '@/shared/ui/toast';
 
-import { canSaveNickname, isNicknameFull, MAX_NICKNAME_LENGTH } from './nickname-rules';
+import { canSaveNickname, isNicknameFull } from './nickname-rules';
 
 /** 토스트를 시트(높이 307px) 위 28px에 띄웁니다. 시안의 저장 실패 토스트 자리입니다. */
 const TOAST_ABOVE_SHEET_OFFSET = 335;
@@ -47,7 +48,7 @@ export function NicknameSheet({ isOpen, nickname, onClose, onSubmit }: NicknameS
       isOpen={isOpen}
       onClose={close}
       title="닉네임을 바꿔요"
-      description={`빈칸 포함 ${MAX_NICKNAME_LENGTH}자까지 쓸 수 있어요`}
+      description={lengthLimitHint(MAX_NICKNAME_LENGTH)}
       isAboveKeyboard
     >
       {isOpen ? <ToastAboveSheet /> : null}

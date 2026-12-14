@@ -1,11 +1,9 @@
+import { lengthLimitHint, MAX_GROUP_NAME_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { PageTitle } from '@/shared/ui/page-title';
 import { TextField } from '@/shared/ui/text-field';
 import { TopBar } from '@/shared/ui/top-bar';
-
-/** 그룹 이름 최대 글자 수. 빈칸도 한 글자로 셉니다. */
-const MAX_GROUP_NAME_LENGTH = 8;
 
 interface GroupNameFormProps {
   name: string;
@@ -40,7 +38,7 @@ export function GroupNameForm({
               <>
                 친구들을 초대하고 함께 미션을 시작해요
                 <br />
-                빈칸 포함 {MAX_GROUP_NAME_LENGTH}자까지 쓸 수 있어요
+                {lengthLimitHint(MAX_GROUP_NAME_LENGTH)}
               </>
             }
           />
