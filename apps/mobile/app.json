@@ -37,7 +37,8 @@
           "image": "./assets/images/splash-logo.png",
           "imageWidth": 184
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
