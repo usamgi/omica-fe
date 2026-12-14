@@ -2,13 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 
 import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 import { ChevronUpIcon, CommentIcon } from '@/shared/icons';
+import { MAX_COMMENT_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 
 import { GLASS } from './glass';
 import { useKeyboardOpen } from './use-keyboard-open';
-
-/** 한마디 글자 수 상한 (ROM-04f) */
-export const MAX_COMMENT_LENGTH = 500;
 
 /** 한 줄 높이(px). 입력창은 3줄까지 늘어나고 그 뒤로는 안에서 스크롤합니다 (ROM-04g, 04h). */
 const LINE_HEIGHT = 24;

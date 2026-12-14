@@ -1,4 +1,4 @@
-import { MAX_NICKNAME_LENGTH } from '@/pages/profile/nickname/nickname-rules';
+import { lengthLimitHint, MAX_NICKNAME_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { PageTitle } from '@/shared/ui/page-title';
@@ -41,7 +41,7 @@ export function GroupNicknameForm({
               <>
                 이 그룹에서만 사용하는 닉네임이에요
                 <br />
-                빈칸 포함 {MAX_NICKNAME_LENGTH}자까지 쓸 수 있어요
+                {lengthLimitHint(MAX_NICKNAME_LENGTH)}
               </>
             }
           />
