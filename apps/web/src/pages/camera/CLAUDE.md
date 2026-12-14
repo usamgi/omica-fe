@@ -36,7 +36,6 @@ camera/
 │   ├── ShotSummary.tsx       # 보낼 사진 썸네일과 한마디 칩, 다시찍기 칩
 │   ├── GroupPicker.tsx       # 제목줄과 전체 선택, 즐겨찾기와 다른 그룹 묶음
 │   ├── GroupCard.tsx         # 그룹 카드 한 장. 카드 전체가 선택 버튼
-│   ├── GroupListFallback.tsx # 그룹 목록을 읽는 중과 실패 안내, 다시 시도
 │   ├── share-group-mapper.ts # 그룹 목록 응답을 두 묶음으로 (순수 함수)
 │   ├── use-group-selection.ts # 고른 그룹, 하나 바꾸기, 전체 바꾸기
 │   ├── use-sending.ts        # 썸네일과 크기 확인 뒤 한 번만 보내기. 보내는 동안 화면이 사라지면 끝나도 알리지 않는다
