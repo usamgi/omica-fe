@@ -1,4 +1,4 @@
-import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { TopBar } from '@/shared/ui/top-bar';
 
 interface RoomFallbackProps {
@@ -19,7 +19,7 @@ export function RoomFallback({ title, isPending, error, onRetry, onBack }: RoomF
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)]">
       <TopBar onBack={onBack} {...(title ? { title } : {})} />
-      <GroupListFallback isPending={isPending} error={error} onRetry={onRetry} />
+      <QueryFallback subject="그룹" isPending={isPending} error={error} onRetry={onRetry} />
     </main>
   );
 }
