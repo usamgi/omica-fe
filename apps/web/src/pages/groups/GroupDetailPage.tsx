@@ -136,7 +136,7 @@ function GroupDay({ roomId, mission, members, onShoot, onOpenPhoto }: GroupDayPr
       </div>
       {!day.data ? (
         <QueryFallback
-          subject="그룹"
+          subject="사진"
           isPending={day.isPending}
           error={day.error}
           onRetry={() => void day.refetch()}

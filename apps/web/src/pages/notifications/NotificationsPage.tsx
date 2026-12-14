@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { GroupListFallback } from '@/pages/camera/share-step/GroupListFallback';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import type { NotificationResponse } from '@/services/notifications/notification-types';
 import { notificationQueries } from '@/services/notifications/queries';
 import { useReadAllNotifications } from '@/services/notifications/use-read-all-notifications';
@@ -64,7 +64,8 @@ export function NotificationsPage() {
     return (
       <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)]">
         <TopBar onBack={goBack} title="알림" />
-        <GroupListFallback
+        <QueryFallback
+          subject="알림"
           isPending={notifications.isPending}
           error={notifications.error}
           onRetry={() => void notifications.refetch()}
