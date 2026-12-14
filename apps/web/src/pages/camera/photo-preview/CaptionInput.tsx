@@ -1,10 +1,8 @@
 import type { FormEvent } from 'react';
 
 import { CheckIcon } from '@/shared/icons';
+import { MAX_CAPTION_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
-
-/** 한마디 글자 수 상한입니다. 명세 B-2대로 한글, 영문, 숫자, 이모지를 가리지 않고 빈칸을 포함해 21자입니다. */
-export const MAX_CAPTION_LENGTH = 21;
 
 interface CaptionInputProps {
   /** 지금 한마디. 호출부가 소유합니다. */

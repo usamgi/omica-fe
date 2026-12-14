@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CaptionInput, MAX_CAPTION_LENGTH } from './CaptionInput';
+import { MAX_CAPTION_LENGTH } from '@/shared/lib/input-limits';
+
+import { CaptionInput } from './CaptionInput';
 
 function ControlledCaption({ onDone }: { onDone: (caption: string) => void }) {
   const [value, setValue] = useState('');

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 
 import { PhotoErrorState } from '@/pages/groups/photo-detail/PhotoErrorState';
 import type { DetailPhoto, PhotoDay } from '@/pages/profile/profile-types';
 import type { MyPhotoPageResponse } from '@/services/photos/photo-types';
 import { useMyDayPhotos } from '@/services/photos/use-my-day-photos';
 import { ApiError } from '@/shared/api/api-fetch';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { MoreIcon } from '@/shared/icons';
 import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PageIndicator } from '@/shared/ui/page-indicator';
@@ -49,11 +50,10 @@ function toPhotoDay({ content }: MyPhotoPageResponse): PhotoDay | null {
  * @name PhotoDetailPage
  */
 export function PhotoDetailPage() {
-  const navigate = useNavigate();
   const { date = '' } = useParams();
   const isValidDate = DATE_PATTERN.test(date);
   const { data: day, isPending, error } = useMyDayPhotos(date, toPhotoDay, isValidDate);
-  const goBack = () => navigate(-1);
+  const goBack = useGoBack('/profile');
 
   if (!isValidDate || day === null) return <Navigate to="/profile" replace />;
 

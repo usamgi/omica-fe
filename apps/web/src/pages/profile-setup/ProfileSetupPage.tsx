@@ -4,10 +4,10 @@ import { Navigate, useNavigate } from 'react-router';
 import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
 import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { HOME_AFTER_SIGNUP_STATE } from '@/pages/home/after-signup';
-import { MAX_NICKNAME_LENGTH } from '@/pages/profile/nickname/nickname-rules';
 import { hasAgreedRequired, toMemberTerms } from '@/pages/terms/terms';
 import { useTermsAgreementStore } from '@/pages/terms/terms-store';
 import { useCreateMember } from '@/services/members/use-create-member';
+import { lengthLimitHint, MAX_NICKNAME_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TextField } from '@/shared/ui/text-field';
@@ -44,7 +44,7 @@ export function ProfileSetupPage() {
             <p className="text-body-l-semibold text-grey-500">
               닉네임은 나중에도 변경할 수 있어요
               <br />
-              빈칸 포함 {MAX_NICKNAME_LENGTH}자까지 쓸 수 있어요
+              {lengthLimitHint(MAX_NICKNAME_LENGTH)}
             </p>
           </div>
         </div>

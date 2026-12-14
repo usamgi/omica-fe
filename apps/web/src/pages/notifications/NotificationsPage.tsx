@@ -1,21 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 
-import { QueryFallback } from '@/shared/ui/query-fallback';
 import type { NotificationResponse } from '@/services/notifications/notification-types';
 import { notificationQueries } from '@/services/notifications/queries';
 import { useReadAllNotifications } from '@/services/notifications/use-read-all-notifications';
 import { photoQueries } from '@/services/photos/queries';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
+import { useGoBack } from '@/shared/hooks/use-go-back';
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { toDayKey } from '@/shared/lib/date';
-import {
-  startScreenTransition,
-  useTransitionNavigate,
-} from '@/shared/hooks/use-transition-navigate';
 import { BellIcon } from '@/shared/icons';
 import { ListCard } from '@/shared/ui/list-card';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -37,7 +34,6 @@ const NOT_FOUND_STATUS = 404;
  * @name NotificationsPage
  */
 export function NotificationsPage() {
-  const navigate = useNavigate();
   const transitionNavigate = useTransitionNavigate();
   const queryClient = useQueryClient();
   const showToast = useToast();
@@ -46,7 +42,7 @@ export function NotificationsPage() {
   const [now] = useState(() => new Date());
   // 처음 받은 목록에서 안 읽은 알림을 붙잡아 둔다. 모두 읽음 뒤에 다시 읽어도 이번에는 점이 보인다.
   const [unreadIdsAtEntry, setUnreadIdsAtEntry] = useState<ReadonlySet<number> | null>(null);
-  const goBack = () => startScreenTransition('back', () => void navigate(-1));
+  const goBack = useGoBack('/home', { hasTransition: true });
 
   // 처음 받은 목록을 그리는 렌더에서 한 번만 붙잡는다
   if (unreadIdsAtEntry === null && notifications.data) {

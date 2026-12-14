@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 
 import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 import { ChevronUpIcon, MoreIcon } from '@/shared/icons';
+import { MAX_COMMENT_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 
 import emptyIcon from './comment-empty.svg';
@@ -9,7 +10,6 @@ import { CommentContent } from './CommentContent';
 import { CommentMenu, type CommentAction } from './CommentMenu';
 import type { PhotoComment } from './group-photo';
 import { PhotoSheet } from './PhotoSheet';
-import { MAX_COMMENT_LENGTH } from './PhotoInputBar';
 import { useKeyboardOpen, useVisibleHeight } from './use-keyboard-open';
 
 /** 시트 높이(px). 손잡이·제목 68 + 구분선 1 + 목록 + 입력 바 76 (ROM-04d) */

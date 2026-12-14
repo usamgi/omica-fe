@@ -4,10 +4,8 @@ import { useNavigate, useParams } from 'react-router';
 
 import { roomsQueries } from '@/services/rooms/queries';
 import { useLeaveRoom } from '@/services/rooms/use-room-settings';
-import {
-  startScreenTransition,
-  useTransitionNavigate,
-} from '@/shared/hooks/use-transition-navigate';
+import { useGoBack } from '@/shared/hooks/use-go-back';
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { toDayKey } from '@/shared/lib/date';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
@@ -35,7 +33,7 @@ export function GroupSettingsPage() {
   const { groupId = '' } = useParams();
   const room = useQuery(roomsQueries.detail(groupId));
   const leaveRoom = useLeaveRoom(groupId);
-  const goBack = () => startScreenTransition('back', () => void navigate(-1));
+  const goBack = useGoBack(`/groups/${groupId}`, { hasTransition: true });
 
   if (!room.data) {
     return (
