@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
-import { QueryFallback } from '@/shared/ui/query-fallback';
 import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
 import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
 import { useRoomFavorite } from '@/services/rooms/use-room-favorite';
 import { useRoomRealtime } from '@/services/rooms/use-room-realtime';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -30,8 +31,6 @@ import { isMissingRoom } from './room-error';
  * @name GroupDetailPage
  */
 export function GroupDetailPage() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const transitionNavigate = useTransitionNavigate();
   const showToast = useToast();
   const [dayIndex, setDayIndex] = useState(0);
@@ -41,9 +40,7 @@ export function GroupDetailPage() {
   const members = useQuery(roomsQueries.members(groupId));
   const favorite = useRoomFavorite(groupId);
   useRoomRealtime(groupId);
-  // 앞 화면이 있으면 기록을 쌓지 않고 돌아가고, 주소로 상세에 바로 들어왔으면 리스트로 바꿔 끼운다
-  const goBack = () =>
-    location.key === 'default' ? navigate('/groups', { replace: true }) : navigate(-1);
+  const goBack = useGoBack('/groups');
 
   const queries = [room, missions, members];
   const error = queries.find((query) => query.error)?.error;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
@@ -92,13 +93,10 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  */
 export function GroupPhotoDetailPage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { groupId = '', date = '', photoId = '' } = useParams();
   const { data, isPending, error } = useGroupPhotoData(groupId, date);
   const startIndex = data?.photos.findIndex(({ id }) => id === photoId) ?? -1;
-  // 앞 화면이 있으면 돌아가고, 주소로 바로 들어왔으면 그룹 상세로 바꿔 끼운다
-  const goBack = () =>
-    location.key === 'default' ? navigate(`/groups/${groupId}`, { replace: true }) : navigate(-1);
+  const goBack = useGoBack(`/groups/${groupId}`);
 
   if (isPending) {
     return (

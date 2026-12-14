@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
-import { QueryFallback } from '@/shared/ui/query-fallback';
 import { buildDaySlots } from '@/pages/groups/mission-day';
 import { isMissingRoom } from '@/pages/groups/room-error';
 import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { BottomCta } from '@/shared/ui/bottom-cta';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -23,8 +24,6 @@ import { ShareCard } from './ShareCard';
  * @name GroupSharePage
  */
 export function GroupSharePage() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const showToast = useToast();
   const cardRef = useRef<HTMLDivElement>(null);
   const { groupId = '', date = '' } = useParams();
@@ -32,9 +31,7 @@ export function GroupSharePage() {
   const missions = useQuery(roomsQueries.missions(groupId));
   const members = useQuery(roomsQueries.members(groupId));
   const photos = useQuery(photoQueries.ofDay(groupId, date));
-  // 주소로 바로 들어왔으면 그룹 상세로 바꿔 끼운다
-  const goBack = () =>
-    location.key === 'default' ? navigate(`/groups/${groupId}`, { replace: true }) : navigate(-1);
+  const goBack = useGoBack(`/groups/${groupId}`);
 
   const queries = [room, missions, members, photos];
   const error = queries.find((query) => query.error)?.error;
