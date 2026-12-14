@@ -1,11 +1,12 @@
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 
 import { useNotice } from '@/services/notices/use-notice';
 import { ApiError } from '@/shared/api/api-fetch';
+import { useGoBack } from '@/shared/hooks/use-go-back';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatNoticeDate } from './format-notice-date';
-import { QueryFallback } from '@/shared/ui/query-fallback';
 
 const NOT_FOUND_STATUS = 404;
 
@@ -24,7 +25,7 @@ function parseNoticeId(noticeId: string | undefined) {
  * @name NoticeDetailPage
  */
 export function NoticeDetailPage() {
-  const navigate = useNavigate();
+  const goBack = useGoBack('/profile/notices');
   const noticeId = parseNoticeId(useParams().noticeId);
   const notice = useNotice(noticeId);
   const isNotFound = notice.error instanceof ApiError && notice.error.status === NOT_FOUND_STATUS;
@@ -33,7 +34,7 @@ export function NoticeDetailPage() {
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <TopBar onBack={() => navigate(-1)} title="공지사항" />
+      <TopBar onBack={goBack} title="공지사항" />
       {notice.data ? (
         <div className="px-4">
           {/* 목록 카드처럼 테두리는 안쪽 선이라 inset-ring으로 그린다 */}

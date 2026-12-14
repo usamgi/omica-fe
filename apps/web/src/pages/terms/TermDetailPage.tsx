@@ -1,5 +1,6 @@
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -23,15 +24,13 @@ interface TermDetailPageProps {
  * @name TermDetailPage
  */
 export function TermDetailPage({ canAgree = true }: TermDetailPageProps) {
-  const navigate = useNavigate();
   const { termId } = useParams();
   const agree = useTermsAgreementStore((state) => state.agree);
   const term = findTermWithDetail(termId);
+  const listPath = canAgree ? '/terms' : '/settings';
+  const goBack = useGoBack(listPath);
 
-  if (!term) return <Navigate to={canAgree ? '/terms' : '/settings'} replace />;
-
-  // 약관 동의나 설정에서 눌러 들어오므로, 기록에 있는 그 화면으로 돌아간다
-  const goBack = () => navigate(-1);
+  if (!term) return <Navigate to={listPath} replace />;
 
   return (
     <main className="flex h-full flex-col bg-white">
