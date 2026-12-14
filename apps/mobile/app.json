@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "kr.usamgi.omica",
+      "bundleIdentifier": "com.omica.app",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -22,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "kr.usamgi.omica"
+      "package": "com.omica.app"
     },
     "web": {
       "output": "single",
@@ -48,7 +48,11 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "7a7ad136-d430-44c1-a3d4-82c4f9c0e088"
       }
-    }
+    },
+    "owner": "usamgis-team"
   }
 }
