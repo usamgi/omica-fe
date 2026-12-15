@@ -77,4 +77,5 @@ EOF
 - 번들 ID: `com.omica.app` (iOS · Android)
 - 네이티브 라이브러리 추가 시 `pnpm --filter mobile exec expo install <패키지>` 로 SDK 호환 버전을 설치한다.
 - iOS 시뮬레이터 개발 환경은 `docs/ios-simulator.md`
+- 앱에서 웹 변경을 확인하는 방법(Android 포함)은 `docs/device-testing.md`
 - iOS 배포는 `docs/ios-release.md`
