@@ -1,7 +1,9 @@
 import { APP_USER_AGENT } from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
-import { Platform, StyleSheet } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { Linking, Platform, StyleSheet } from 'react-native';
+import { WebView, type WebViewProps } from 'react-native-webview';
+
+import { isBrowserUrl } from '@/lib/browser-url';
 
 function readWebUrl() {
   const url = process.env.EXPO_PUBLIC_WEB_URL;
@@ -12,6 +14,14 @@ function readWebUrl() {
 }
 
 const WEB_URL = readWebUrl();
+
+/**
+ * 웹이 새 창으로 연 주소(피드백 구글폼 등)를 앱 안이 아니라 기기 기본 브라우저로 엽니다.
+ * 같은 창 이동(소셜 로그인 등)은 WebView 안에서 그대로 진행되도록 새 창만 넘깁니다.
+ */
+const openInBrowser: WebViewProps['onOpenWindow'] = ({ nativeEvent }) => {
+  if (isBrowserUrl(nativeEvent.targetUrl)) void Linking.openURL(nativeEvent.targetUrl);
+};
 
 // 웹이 뜨기 전 빈 WebView가 보이지 않도록 첫 로드가 끝날 때까지 스플래시를 띄워 둔다
 void SplashScreen.preventAutoHideAsync();
@@ -27,6 +37,7 @@ export default function WebScreen() {
       // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)을 고르게 한다
       applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS}`}
       onLoadEnd={() => SplashScreen.hide()}
+      onOpenWindow={openInBrowser}
     />
   );
 }
