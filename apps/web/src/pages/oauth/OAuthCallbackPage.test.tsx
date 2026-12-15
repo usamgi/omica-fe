@@ -40,6 +40,7 @@ function renderAt(path: string) {
         <Route path="/terms" element={<TermsProbe />} />
         <Route path="/home" element={<p>홈</p>} />
         <Route path="/login" element={<p>로그인</p>} />
+        <Route path="/settings" element={<p>설정</p>} />
         <Route path="/groups/join/confirm" element={<InviteConfirmProbe />} />
       </Routes>
     </MemoryRouter>,
@@ -97,5 +98,32 @@ describe('OAuthCallbackPage', () => {
 
     expect(await screen.findByText('로그인')).toBeInTheDocument();
     expect(exchangeLoginCode).not.toHaveBeenCalled();
+  });
+
+  describe('계정 추가 연동에서 돌아오면', () => {
+    it('연동했으면 로그인 토큰은 그대로 두고 설정으로 돌아가 연동했다고 알린다', async () => {
+      tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+
+      renderAt('/oauth/callback?linkResult=SUCCESS&provider=KAKAO');
+
+      expect(await screen.findByText('설정')).toBeInTheDocument();
+      expect(useToastStore.getState().message).toBe('카카오 계정을 연동했어요');
+      expect(exchangeLoginCode).not.toHaveBeenCalled();
+      expect(tokenStorage.getRefreshToken()).toBe('refresh-1');
+    });
+
+    it('다른 계정에 이미 연결된 소셜 계정이면 그렇다고 알린다', async () => {
+      renderAt('/oauth/callback?linkResult=ALREADY_LINKED&provider=GOOGLE');
+
+      expect(await screen.findByText('설정')).toBeInTheDocument();
+      expect(useToastStore.getState().message).toBe('이미 다른 계정에 연결된 구글 계정이에요');
+    });
+
+    it('연동하지 못했으면 다시 시도하라고 알린다', async () => {
+      renderAt('/oauth/callback?linkResult=FAILED&provider=KAKAO');
+
+      expect(await screen.findByText('설정')).toBeInTheDocument();
+      expect(useToastStore.getState().message).toBe('계정을 연동하지 못했어요. 다시 시도해 주세요');
+    });
   });
 });

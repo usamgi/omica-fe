@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
-import { servGetMyInfo, servGetPhotoCalendar } from './member-services';
+import { servGetMyInfo, servGetPhotoCalendar, servGetSocialAccounts } from './member-services';
 
 /** 회원 도메인의 쿼리 */
 export const membersQueries = {
@@ -19,5 +19,11 @@ export const membersQueries = {
       queryKey: ['members', 'me', 'photo-calendar', year, month] as const,
       queryFn: ({ signal }) => servGetPhotoCalendar(year, month, signal),
       ...PHOTO_URL_CACHE,
+    }),
+  /** 내 계정에 연결된 소셜 계정 */
+  socialAccounts: () =>
+    queryOptions({
+      queryKey: ['members', 'me', 'social-accounts'] as const,
+      queryFn: ({ signal }) => servGetSocialAccounts(signal),
     }),
 };

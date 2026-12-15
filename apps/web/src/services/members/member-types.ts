@@ -77,3 +77,19 @@ export interface ProfileImageUploadUrlResponse {
 export interface ProfileImageResponse {
   profileImageUrl: string;
 }
+
+/** 내 계정에 연결된 소셜 계정 */
+export interface SocialAccountResponse {
+  /** 대문자 공급자 이름(`KAKAO`, `GOOGLE`) */
+  provider: string;
+  /** 공급자가 이메일을 주지 않았으면 `null`입니다. */
+  email: string | null;
+  linkedAt: string;
+}
+
+/** 계정 추가 연동에 쓰는 1회용 토큰 */
+export interface LinkTokenResponse {
+  linkToken: string;
+  /** 토큰이 유효한 초(5분) */
+  expiresIn: number;
+}

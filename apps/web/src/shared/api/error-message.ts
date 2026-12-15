@@ -10,6 +10,7 @@ const ERROR_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   RATE_LIMIT_EXCEEDED: '잠시 후 다시 시도해 주세요',
   MISSION_NOT_TODAY: '날짜가 바뀌었어요. 오늘의 단어로 다시 찍어 주세요',
   NOT_ROOM_MEMBER: '그룹이 바뀌었어요. 다시 골라 주세요',
+  LAST_SOCIAL_ACCOUNT: '마지막 남은 로그인 계정은 해제할 수 없어요',
 };
 
 const TOO_MANY_REQUESTS_STATUS = 429;

@@ -2,6 +2,7 @@ import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
 
 import type {
+  LinkTokenResponse,
   MemberCreateRequest,
   MemberCreateResult,
   MyInfo,
@@ -11,6 +12,7 @@ import type {
   ProfileImageResponse,
   ProfileImageUploadUrlRequest,
   ProfileImageUploadUrlResponse,
+  SocialAccountResponse,
 } from './member-types';
 
 const CONFLICT_STATUS = 409;
@@ -98,4 +100,34 @@ export function servUpdateProfileImage(objectKey: string) {
  */
 export function servDeleteProfileImage() {
   return apiFetch<void>('/api/v1/members/me/profile-image', { method: 'DELETE' });
+}
+
+/**
+ * @description 내 계정에 연결된 소셜 계정을 연결한 순서대로 읽습니다.
+ * @public
+ */
+export function servGetSocialAccounts(signal?: AbortSignal) {
+  return apiFetch<SocialAccountResponse[]>('/api/v1/members/me/social-accounts', { signal });
+}
+
+/**
+ * @description 소셜 계정을 더 연결할 때 쓰는 1회용 토큰을 받습니다. 5분 안에 소셜 로그인 주소로 넘겨야 합니다.
+ * @public
+ */
+export function servCreateLinkToken() {
+  return apiFetch<LinkTokenResponse>('/api/v1/members/me/social-accounts/link-token', {
+    method: 'POST',
+  });
+}
+
+/**
+ * @description 소셜 계정 연결을 끊습니다.
+ * @throws {ApiError} 마지막 남은 계정이면 `LAST_SOCIAL_ACCOUNT`입니다.
+ * @param provider 끊을 공급자. 대소문자를 가리지 않습니다.
+ * @public
+ */
+export function servDeleteSocialAccount(provider: string) {
+  return apiFetch<void>(`/api/v1/members/me/social-accounts/${encodeURIComponent(provider)}`, {
+    method: 'DELETE',
+  });
 }

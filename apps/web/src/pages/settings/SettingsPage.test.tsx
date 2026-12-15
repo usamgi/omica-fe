@@ -1,26 +1,74 @@
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from '@/pages/login/LoginPage';
-import { tokenStorage } from '@/shared/auth/token-storage';
 import { TermDetailPage } from '@/pages/terms/TermDetailPage';
+import {
+  servCreateLinkToken,
+  servDeleteSocialAccount,
+  servGetSocialAccounts,
+} from '@/services/members/member-services';
+import type { SocialAccountResponse } from '@/services/members/member-types';
+import { ApiError } from '@/shared/api/api-fetch';
+import { createMutationCache } from '@/shared/api/mutation-cache';
+import { tokenStorage } from '@/shared/auth/token-storage';
+import { redirectTo } from '@/shared/lib/redirect-to';
+import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { SettingsPage } from './SettingsPage';
 import { WithdrawPage } from './withdraw';
 
+vi.mock('@/services/members/member-services', () => ({
+  servGetSocialAccounts: vi.fn(),
+  servCreateLinkToken: vi.fn(),
+  servDeleteSocialAccount: vi.fn(),
+}));
+
+vi.mock('@/shared/lib/redirect-to', () => ({ redirectTo: vi.fn() }));
+
+const KAKAO: SocialAccountResponse = {
+  provider: 'KAKAO',
+  email: 'rudgus@gmail.com',
+  linkedAt: '2026-12-01T00:00:00Z',
+};
+const GOOGLE: SocialAccountResponse = {
+  provider: 'GOOGLE',
+  email: 'rudgus@gmail.dev',
+  linkedAt: '2026-12-10T00:00:00Z',
+};
+
+beforeEach(() => {
+  vi.mocked(servGetSocialAccounts).mockReset().mockResolvedValue([KAKAO]);
+  vi.mocked(servCreateLinkToken).mockReset();
+  vi.mocked(servDeleteSocialAccount).mockReset().mockResolvedValue(undefined);
+  vi.mocked(redirectTo).mockReset();
+  useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 function renderSettings() {
+  const queryClient = new QueryClient({
+    mutationCache: createMutationCache(),
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
   return render(
-    <MemoryRouter initialEntries={['/profile', '/settings']} initialIndex={1}>
-      <Routes>
-        <Route path="/profile" element={<p>프로필 화면</p>} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/settings/withdraw" element={<WithdrawPage />} />
-        <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/profile', '/settings']} initialIndex={1}>
+        <Routes>
+          <Route path="/profile" element={<p>프로필 화면</p>} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/settings/withdraw" element={<WithdrawPage />} />
+          <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -45,13 +93,139 @@ describe('SettingsPage', () => {
     expect(toggle).toBeChecked();
   });
 
-  it('연결된 계정은 해제, 연결하지 않은 계정은 연동 버튼을 보여 준다', () => {
-    renderSettings();
+  describe('계정', () => {
+    it('서버에서 연결된 계정은 이메일과 해제, 연결하지 않은 계정은 연동 버튼을 보여 준다', async () => {
+      renderSettings();
 
-    expect(screen.getByText('rudgus@gmail.com')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '카카오 계정 해제' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '애플 계정 연동' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
+      expect(await screen.findByText('rudgus@gmail.com')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '카카오 계정 해제' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
+    });
+
+    it('애플 계정 줄은 iOS 앱에서만 보여 준다', async () => {
+      renderSettings();
+      await screen.findByRole('button', { name: '카카오 계정 해제' });
+      expect(screen.queryByRole('button', { name: '애플 계정 연동' })).not.toBeInTheDocument();
+      cleanup();
+
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
+      renderSettings();
+
+      expect(await screen.findByRole('button', { name: '애플 계정 연동' })).toBeInTheDocument();
+    });
+
+    it('이메일이 없는 연결된 계정은 계정 이름과 해제 버튼을 보여 준다', async () => {
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([{ ...KAKAO, email: null }]);
+      renderSettings();
+
+      expect(await screen.findByRole('button', { name: '카카오 계정 해제' })).toBeInTheDocument();
+      expect(screen.getByText('카카오 계정')).toBeInTheDocument();
+    });
+
+    it('연동을 누르면 1회용 토큰을 받아 그 공급자의 소셜 로그인으로 넘어간다', async () => {
+      vi.mocked(servCreateLinkToken).mockResolvedValue({ linkToken: 'tok-1', expiresIn: 300 });
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '구글 계정 연동' }));
+
+      await waitFor(() => expect(redirectTo).toHaveBeenCalledOnce());
+      const url = new URL(vi.mocked(redirectTo).mock.calls[0][0]);
+      expect(url.pathname).toBe('/oauth2/authorization/google');
+      expect(url.searchParams.get('link')).toBe('tok-1');
+      expect(url.searchParams.get('redirect')).toBe(window.location.origin);
+    });
+
+    it('연동 토큰을 받지 못하면 넘어가지 않고 실패를 알린다', async () => {
+      vi.mocked(servCreateLinkToken).mockRejectedValue(new ApiError(503, ''));
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '구글 계정 연동' }));
+
+      await waitFor(() =>
+        expect(useToastStore.getState().message).toBe(
+          '계정을 연동하지 못했어요. 다시 시도해 주세요',
+        ),
+      );
+      expect(redirectTo).not.toHaveBeenCalled();
+    });
+
+    it('iOS 앱에서 애플 연동을 누르면 아직 준비 중이라고 알린다', async () => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
+
+      expect(useToastStore.getState().message).toBe('아직 준비 중이에요');
+      expect(servCreateLinkToken).not.toHaveBeenCalled();
+    });
+
+    it('해제를 누르면 확인을 묻고, 해제하면 연결을 끊고 연동 버튼으로 바뀐다', async () => {
+      vi.mocked(servGetSocialAccounts)
+        .mockResolvedValueOnce([KAKAO, GOOGLE])
+        .mockResolvedValue([KAKAO]);
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '구글 계정 해제' }));
+      const dialog = screen.getByRole('alertdialog', { name: '구글 계정 연결을 해제할까요?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: '해제' }));
+
+      expect(servDeleteSocialAccount).toHaveBeenCalledExactlyOnceWith('google');
+      expect(await screen.findByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
+      expect(useToastStore.getState().message).toBe('구글 계정 연결을 해제했어요');
+    });
+
+    it('해제 확인에서 취소하면 연결을 그대로 둔다', async () => {
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, GOOGLE]);
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '구글 계정 해제' }));
+      const dialog = screen.getByRole('alertdialog', { name: '구글 계정 연결을 해제할까요?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+
+      expect(servDeleteSocialAccount).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: '구글 계정 해제' })).toBeInTheDocument();
+    });
+
+    it('연결된 계정이 하나뿐이면 확인 없이 해제할 수 없다고 알린다', async () => {
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '카카오 계정 해제' }));
+
+      expect(useToastStore.getState().message).toBe('마지막 남은 로그인 계정은 해제할 수 없어요');
+      expect(
+        screen.queryByRole('alertdialog', { name: /연결을 해제할까요/ }),
+      ).not.toBeInTheDocument();
+      expect(servDeleteSocialAccount).not.toHaveBeenCalled();
+    });
+
+    it('서버가 마지막 계정이라 거절하면 그렇다고 알리고 연결을 그대로 둔다', async () => {
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, GOOGLE]);
+      vi.mocked(servDeleteSocialAccount).mockRejectedValue(
+        new ApiError(409, '마지막 연결 계정은 해제할 수 없습니다.', {
+          code: 'LAST_SOCIAL_ACCOUNT',
+        }),
+      );
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '구글 계정 해제' }));
+      const dialog = screen.getByRole('alertdialog', { name: '구글 계정 연결을 해제할까요?' });
+      await userEvent.click(within(dialog).getByRole('button', { name: '해제' }));
+
+      await waitFor(() =>
+        expect(useToastStore.getState().message).toBe('마지막 남은 로그인 계정은 해제할 수 없어요'),
+      );
+      expect(screen.getByRole('button', { name: '구글 계정 해제' })).toBeInTheDocument();
+    });
+
+    it('계정을 읽지 못하면 안내를 보이고, 다시 시도하면 계정을 보여 준다', async () => {
+      vi.mocked(servGetSocialAccounts).mockRejectedValueOnce(new ApiError(500, ''));
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '다시 시도' }));
+
+      expect(await screen.findByText('rudgus@gmail.com')).toBeInTheDocument();
+      expect(screen.queryByText('계정을 불러오지 못했어요')).not.toBeInTheDocument();
+    });
   });
 
   it('로그아웃 팝업에서 취소를 누르면 팝업만 닫히고 설정에 남는다', async () => {

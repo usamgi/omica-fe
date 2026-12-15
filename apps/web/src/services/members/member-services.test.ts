@@ -4,10 +4,13 @@ import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage } from '@/shared/auth/token-storage';
 
 import {
+  servCreateLinkToken,
   servCreateMember,
   servCreateProfileImageUploadUrl,
   servDeleteProfileImage,
+  servDeleteSocialAccount,
   servGetPhotoCalendar,
+  servGetSocialAccounts,
   servUpdateMyInfo,
   servUpdateProfileImage,
 } from './member-services';
@@ -109,6 +112,32 @@ describe('프로필 사진', () => {
     await servDeleteProfileImage();
 
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/profile-image', {
+      method: 'DELETE',
+    });
+  });
+});
+
+describe('소셜 계정', () => {
+  it('연결된 계정 목록을 GET으로 읽는다', async () => {
+    await servGetSocialAccounts();
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/social-accounts', {
+      signal: undefined,
+    });
+  });
+
+  it('연동 토큰은 POST로 받는다', async () => {
+    await servCreateLinkToken();
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/social-accounts/link-token', {
+      method: 'POST',
+    });
+  });
+
+  it('해제할 때는 공급자 이름으로 DELETE를 보낸다', async () => {
+    await servDeleteSocialAccount('google');
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/social-accounts/google', {
       method: 'DELETE',
     });
   });
