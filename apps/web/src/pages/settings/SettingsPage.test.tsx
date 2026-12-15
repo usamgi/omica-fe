@@ -50,6 +50,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function renderSettings() {
@@ -123,6 +124,7 @@ describe('SettingsPage', () => {
     });
 
     it('연동을 누르면 1회용 토큰을 받아 그 공급자의 소셜 로그인으로 넘어간다', async () => {
+      vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
       vi.mocked(servCreateLinkToken).mockResolvedValue({ linkToken: 'tok-1', expiresIn: 300 });
       renderSettings();
 
@@ -130,6 +132,7 @@ describe('SettingsPage', () => {
 
       await waitFor(() => expect(redirectTo).toHaveBeenCalledOnce());
       const url = new URL(vi.mocked(redirectTo).mock.calls[0][0]);
+      expect(url.origin).toBe('https://api.test');
       expect(url.pathname).toBe('/oauth2/authorization/google');
       expect(url.searchParams.get('link')).toBe('tok-1');
       expect(url.searchParams.get('redirect')).toBe(window.location.origin);
