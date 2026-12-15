@@ -25,6 +25,7 @@ import { createMutationCache } from '@/shared/api/mutation-cache';
 import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
+import { FEEDBACK_FORM_URL } from './feedback-form';
 import { NoticeListPage } from './notice';
 import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
@@ -379,6 +380,22 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: '설정' }));
 
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
+  });
+
+  it('메뉴에서 피드백 보내기를 누르면 구글폼을 새 창으로 열고 프로필에 그대로 있다', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderProfile();
+
+    await userEvent.click(screen.getByRole('button', { name: '피드백 보내기' }));
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      FEEDBACK_FORM_URL,
+      '_blank',
+      'noopener,noreferrer',
+    );
+    expect(screen.getByRole('navigation', { name: '프로필 메뉴' })).toBeInTheDocument();
+    expect(screen.queryByText('아직 준비 중이에요')).not.toBeInTheDocument();
+    open.mockRestore();
   });
 
   it('새 공지가 있으면 공지사항에 새 공지 표시가 있고, 공지 목록에 다녀오면 사라진다', async () => {
