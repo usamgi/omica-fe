@@ -5,6 +5,7 @@
   "scripts": {
     "mobile": "pnpm --filter mobile start",
     "mobile:ios": "pnpm --filter mobile ios",
+    "mobile:ios:device": "pnpm --filter mobile ios:device",
     "mobile:android": "pnpm --filter mobile android",
     "web": "pnpm --filter web dev",
     "typecheck": "pnpm -r typecheck",
