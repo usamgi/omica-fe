@@ -1,6 +1,7 @@
+import type { SocialProvider } from '@/shared/auth/social-provider';
 import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 
-import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './settings-types';
+import { ACCOUNT_NAMES, type LinkedAccount } from './settings-types';
 
 const PROVIDERS = {
   kakao: {
@@ -15,7 +16,7 @@ const PROVIDERS = {
     badge: 'border border-grey-100 bg-white',
     logo: <GoogleIcon className="size-3.5" />,
   },
-} as const satisfies Record<AccountProvider, unknown>;
+} as const satisfies Record<SocialProvider, unknown>;
 
 interface AccountRowProps {
   account: LinkedAccount;

@@ -1,28 +1,32 @@
 import { useState } from 'react';
 
-import { isIosApp } from '@/pages/login/is-ios-app';
 import type { SocialAccountResponse } from '@/services/members/member-types';
 import { useLinkSocialAccount } from '@/services/members/use-link-social-account';
 import { useSocialAccounts } from '@/services/members/use-social-accounts';
 import { useUnlinkSocialAccount } from '@/services/members/use-unlink-social-account';
 import { LAST_SOCIAL_ACCOUNT_MESSAGE } from '@/shared/api/error-message';
+import {
+  isProviderVisible,
+  isServerSocialProvider,
+  type SocialProvider,
+} from '@/shared/auth/social-provider';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard } from '@/shared/ui/list-card';
 import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 
 import { AccountRow } from './AccountRow';
-import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './settings-types';
+import { ACCOUNT_NAMES, type LinkedAccount } from './settings-types';
 
 /** 시안의 계정 줄 순서. 애플은 로그인 화면처럼 iOS 앱에서만 보여 줍니다. */
-const ACCOUNT_PROVIDERS: AccountProvider[] = ['kakao', 'apple', 'google'];
+const ACCOUNT_PROVIDERS: SocialProvider[] = ['kakao', 'apple', 'google'];
 /** 애플 로그인은 서버에 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 서버의 연결된 계정을 계정 줄로 바꿉니다. 서버는 공급자 이름을 대문자로 줍니다. */
 function toLinkedAccounts(
   accounts: SocialAccountResponse[],
-  providers: AccountProvider[],
+  providers: SocialProvider[],
 ): LinkedAccount[] {
   return providers.map((provider) => {
     const linked = accounts.find((account) => account.provider.toLowerCase() === provider);
@@ -42,19 +46,17 @@ export function AccountCard() {
   const { data, error, refetch } = useSocialAccounts();
   const link = useLinkSocialAccount();
   const unlink = useUnlinkSocialAccount();
-  const [unlinkTarget, setUnlinkTarget] = useState<AccountProvider | null>(null);
+  const [unlinkTarget, setUnlinkTarget] = useState<SocialProvider | null>(null);
   // 닫히는 동안에도 글이 남도록 팝업 열림과 대상을 따로 둔다
   const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
   const [providers] = useState(() =>
-    isIosApp(navigator.userAgent)
-      ? ACCOUNT_PROVIDERS
-      : ACCOUNT_PROVIDERS.filter((provider) => provider !== 'apple'),
+    ACCOUNT_PROVIDERS.filter((provider) => isProviderVisible(provider, navigator.userAgent)),
   );
   const accounts = data ? toLinkedAccounts(data, providers) : null;
   const linkedCount = accounts?.filter(({ isLinked }) => isLinked).length ?? 0;
 
   const toggleLink = ({ provider, isLinked }: LinkedAccount) => {
-    if (provider === 'apple') {
+    if (!isServerSocialProvider(provider)) {
       showToast(NOT_READY_MESSAGE, { hasCheck: false });
     } else if (!isLinked) {
       if (!link.isPending) link.mutate(provider);

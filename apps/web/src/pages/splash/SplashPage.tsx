@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router';
 
 import { startScreenTransition } from '@/shared/hooks/use-transition-navigate';
 import { OmicaWordmarkIcon } from '@/shared/icons';
+import { isInApp } from '@/shared/lib/app-env';
 
-import { isInApp } from './is-in-app';
 import { resolveStartPath } from './start-path';
 
 /** 모션 시안(Figma 07 Motion System · Splash)의 길이. 내 정보 조회가 더 늦으면 모션이 끝난 뒤 그 응답까지 기다린다 */
