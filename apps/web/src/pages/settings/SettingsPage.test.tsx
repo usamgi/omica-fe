@@ -94,13 +94,13 @@ describe('SettingsPage', () => {
       renderSettings();
       expect(screen.queryByRole('switch')).not.toBeInTheDocument();
 
-      expect(await screen.findByRole('switch', { name: '알림 받기' })).not.toBeChecked();
+      expect(await screen.findByRole('switch', { name: '푸시 알림 받기' })).not.toBeChecked();
     });
 
     it('누르면 응답을 기다리지 않고 바뀌고, 바꾼 값을 서버에 보낸다', async () => {
       vi.mocked(servUpdateNotificationSettings).mockReturnValue(new Promise(() => {}));
       renderSettings();
-      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+      const toggle = await screen.findByRole('switch', { name: '푸시 알림 받기' });
 
       await userEvent.click(toggle);
 
@@ -113,7 +113,7 @@ describe('SettingsPage', () => {
     it('저장하지 못하면 원래 값으로 되돌리고 실패를 알린다', async () => {
       vi.mocked(servUpdateNotificationSettings).mockRejectedValue(new ApiError(503, ''));
       renderSettings();
-      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+      const toggle = await screen.findByRole('switch', { name: '푸시 알림 받기' });
 
       await userEvent.click(toggle);
 
@@ -131,7 +131,7 @@ describe('SettingsPage', () => {
         .mockReturnValueOnce(new Promise((_resolve, reject) => (failFirst = reject)))
         .mockReturnValueOnce(new Promise(() => {}));
       renderSettings();
-      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+      const toggle = await screen.findByRole('switch', { name: '푸시 알림 받기' });
 
       await userEvent.click(toggle);
       await waitFor(() => expect(toggle).not.toBeChecked());
@@ -155,7 +155,7 @@ describe('SettingsPage', () => {
       expect(await screen.findByText('알림 설정을 불러오지 못했어요')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
-      expect(await screen.findByRole('switch', { name: '알림 받기' })).toBeChecked();
+      expect(await screen.findByRole('switch', { name: '푸시 알림 받기' })).toBeChecked();
     });
   });
 

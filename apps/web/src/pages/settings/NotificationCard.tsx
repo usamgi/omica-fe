@@ -28,7 +28,7 @@ export function NotificationCard() {
         <li className="flex items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p id={labelId} className="text-body-l-semibold text-grey-900">
-              알림 받기
+              푸시 알림 받기
             </p>
             <p id={descriptionId} className="text-caption-m-regular text-grey-400">
               오늘의 단어 도착 · 친구 소식을 알려줘요
