@@ -17,8 +17,8 @@ import { isSentShotOfDay, withSentShot } from './with-sent-shot';
  */
 export function useSentShotLanding(board: HomeBoard, shotCount: number) {
   const sent = useTodayShotStore((state) => state.sent);
-  const sentPhotoUrl =
-    sent && isSentShotOfDay(sent.dayKey, board.missionDate) ? sent.photoUrl : null;
+  const isSentToday = sent !== null && isSentShotOfDay(sent.dayKey, board.missionDate);
+  const sentPhotoUrl = isSentToday ? sent.photoUrl : null;
   const [hasPendingLanding] = useState(() => {
     const { sendCount, landedCount } = useTodayShotStore.getState();
 
