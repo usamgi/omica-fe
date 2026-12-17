@@ -32,7 +32,7 @@ Closes #
 
 ### 🧪 직접 확인한 플랫폼
 
-<!-- 실제로 띄워 본 곳만 체크한다. Android, iOS는 Expo Go나 기기 빌드로 확인한다 -->
+<!-- 실제로 띄워 본 곳만 체크한다. Android, iOS는 개발 빌드로 확인한다(docs/device-testing.md) -->
 
 - [ ] Web
 - [ ] Android
