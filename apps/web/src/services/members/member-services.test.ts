@@ -9,9 +9,11 @@ import {
   servCreateProfileImageUploadUrl,
   servDeleteProfileImage,
   servDeleteSocialAccount,
+  servGetNotificationSettings,
   servGetPhotoCalendar,
   servGetSocialAccounts,
   servUpdateMyInfo,
+  servUpdateNotificationSettings,
   servUpdateProfileImage,
 } from './member-services';
 
@@ -139,6 +141,23 @@ describe('소셜 계정', () => {
 
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/social-accounts/google', {
       method: 'DELETE',
+    });
+  });
+});
+
+describe('알림 설정', () => {
+  it('알림 설정을 GET으로 읽는다', async () => {
+    await servGetNotificationSettings();
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/settings', { signal: undefined });
+  });
+
+  it('바꿀 때는 켤지 끌지를 PUT으로 보낸다', async () => {
+    await servUpdateNotificationSettings({ pushEnabled: false });
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/settings', {
+      method: 'PUT',
+      body: { pushEnabled: false },
     });
   });
 });

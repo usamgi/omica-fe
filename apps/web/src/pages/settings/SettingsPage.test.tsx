@@ -9,7 +9,9 @@ import { TermDetailPage } from '@/pages/terms/TermDetailPage';
 import {
   servCreateLinkToken,
   servDeleteSocialAccount,
+  servGetNotificationSettings,
   servGetSocialAccounts,
+  servUpdateNotificationSettings,
 } from '@/services/members/member-services';
 import type { SocialAccountResponse } from '@/services/members/member-types';
 import { ApiError } from '@/shared/api/api-fetch';
@@ -22,6 +24,8 @@ import { SettingsPage } from './SettingsPage';
 import { WithdrawPage } from './withdraw';
 
 vi.mock('@/services/members/member-services', () => ({
+  servGetNotificationSettings: vi.fn(),
+  servUpdateNotificationSettings: vi.fn(),
   servGetSocialAccounts: vi.fn(),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),
@@ -41,6 +45,8 @@ const GOOGLE: SocialAccountResponse = {
 };
 
 beforeEach(() => {
+  vi.mocked(servGetNotificationSettings).mockReset().mockResolvedValue({ pushEnabled: true });
+  vi.mocked(servUpdateNotificationSettings).mockReset();
   vi.mocked(servGetSocialAccounts).mockReset().mockResolvedValue([KAKAO]);
   vi.mocked(servCreateLinkToken).mockReset();
   vi.mocked(servDeleteSocialAccount).mockReset().mockResolvedValue(undefined);
@@ -82,16 +88,75 @@ describe('SettingsPage', () => {
     expect(screen.getByText('프로필 화면')).toBeInTheDocument();
   });
 
-  it('알림 받기 스위치를 누르면 꺼지고, 다시 누르면 켜진다', async () => {
-    renderSettings();
-    const toggle = screen.getByRole('switch', { name: '알림 받기' });
-    expect(toggle).toBeChecked();
+  describe('알림', () => {
+    it('서버에 저장된 값으로 스위치를 보여 주고, 읽기 전에는 스위치를 그리지 않는다', async () => {
+      vi.mocked(servGetNotificationSettings).mockResolvedValue({ pushEnabled: false });
+      renderSettings();
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
 
-    await userEvent.click(toggle);
-    expect(toggle).not.toBeChecked();
+      expect(await screen.findByRole('switch', { name: '알림 받기' })).not.toBeChecked();
+    });
 
-    await userEvent.click(toggle);
-    expect(toggle).toBeChecked();
+    it('누르면 응답을 기다리지 않고 바뀌고, 바꾼 값을 서버에 보낸다', async () => {
+      vi.mocked(servUpdateNotificationSettings).mockReturnValue(new Promise(() => {}));
+      renderSettings();
+      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+
+      await userEvent.click(toggle);
+
+      await waitFor(() => expect(toggle).not.toBeChecked());
+      expect(servUpdateNotificationSettings).toHaveBeenCalledExactlyOnceWith({
+        pushEnabled: false,
+      });
+    });
+
+    it('저장하지 못하면 원래 값으로 되돌리고 실패를 알린다', async () => {
+      vi.mocked(servUpdateNotificationSettings).mockRejectedValue(new ApiError(503, ''));
+      renderSettings();
+      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+
+      await userEvent.click(toggle);
+
+      await waitFor(() =>
+        expect(useToastStore.getState().message).toBe(
+          '알림 설정을 바꾸지 못했어요. 다시 시도해 주세요',
+        ),
+      );
+      await waitFor(() => expect(toggle).toBeChecked());
+    });
+
+    it('연달아 누르면 누른 순서대로 하나씩 보내고, 먼저 보낸 요청이 실패해도 마지막에 누른 값을 지킨다', async () => {
+      let failFirst: (error: Error) => void = () => {};
+      vi.mocked(servUpdateNotificationSettings)
+        .mockReturnValueOnce(new Promise((_resolve, reject) => (failFirst = reject)))
+        .mockReturnValueOnce(new Promise(() => {}));
+      renderSettings();
+      const toggle = await screen.findByRole('switch', { name: '알림 받기' });
+
+      await userEvent.click(toggle);
+      await waitFor(() => expect(toggle).not.toBeChecked());
+      await userEvent.click(toggle);
+      await waitFor(() => expect(toggle).toBeChecked());
+      await userEvent.click(toggle);
+      await waitFor(() => expect(toggle).not.toBeChecked());
+      expect(servUpdateNotificationSettings).toHaveBeenCalledOnce();
+
+      failFirst(new ApiError(503, ''));
+
+      await waitFor(() => expect(servUpdateNotificationSettings).toHaveBeenCalledTimes(2));
+      expect(servUpdateNotificationSettings).toHaveBeenLastCalledWith({ pushEnabled: true });
+      expect(toggle).not.toBeChecked();
+    });
+
+    it('읽지 못하면 스위치 대신 안내를 보이고, 다시 시도하면 스위치를 보여 준다', async () => {
+      vi.mocked(servGetNotificationSettings).mockRejectedValueOnce(new ApiError(500, ''));
+      renderSettings();
+
+      expect(await screen.findByText('알림 설정을 불러오지 못했어요')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+      expect(await screen.findByRole('switch', { name: '알림 받기' })).toBeChecked();
+    });
   });
 
   describe('계정', () => {

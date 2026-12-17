@@ -2,7 +2,12 @@ import { queryOptions } from '@tanstack/react-query';
 
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
-import { servGetMyInfo, servGetPhotoCalendar, servGetSocialAccounts } from './member-services';
+import {
+  servGetMyInfo,
+  servGetNotificationSettings,
+  servGetPhotoCalendar,
+  servGetSocialAccounts,
+} from './member-services';
 import { toSocialAccounts } from './social-account-mapper';
 
 /** 회원 도메인의 쿼리 */
@@ -26,5 +31,11 @@ export const membersQueries = {
     queryOptions({
       queryKey: ['members', 'me', 'social-accounts'] as const,
       queryFn: async ({ signal }) => toSocialAccounts(await servGetSocialAccounts(signal)),
+    }),
+  /** 내 알림 설정 */
+  notificationSettings: () =>
+    queryOptions({
+      queryKey: ['members', 'me', 'settings'] as const,
+      queryFn: ({ signal }) => servGetNotificationSettings(signal),
     }),
 };

@@ -13,6 +13,8 @@ import { BlockedListPage } from './BlockedListPage';
 
 // 설정 화면으로 돌아가는 테스트가 계정 블럭을 그린다
 vi.mock('@/services/members/member-services', () => ({
+  servGetNotificationSettings: vi.fn(() => Promise.resolve({ pushEnabled: true })),
+  servUpdateNotificationSettings: vi.fn(),
   servGetSocialAccounts: vi.fn(() => Promise.resolve([])),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),

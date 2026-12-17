@@ -9,6 +9,7 @@ import type {
   MyInfo,
   MyInfoUpdateRequest,
   MyInfoUpdateResult,
+  NotificationSettings,
   PhotoCalendarResponse,
   ProfileImageResponse,
   ProfileImageUploadUrlRequest,
@@ -131,4 +132,20 @@ export function servDeleteSocialAccount(provider: ServerSocialProvider) {
   return apiFetch<void>(`/api/v1/members/me/social-accounts/${encodeURIComponent(provider)}`, {
     method: 'DELETE',
   });
+}
+
+/**
+ * @description 내 알림 설정을 읽습니다.
+ * @public
+ */
+export function servGetNotificationSettings(signal?: AbortSignal) {
+  return apiFetch<NotificationSettings>('/api/v1/members/me/settings', { signal });
+}
+
+/**
+ * @description 내 알림 설정을 바꿉니다.
+ * @public
+ */
+export function servUpdateNotificationSettings(body: NotificationSettings) {
+  return apiFetch<NotificationSettings>('/api/v1/members/me/settings', { method: 'PUT', body });
 }
