@@ -11,8 +11,8 @@ interface SendingOptions {
   caption: string;
   /** 오늘 미션 id. 아직 못 읽었으면 `null`이고 보내지 않습니다. */
   dailyMissionId: number | null;
-  /** 서버에 등록되면 고른 그룹 id로 불립니다. */
-  onSent: (groupIds: string[]) => void;
+  /** 서버에 등록되면 고른 그룹 id와 보내기를 시작한 시각(`Date.now()`)으로 불립니다. */
+  onSent: (groupIds: string[], sentAt: number) => void;
 }
 
 async function prepareThumbnail(photo: Blob) {
@@ -48,6 +48,7 @@ export function useSending({ photo, caption, dailyMissionId, onSent }: SendingOp
   async function send(groupIds: string[]) {
     if (isSending || groupIds.length === 0 || dailyMissionId === null) return;
 
+    const sentAt = Date.now();
     setIsSending(true);
     const thumbnail = await prepareThumbnail(photo);
     if (!isMountedRef.current) return;
@@ -62,7 +63,7 @@ export function useSending({ photo, caption, dailyMissionId, onSent }: SendingOp
       { photo, thumbnail, dailyMissionId, roomIds: groupIds, caption },
       {
         onSuccess: () => {
-          if (isMountedRef.current) onSent(groupIds);
+          if (isMountedRef.current) onSent(groupIds, sentAt);
         },
         onError: () => setIsSending(false),
       },

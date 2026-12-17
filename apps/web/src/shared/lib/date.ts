@@ -16,6 +16,11 @@ export function toDayKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** 한국 시간의 날짜를 `2026-01-05` 모양으로 씁니다. 서버의 미션 날짜(`missionDate`)와 견줄 때 씁니다. */
+export function toKstDayKey(nowMs: number) {
+  return new Date(nowMs + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /** 기기 시간대의 날짜를 `2026.01.05` 모양으로 씁니다. 화면에 보이는 날짜에 씁니다. */
 export function formatDotDate(date: Date) {
   return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;

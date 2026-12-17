@@ -32,8 +32,8 @@ interface ShareStepProps {
   onBack: () => void;
   /** 다시찍기. 보내는 중에는 불리지 않습니다. */
   onRetake: () => void;
-  /** 서버에 등록되면 고른 그룹 id로 불립니다. 보내는 동안 이 화면이 사라졌으면 불리지 않습니다. */
-  onSent: (groupIds: string[]) => void;
+  /** 서버에 등록되면 고른 그룹 id와 보내기를 시작한 시각으로 불립니다. 보내는 동안 이 화면이 사라졌으면 불리지 않습니다. */
+  onSent: (groupIds: string[], sentAt: number) => void;
 }
 
 /**
