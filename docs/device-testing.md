@@ -4,9 +4,9 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 
 앱은 `expo-dev-client`가 들어간 개발 빌드다. `apps/mobile/.env.local`의 `EXPO_PUBLIC_WEB_URL` 주소의 웹을 WebView로 띄운다.
 
-## 먼저 알아야 할 것: 백엔드는 `localhost`만 허용한다
+## 먼저 알아야 할 것: 로컬 주소는 `localhost`만 허용된다
 
-백엔드의 허용 origin 목록은 CORS와 소셜 로그인의 `redirect` 검사에 함께 쓰인다. 지금은 `http://localhost:5173`만 들어 있다.
+백엔드의 허용 origin 목록은 CORS와 소셜 로그인의 `redirect` 검사에 함께 쓰인다. 지금은 `http://localhost:5173`과 웹 배포 주소만 들어 있다.
 
 | 앱이 띄우는 웹 주소                         | 화면 | 로그인·API |
 | ------------------------------------------- | ---- | ---------- |
@@ -14,8 +14,9 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 | `http://10.0.2.2:5173` (Android 에뮬레이터) | ✅   | ❌         |
 | `http://<PC의 Wi-Fi IP>:5173` (실기기)      | ✅   | ❌         |
 | Vercel PR 미리보기 주소                     | ✅   | ❌         |
+| `https://usamgi-omica.vercel.app` (배포)    | ✅   | ✅         |
 
-그래서 **기기 안의 `localhost:5173`이 PC에 닿게 하는 것**이 핵심이다.
+배포 주소로는 이미 배포된 웹만 볼 수 있다. 개발 중인 변경을 확인하려면 **기기 안의 `localhost:5173`이 PC에 닿게 하는 것**이 핵심이다.
 
 | 기기                       | `localhost:5173`이 PC에 닿는가                    |
 | -------------------------- | ------------------------------------------------- |
@@ -67,13 +68,15 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 
 ### 실제 iPhone
 
-`pnpm mobile:ios:device`로 설치할 수 있지만 iPhone의 `localhost`는 PC에 닿지 않는다. 웹 주소를 `http://<PC의 Wi-Fi IP>:5173`으로 두면 화면은 뜨지만 **로그인과 API를 쓰는 화면은 확인할 수 없다.** 카메라처럼 시뮬레이터에서 안 되는 기능만 확인한다.
+`pnpm mobile:ios:device`로 설치할 수 있지만 iPhone의 `localhost`는 PC에 닿지 않는다. 웹 주소를 `http://<PC의 Wi-Fi IP>:5173`으로 두면 화면은 뜨지만 **로그인과 API를 쓰는 화면은 확인할 수 없다.** 개발 중에는 카메라처럼 시뮬레이터에서 안 되는 기능만 확인한다.
+
+이미 배포된 웹은 `EXPO_PUBLIC_WEB_URL`을 `https://usamgi-omica.vercel.app`으로 두면 API까지 확인할 수 있다.
 
 ### Windows
 
 iOS 앱을 빌드할 수 없다. 체크하지 않고, Mac이 있는 팀원에게 확인을 부탁한다.
 
-### iPhone에서 끝까지 확인하려면
+### iPhone에서 머지 전 변경을 끝까지 확인하려면
 
 백엔드 허용 origin에 확인할 주소를 넣어 달라고 요청한다. PC IP는 Wi-Fi가 바뀌면 달라지므로, 브랜치마다 생기는 Vercel 미리보기 주소를 패턴으로 허용받는 편이 오래 쓸 수 있다. 그러면 `.env.local`을 그 PR의 미리보기 주소로 두고 확인한다.
 
