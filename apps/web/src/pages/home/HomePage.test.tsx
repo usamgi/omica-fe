@@ -24,6 +24,8 @@ vi.mock('@/services/home/use-home-realtime', () => ({
   },
 }));
 
+vi.mock('./use-midnight-refresh', () => ({ useMidnightRefresh: () => undefined }));
+
 vi.mock('@/services/notifications/use-has-unread-notification', () => ({
   useHasUnreadNotification: () => true,
 }));

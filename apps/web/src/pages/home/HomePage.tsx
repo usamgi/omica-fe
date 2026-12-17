@@ -13,6 +13,7 @@ import { HomeError, HomeLoading } from './HomeFallback';
 import { HomeScreen } from './HomeScreen';
 import { pickMockBoard } from './mock/board';
 import { MOCK_MISSION } from './mock/home';
+import { useMidnightRefresh } from './use-midnight-refresh';
 
 /** 렌더마다 다시 바꾸지 않도록 모듈 위에 둡니다. */
 function selectHomeData(response: HomeBoardResponse) {
@@ -24,6 +25,7 @@ function ServerHome() {
   const hasUnread = useHasUnreadNotification();
   const showToast = useToast();
 
+  useMidnightRefresh();
   useHomeRealtime((authorName) => {
     if (!data?.mission) return;
 
