@@ -69,6 +69,19 @@ describe('HomePage', () => {
     expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
   });
 
+  it('캐시 보드가 지난 날 것이면 어제 보드를 그리지 않고 새로 받는 동안 기다린다', () => {
+    homeBoardState.current = {
+      isPending: false,
+      data: { board: { ...serverBoard, missionDate: '2000-01-01' }, mission: { word: '컵' } },
+      refetch: () => new Promise(() => undefined),
+    };
+
+    renderHome();
+
+    expect(screen.queryByText(/홈 화면/)).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  });
+
   it('보드가 오면 서버 보드와 알림 점으로 홈 화면을 그린다', () => {
     homeBoardState.current = {
       isPending: false,
