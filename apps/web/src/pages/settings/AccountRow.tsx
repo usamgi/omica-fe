@@ -4,7 +4,7 @@ import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './setti
 
 const PROVIDERS = {
   kakao: {
-    badge: 'bg-[#fee500]',
+    badge: 'bg-kakao',
     logo: <KakaoIcon className="size-3.5 text-grey-1000" />,
   },
   apple: {

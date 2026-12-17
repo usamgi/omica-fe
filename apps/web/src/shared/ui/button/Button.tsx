@@ -4,7 +4,7 @@ const VARIANT_CLASS = {
   /** 살먼색 주 버튼. `disabled`면 회색으로 바뀝니다. */
   primary: 'bg-salmon-600 text-white disabled:bg-grey-100 disabled:text-grey-400',
   /** 카카오 노란 버튼 */
-  kakao: 'bg-[#fee500] text-grey-900',
+  kakao: 'bg-kakao text-grey-900',
   /** 흰 바탕에 옅은 테두리 */
   outline: 'border border-grey-100 bg-white text-grey-900',
   /** Apple 로그인 검은 버튼 */

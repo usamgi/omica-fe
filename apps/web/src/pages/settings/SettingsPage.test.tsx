@@ -229,6 +229,17 @@ describe('SettingsPage', () => {
       expect(await screen.findByText('rudgus@gmail.com')).toBeInTheDocument();
       expect(screen.queryByText('계정을 불러오지 못했어요')).not.toBeInTheDocument();
     });
+
+    it('다시 해도 같은 실패면 이유만 알리고 다시 시도 버튼을 보이지 않는다', async () => {
+      vi.mocked(servGetSocialAccounts).mockRejectedValue(
+        new ApiError(403, '접근 권한이 없습니다.', { code: 'FORBIDDEN' }),
+      );
+      renderSettings();
+
+      expect(await screen.findByText('계정을 불러오지 못했어요')).toBeInTheDocument();
+      expect(screen.getByText('접근 권한이 없습니다.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
+    });
   });
 
   it('로그아웃 팝업에서 취소를 누르면 팝업만 닫히고 설정에 남는다', async () => {

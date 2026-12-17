@@ -5,8 +5,10 @@ import type { SocialAccountResponse } from '@/services/members/member-types';
 import { useLinkSocialAccount } from '@/services/members/use-link-social-account';
 import { useSocialAccounts } from '@/services/members/use-social-accounts';
 import { useUnlinkSocialAccount } from '@/services/members/use-unlink-social-account';
+import { LAST_SOCIAL_ACCOUNT_MESSAGE } from '@/shared/api/error-message';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard } from '@/shared/ui/list-card';
+import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 
 import { AccountRow } from './AccountRow';
@@ -16,7 +18,6 @@ import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './setti
 const ACCOUNT_PROVIDERS: AccountProvider[] = ['kakao', 'apple', 'google'];
 /** 애플 로그인은 서버에 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
-const LAST_ACCOUNT_MESSAGE = '마지막 남은 로그인 계정은 해제할 수 없어요';
 
 /** 서버의 연결된 계정을 계정 줄로 바꿉니다. 서버는 공급자 이름을 대문자로 줍니다. */
 function toLinkedAccounts(
@@ -58,7 +59,7 @@ export function AccountCard() {
     } else if (!isLinked) {
       if (!link.isPending) link.mutate(provider);
     } else if (linkedCount <= 1) {
-      showToast(LAST_ACCOUNT_MESSAGE, { hasCheck: false });
+      showToast(LAST_SOCIAL_ACCOUNT_MESSAGE, { hasCheck: false });
     } else {
       setUnlinkTarget(provider);
       setIsUnlinkDialogOpen(true);
@@ -79,15 +80,8 @@ export function AccountCard() {
           <AccountRow key={account.provider} account={account} onToggleLink={toggleLink} />
         ))}
         {!accounts && error ? (
-          <li className="flex items-center gap-3 p-4">
-            <p className="flex-1 text-body-s-medium text-grey-500">계정을 불러오지 못했어요</p>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="h-9 shrink-0 rounded-full bg-grey-100 px-3.5 text-body-s-semibold text-grey-900"
-            >
-              다시 시도
-            </button>
+          <li>
+            <QueryFallback subject="계정" isPending={false} error={error} onRetry={refetch} />
           </li>
         ) : null}
       </ListCard>
