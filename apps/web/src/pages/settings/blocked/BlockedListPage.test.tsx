@@ -1,7 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MOCK_BLOCKED_USERS } from '@/pages/settings/mock/blocked-users';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
@@ -10,15 +11,24 @@ import { Toast } from '@/shared/ui/toast';
 import { useBlockedUsersStore } from './blocked-users-store';
 import { BlockedListPage } from './BlockedListPage';
 
+// 설정 화면으로 돌아가는 테스트가 계정 블럭을 그린다
+vi.mock('@/services/members/member-services', () => ({
+  servGetSocialAccounts: vi.fn(() => Promise.resolve([])),
+  servCreateLinkToken: vi.fn(),
+  servDeleteSocialAccount: vi.fn(),
+}));
+
 function renderBlockedList() {
   return render(
-    <MemoryRouter initialEntries={['/settings', '/settings/blocked']} initialIndex={1}>
-      <Routes>
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/settings/blocked" element={<BlockedListPage />} />
-      </Routes>
-      <Toast />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/settings', '/settings/blocked']} initialIndex={1}>
+        <Routes>
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/blocked" element={<BlockedListPage />} />
+        </Routes>
+        <Toast />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

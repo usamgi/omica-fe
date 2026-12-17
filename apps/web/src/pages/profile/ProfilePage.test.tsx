@@ -36,6 +36,10 @@ vi.mock('@/services/members/member-services', () => ({
   servUpdateMyInfo: vi.fn(),
   servGetPhotoCalendar: vi.fn(),
   servDeleteProfileImage: vi.fn(),
+  // 설정 화면에 들어가는 테스트가 계정 블럭을 그린다
+  servGetSocialAccounts: vi.fn(() => Promise.resolve([])),
+  servCreateLinkToken: vi.fn(),
+  servDeleteSocialAccount: vi.fn(),
 }));
 
 vi.mock('@/services/photos/photo-services', () => ({

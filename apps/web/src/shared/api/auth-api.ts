@@ -17,8 +17,20 @@ export interface LoginResult extends AuthTokens {
  * `redirect`로 지금 사이트 주소를 넘겨 로컬과 배포 사이트가 각자 자기 주소로 돌아옵니다. 서버 허용 목록에 없는 주소면 서버 기본값으로 돌아갑니다.
  */
 export function getSocialLoginUrl(provider: SocialProvider) {
-  const redirect = encodeURIComponent(window.location.origin);
-  return `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}?redirect=${redirect}`;
+  return socialAuthorizationUrl(provider, {});
+}
+
+/**
+ * 로그인한 계정에 소셜 계정을 더 연결하는 백엔드 주소. 로그인 토큰을 만들지 않고 연결만 한 뒤 `/oauth/callback?linkResult=...&provider=...`으로 돌아옵니다.
+ * @param linkToken `servCreateLinkToken`으로 받은 1회용 토큰
+ */
+export function getSocialLinkUrl(provider: SocialProvider, linkToken: string) {
+  return socialAuthorizationUrl(provider, { link: linkToken });
+}
+
+function socialAuthorizationUrl(provider: SocialProvider, params: Record<string, string>) {
+  const query = new URLSearchParams({ ...params, redirect: window.location.origin });
+  return `${import.meta.env.VITE_API_BASE_URL}/oauth2/authorization/${provider}?${query.toString()}`;
 }
 
 /** 소셜 로그인 뒤 받은 일회용 코드를 토큰으로 바꿉니다. */

@@ -4,12 +4,16 @@ import { ApiError } from './api-fetch';
 /** 원문을 보이지 않을 때 쓰는 문구 */
 export const DEFAULT_ERROR_MESSAGE = '문제가 생겼어요. 잠시 후 다시 시도해 주세요';
 
+/** 서버가 거절했을 때와 화면이 요청 전에 막을 때 함께 씁니다. */
+export const LAST_SOCIAL_ACCOUNT_MESSAGE = '마지막 남은 로그인 계정은 해제할 수 없어요';
+
 /** 서버 문구 대신 화면이 정한 문구를 쓰는 코드. 화면이 꼭 다르게 말해야 하는 것만 둡니다. 나머지 4xx는 서버 문구를 씁니다. */
 const ERROR_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   NETWORK_ERROR: '연결이 불안정해요. 다시 시도해 주세요',
   RATE_LIMIT_EXCEEDED: '잠시 후 다시 시도해 주세요',
   MISSION_NOT_TODAY: '날짜가 바뀌었어요. 오늘의 단어로 다시 찍어 주세요',
   NOT_ROOM_MEMBER: '그룹이 바뀌었어요. 다시 골라 주세요',
+  LAST_SOCIAL_ACCOUNT: LAST_SOCIAL_ACCOUNT_MESSAGE,
 };
 
 const TOO_MANY_REQUESTS_STATUS = 429;

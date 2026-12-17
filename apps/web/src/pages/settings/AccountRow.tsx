@@ -1,20 +1,17 @@
 import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 
-import type { AccountProvider, LinkedAccount } from './settings-types';
+import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './settings-types';
 
 const PROVIDERS = {
   kakao: {
-    name: '카카오 계정',
-    badge: 'bg-[#fee500]',
+    badge: 'bg-kakao',
     logo: <KakaoIcon className="size-3.5 text-grey-1000" />,
   },
   apple: {
-    name: '애플 계정',
     badge: 'bg-grey-900',
     logo: <AppleIcon className="size-4 text-white" />,
   },
   google: {
-    name: '구글 계정',
     badge: 'border border-grey-100 bg-white',
     logo: <GoogleIcon className="size-3.5" />,
   },
@@ -26,10 +23,11 @@ interface AccountRowProps {
   onToggleLink: (account: LinkedAccount) => void;
 }
 
-/** 로그인 계정 한 줄입니다. 연결된 계정은 이메일과 해제 버튼을, 아니면 계정 이름과 연동 버튼을 보여 줍니다. */
+/** 로그인 계정 한 줄입니다. 연결된 계정은 이메일(없으면 계정 이름)과 해제 버튼을, 아니면 계정 이름과 연동 버튼을 보여 줍니다. */
 export function AccountRow({ account, onToggleLink }: AccountRowProps) {
   const provider = PROVIDERS[account.provider];
-  const isLinked = account.email !== null;
+  const name = ACCOUNT_NAMES[account.provider];
+  const { isLinked } = account;
   const actionLabel = isLinked ? '해제' : '연동';
 
   return (
@@ -40,11 +38,11 @@ export function AccountRow({ account, onToggleLink }: AccountRowProps) {
         {provider.logo}
       </span>
       <span className="min-w-0 flex-1 truncate text-body-l-semibold text-grey-900">
-        {account.email ?? provider.name}
+        {account.email ?? name}
       </span>
       <button
         type="button"
-        aria-label={`${provider.name} ${actionLabel}`}
+        aria-label={`${name} ${actionLabel}`}
         onClick={() => onToggleLink(account)}
         className={`h-9 shrink-0 rounded-full px-3.5 text-body-s-semibold ${isLinked ? 'bg-grey-100 text-grey-400' : 'bg-grey-900 text-white'}`}
       >
