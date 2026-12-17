@@ -13,6 +13,8 @@ import { HomeError, HomeLoading } from './HomeFallback';
 import { HomeScreen } from './HomeScreen';
 import { pickMockBoard } from './mock/board';
 import { MOCK_MISSION } from './mock/home';
+import { useMidnightRefresh } from './use-midnight-refresh';
+import { useWaitsForToday } from './use-waits-for-today';
 
 /** 렌더마다 다시 바꾸지 않도록 모듈 위에 둡니다. */
 function selectHomeData(response: HomeBoardResponse) {
@@ -24,6 +26,9 @@ function ServerHome() {
   const hasUnread = useHasUnreadNotification();
   const showToast = useToast();
 
+  const waitsForToday = useWaitsForToday(data?.board.missionDate, refetch);
+
+  useMidnightRefresh();
   useHomeRealtime((authorName) => {
     if (!data?.mission) return;
 
@@ -31,7 +36,7 @@ function ServerHome() {
     showToast(arrivalMessage(authorName, data.mission.word, isBeforeShoot), { hasCheck: false });
   });
 
-  if (isPending) return <HomeLoading />;
+  if (isPending || waitsForToday) return <HomeLoading />;
   if (!data) {
     return (
       <HomeError

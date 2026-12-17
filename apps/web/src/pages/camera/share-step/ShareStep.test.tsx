@@ -128,7 +128,7 @@ describe('ShareStep', () => {
     await userEvent.click(sendButton());
     await finishSending();
 
-    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home']));
+    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home'], expect.any(Number)));
   });
 
   it('다시 해 볼 만한 실패면 다시 시도 버튼으로 다시 읽는다', async () => {
@@ -199,7 +199,9 @@ describe('ShareStep', () => {
 
     await finishSending();
 
-    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home', 'club']));
+    await vi.waitFor(() =>
+      expect(onSent).toHaveBeenCalledWith(['home', 'club'], expect.any(Number)),
+    );
   });
 
   it('보내는 중에는 그룹 선택이 바뀌지 않고, 누른 순간의 그룹으로 알린다', async () => {
@@ -215,7 +217,7 @@ describe('ShareStep', () => {
 
     await finishSending();
 
-    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home']));
+    await vi.waitFor(() => expect(onSent).toHaveBeenCalledWith(['home'], expect.any(Number)));
   });
 
   it('보내는 동안 화면이 사라지면 보내기가 끝나도 알리지 않는다', async () => {
@@ -227,6 +229,22 @@ describe('ShareStep', () => {
     await finishSending();
 
     expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('등록이 늦게 끝나도 응답을 받은 때가 아니라 보내기를 시작한 시각으로 알린다', async () => {
+    const { onSent } = renderStep();
+    const clickedAt = Date.now();
+
+    await userEvent.click(sendButton());
+    await vi.waitFor(() => expect(sendState.mutate).toHaveBeenCalled());
+    const requestedBy = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(requestedBy + 60_000);
+    await finishSending();
+    now.mockRestore();
+
+    const sentAt = onSent.mock.lastCall?.[1] as number;
+    expect(sentAt).toBeGreaterThanOrEqual(clickedAt);
+    expect(sentAt).toBeLessThanOrEqual(requestedBy);
   });
 
   it('사진, 썸네일, 오늘 미션, 고른 그룹, 한마디를 함께 보낸다', async () => {

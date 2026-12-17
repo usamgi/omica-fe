@@ -28,10 +28,10 @@ export function CameraPage() {
 
   usePrefetchQuery(roomsQueries.list());
 
-  function finishSending(groupIds: string[]) {
+  function finishSending(groupIds: string[], sentAt: number) {
     if (!shot) return;
 
-    sendShot(shot.photo, caption, groupIds);
+    sendShot(shot.photo, caption, groupIds, sentAt);
     navigate('/home', 'back');
   }
 

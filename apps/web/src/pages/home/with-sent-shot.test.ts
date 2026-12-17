@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HomeBoard } from './home-types';
-import { withSentShot } from './with-sent-shot';
+import { isSentShotOfDay, withSentShot } from './with-sent-shot';
 
 const BOARD: HomeBoard = {
   myPhoto: null,
@@ -51,5 +51,19 @@ describe('withSentShot', () => {
     const { friendPhotos } = withSentShot(BOARD, 'blob:sent', true);
 
     expect(friendPhotos.map(({ isOpen }) => isOpen)).toEqual([false, true]);
+  });
+});
+
+describe('isSentShotOfDay', () => {
+  it('보드의 미션 날짜와 같은 날 보낸 사진이면 그린다', () => {
+    expect(isSentShotOfDay('2026-12-15', '2026-12-15')).toBe(true);
+  });
+
+  it('자정이 지나 보드가 다음 날로 바뀌면 어제 보낸 사진을 그리지 않는다', () => {
+    expect(isSentShotOfDay('2026-12-15', '2026-12-16')).toBe(false);
+  });
+
+  it('가짜 보드처럼 미션 날짜가 없으면 그린다', () => {
+    expect(isSentShotOfDay('2026-12-15', undefined)).toBe(true);
   });
 });

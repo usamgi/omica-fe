@@ -24,6 +24,8 @@ vi.mock('@/services/home/use-home-realtime', () => ({
   },
 }));
 
+vi.mock('./use-midnight-refresh', () => ({ useMidnightRefresh: () => undefined }));
+
 vi.mock('@/services/notifications/use-has-unread-notification', () => ({
   useHasUnreadNotification: () => true,
 }));
@@ -60,6 +62,19 @@ afterEach(() => {
 describe('HomePage', () => {
   it('보드를 기다리는 동안에는 홈 화면을 그리지 않는다', () => {
     homeBoardState.current = { isPending: true, data: undefined };
+
+    renderHome();
+
+    expect(screen.queryByText(/홈 화면/)).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('캐시 보드가 지난 날 것이면 어제 보드를 그리지 않고 새로 받는 동안 기다린다', () => {
+    homeBoardState.current = {
+      isPending: false,
+      data: { board: { ...serverBoard, missionDate: '2000-01-01' }, mission: { word: '컵' } },
+      refetch: () => new Promise(() => undefined),
+    };
 
     renderHome();
 

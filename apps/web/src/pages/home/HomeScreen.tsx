@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type Dispatch,
+  type RefObject,
   lazy,
   type SetStateAction,
   Suspense,
@@ -21,6 +22,7 @@ import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
 import { photoDetailPath } from './photo-detail-path';
 import { TodayWord } from './today-word';
+import { useDayChangeCount } from './use-day-change-count';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
 /** 가짜 데이터처럼 들어갈 사진 상세가 없을 때 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
@@ -38,10 +40,18 @@ interface HomeHeaderProps {
   hasNoFriends: boolean;
   /** 촬영 화면에서 보내고 돌아온 홈이면 `true`. 이때는 인트로를 틀지 않습니다. */
   isLanding: boolean;
+  /** 켜 둔 채 날짜가 바뀐 횟수. 바뀌면 단어 카드를 펼친 채 다시 그려 인트로가 3:4 장면부터 돌게 합니다. */
+  dayChangeCount: number;
 }
 
 /** 홈 위쪽의 상단 막대와 오늘의 단어 카드입니다. */
-function HomeHeader({ mission, hasNewNotification, hasNoFriends, isLanding }: HomeHeaderProps) {
+function HomeHeader({
+  mission,
+  hasNewNotification,
+  hasNoFriends,
+  isLanding,
+  dayChangeCount,
+}: HomeHeaderProps) {
   const [isIntroEntry] = useState(() => willPlayIntro(isLanding));
 
   return (
@@ -49,9 +59,9 @@ function HomeHeader({ mission, hasNewNotification, hasNoFriends, isLanding }: Ho
       <HomeTopBar hasNewNotification={hasNewNotification} />
       <div className="px-4">
         <TodayWord
-          key={hasNoFriends ? 'no-friends' : 'friends'}
+          key={`${hasNoFriends ? 'no-friends' : 'friends'}-${dayChangeCount}`}
           mission={mission}
-          isInitiallyFolded={hasNoFriends && !isIntroEntry}
+          isInitiallyFolded={hasNoFriends && !isIntroEntry && dayChangeCount === 0}
         />
       </div>
     </div>
@@ -100,6 +110,19 @@ function useAddRoomSheet() {
   return { isOpen, open: () => setIsOpen(true), close: () => setIsOpen(false) };
 }
 
+/** 홈 인트로. 앱에 처음 들어올 때, 개발 패널의 "처음부터"를 누를 때, 켜 둔 채 날짜가 바뀔 때 돕니다. */
+function useHomeIntro(
+  mainRef: RefObject<HTMLElement | null>,
+  missionDate: string | undefined,
+  isLanding: boolean,
+) {
+  const [replayCount, setReplayCount] = useState(0);
+  const dayChangeCount = useDayChangeCount(missionDate);
+  useIntro(mainRef, replayCount + dayChangeCount, isLanding);
+
+  return { dayChangeCount, replayIntro: () => setReplayCount((count) => count + 1) };
+}
+
 interface HomeScreenProps {
   board: HomeBoard;
   mission: TodayMission | null;
@@ -128,10 +151,8 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
   };
 
   const addRoom = useAddRoomSheet();
-
-  const [introReplayCount, setIntroReplayCount] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
-  useIntro(mainRef, introReplayCount, landing.isLanding);
+  const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
@@ -150,6 +171,7 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
         hasNewNotification={hasNewNotification}
         hasNoFriends={shownBoard.friendCount === 0}
         isLanding={landing.isLanding}
+        dayChangeCount={intro.dayChangeCount}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
       <AddRoomSheet
@@ -162,7 +184,7 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
         board={shownBoard}
         onChange={changeBoard}
         onShot={() => setShotCount((count) => count + 1)}
-        onReplayIntro={() => setIntroReplayCount((count) => count + 1)}
+        onReplayIntro={intro.replayIntro}
       />
     </main>
   );

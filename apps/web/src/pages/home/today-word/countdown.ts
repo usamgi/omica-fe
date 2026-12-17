@@ -1,9 +1,7 @@
-const SECOND_MS = 1000;
+import { DAY_MS, KST_OFFSET_MS, SECOND_MS } from '@/shared/lib/date';
+
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-const DAY_MS = 24 * 60 * 60 * SECOND_MS;
-/** 오늘의 단어는 한국 시간 자정에 바뀝니다. 기기 시간대와 상관없이 UTC+9로 셉니다. */
-const KST_OFFSET_MS = 9 * 60 * 60 * SECOND_MS;
 
 /**
  * @description 한국 시간 자정까지 남은 시간을 밀리초로 돌려줍니다.
