@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { SocialAccountResponse } from '@/services/members/member-types';
+import type { SocialAccount } from '@/services/members/member-types';
 import { useLinkSocialAccount } from '@/services/members/use-link-social-account';
 import { useSocialAccounts } from '@/services/members/use-social-accounts';
 import { useUnlinkSocialAccount } from '@/services/members/use-unlink-social-account';
@@ -8,6 +8,8 @@ import { LAST_SOCIAL_ACCOUNT_MESSAGE } from '@/shared/api/error-message';
 import {
   isProviderVisible,
   isServerSocialProvider,
+  SOCIAL_PROVIDER_NAMES,
+  type ServerSocialProvider,
   type SocialProvider,
 } from '@/shared/auth/social-provider';
 import { Dialog } from '@/shared/ui/dialog';
@@ -16,20 +18,17 @@ import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 
 import { AccountRow } from './AccountRow';
-import { ACCOUNT_NAMES, type LinkedAccount } from './settings-types';
+import type { LinkedAccount } from './settings-types';
 
 /** 시안의 계정 줄 순서. 애플은 로그인 화면처럼 iOS 앱에서만 보여 줍니다. */
 const ACCOUNT_PROVIDERS: SocialProvider[] = ['kakao', 'apple', 'google'];
 /** 애플 로그인은 서버에 아직 없어서 띄우는 안내입니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
-/** 서버의 연결된 계정을 계정 줄로 바꿉니다. 서버는 공급자 이름을 대문자로 줍니다. */
-function toLinkedAccounts(
-  accounts: SocialAccountResponse[],
-  providers: SocialProvider[],
-): LinkedAccount[] {
+/** 연결된 계정을 계정 줄로 바꿉니다. */
+function toLinkedAccounts(accounts: SocialAccount[], providers: SocialProvider[]): LinkedAccount[] {
   return providers.map((provider) => {
-    const linked = accounts.find((account) => account.provider.toLowerCase() === provider);
+    const linked = accounts.find((account) => account.provider === provider);
     return { provider, isLinked: Boolean(linked), email: linked?.email ?? null };
   });
 }
@@ -46,7 +45,7 @@ export function AccountCard() {
   const { data, error, refetch } = useSocialAccounts();
   const link = useLinkSocialAccount();
   const unlink = useUnlinkSocialAccount();
-  const [unlinkTarget, setUnlinkTarget] = useState<SocialProvider | null>(null);
+  const [unlinkTarget, setUnlinkTarget] = useState<ServerSocialProvider | null>(null);
   // 닫히는 동안에도 글이 남도록 팝업 열림과 대상을 따로 둔다
   const [isUnlinkDialogOpen, setIsUnlinkDialogOpen] = useState(false);
   const [providers] = useState(() =>
@@ -71,8 +70,8 @@ export function AccountCard() {
   const confirmUnlink = () => {
     setIsUnlinkDialogOpen(false);
     if (!unlinkTarget) return;
-    const name = ACCOUNT_NAMES[unlinkTarget];
-    unlink.mutate(unlinkTarget, { onSuccess: () => showToast(`${name} 연결을 해제했어요`) });
+    const name = SOCIAL_PROVIDER_NAMES[unlinkTarget];
+    unlink.mutate(unlinkTarget, { onSuccess: () => showToast(`${name} 계정 연결을 해제했어요`) });
   };
 
   return (
@@ -90,7 +89,7 @@ export function AccountCard() {
       <Dialog
         isOpen={isUnlinkDialogOpen}
         onClose={() => setIsUnlinkDialogOpen(false)}
-        title={`${unlinkTarget ? ACCOUNT_NAMES[unlinkTarget] : '계정'} 연결을 해제할까요?`}
+        title={`${unlinkTarget ? `${SOCIAL_PROVIDER_NAMES[unlinkTarget]} 계정` : '계정'} 연결을 해제할까요?`}
         description="해제하면 이 계정으로 로그인할 수 없어요"
         cancelLabel="취소"
         confirmLabel="해제"

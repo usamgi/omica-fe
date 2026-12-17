@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
 import { servGetMyInfo, servGetPhotoCalendar, servGetSocialAccounts } from './member-services';
+import { toSocialAccounts } from './social-account-mapper';
 
 /** 회원 도메인의 쿼리 */
 export const membersQueries = {
@@ -24,6 +25,6 @@ export const membersQueries = {
   socialAccounts: () =>
     queryOptions({
       queryKey: ['members', 'me', 'social-accounts'] as const,
-      queryFn: ({ signal }) => servGetSocialAccounts(signal),
+      queryFn: async ({ signal }) => toSocialAccounts(await servGetSocialAccounts(signal)),
     }),
 };

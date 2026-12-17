@@ -1,3 +1,5 @@
+import type { SocialProvider } from '@/shared/auth/social-provider';
+
 /** 가입할 때 함께 보내는 약관 동의. 필수 3개는 늘 `true`이고, 마케팅만 고른 대로 보냅니다. */
 export interface MemberTerms {
   age: boolean;
@@ -85,6 +87,11 @@ export interface SocialAccountResponse {
   /** 공급자가 이메일을 주지 않았으면 `null`입니다. */
   email: string | null;
   linkedAt: string;
+}
+
+/** 연결된 소셜 계정. 공급자를 화면에서 쓰는 이름으로 바꾼 값입니다. */
+export interface SocialAccount extends Omit<SocialAccountResponse, 'provider'> {
+  provider: SocialProvider;
 }
 
 /** 계정 추가 연동에 쓰는 1회용 토큰 */

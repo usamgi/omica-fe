@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isProviderVisible, isServerSocialProvider } from './social-provider';
+import { isProviderVisible, isServerSocialProvider, toSocialProvider } from './social-provider';
 
 const IOS_APP = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 OmicaApp/ios';
 const ANDROID_APP = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 OmicaApp/android';
@@ -32,5 +32,19 @@ describe('isProviderVisible', () => {
   it('Android 앱과 앱 밖 브라우저에서는 Apple이 보이지 않는다', () => {
     expect(isProviderVisible('apple', ANDROID_APP)).toBe(false);
     expect(isProviderVisible('apple', IPHONE_SAFARI)).toBe(false);
+  });
+});
+
+describe('toSocialProvider', () => {
+  it('서버의 대문자 공급자를 바꾼다', () => {
+    expect(toSocialProvider('KAKAO')).toBe('kakao');
+    expect(toSocialProvider('GOOGLE')).toBe('google');
+    expect(toSocialProvider('APPLE')).toBe('apple');
+  });
+
+  it('모르는 공급자나 빈 값이면 null이다', () => {
+    expect(toSocialProvider('NAVER')).toBeNull();
+    expect(toSocialProvider('')).toBeNull();
+    expect(toSocialProvider(null)).toBeNull();
   });
 });

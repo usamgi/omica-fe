@@ -1,12 +1,5 @@
 import type { SocialProvider } from '@/shared/auth/social-provider';
 
-/** 계정 줄에 보이는 공급자 이름 */
-export const ACCOUNT_NAMES: Record<SocialProvider, string> = {
-  kakao: '카카오 계정',
-  apple: '애플 계정',
-  google: '구글 계정',
-};
-
 export interface LinkedAccount {
   provider: SocialProvider;
   isLinked: boolean;
