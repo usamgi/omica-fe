@@ -3,6 +3,9 @@ export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 
+/** 오늘의 단어는 한국 시간 자정에 바뀝니다. 기기 시간대와 상관없이 UTC+9로 셉니다. */
+export const KST_OFFSET_MS = 9 * HOUR_MS;
+
 /** `Date.getDay()` 순서(일요일이 0)의 요일 한 글자 */
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
