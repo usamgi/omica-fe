@@ -1,6 +1,5 @@
-import { DAY_MS, KST_OFFSET_MS } from '@/shared/lib/date';
+import { DAY_MS, KST_OFFSET_MS, SECOND_MS } from '@/shared/lib/date';
 
-const SECOND_MS = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
 
