@@ -1,9 +1,8 @@
-import { KST_OFFSET_MS } from '@/shared/lib/date';
+import { DAY_MS, KST_OFFSET_MS } from '@/shared/lib/date';
 
 const SECOND_MS = 1000;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
-const DAY_MS = 24 * 60 * 60 * SECOND_MS;
 
 /**
  * @description 한국 시간 자정까지 남은 시간을 밀리초로 돌려줍니다.
