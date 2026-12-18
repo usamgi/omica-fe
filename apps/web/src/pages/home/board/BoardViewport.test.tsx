@@ -148,3 +148,60 @@ describe('BoardViewport', () => {
     expect(boardOf(fresh.container)?.style.transform).toBe(homeTransform);
   });
 });
+
+describe('BoardViewport 움직이는 중 표시', () => {
+  const movingMark = () => document.querySelector('[data-board-moving]');
+
+  beforeEach(() => {
+    stubPointerCapture();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('처음 그릴 때와 탭만 했을 때는 움직이는 중 표시가 없다', async () => {
+    const user = userEvent.setup({ delay: null });
+    const { card } = renderWithCard();
+    expect(movingMark()).toBeNull();
+
+    await user.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { keys: '[/TouchA]', target: card, coords: { clientX: 100, clientY: 100 } },
+    ]);
+
+    expect(movingMark()).toBeNull();
+  });
+
+  it('끌면 표시가 붙고, 손가락을 댄 채 멈춰 있으면 시간이 지나도 남는다', async () => {
+    const user = userEvent.setup({ delay: null });
+    const { card } = renderWithCard();
+
+    await user.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 160, clientY: 130 } },
+    ]);
+    expect(movingMark()).not.toBeNull();
+
+    vi.advanceTimersByTime(2_000);
+    expect(movingMark()).not.toBeNull();
+  });
+
+  it('놓은 뒤 움직임이 멈추고 0.5초가 지나야 표시가 떨어진다', async () => {
+    const user = userEvent.setup({ delay: null });
+    const { card } = renderWithCard();
+
+    await user.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 160, clientY: 130 } },
+      { keys: '[/TouchA]', target: card, coords: { clientX: 160, clientY: 130 } },
+    ]);
+    vi.advanceTimersByTime(400);
+    expect(movingMark()).not.toBeNull();
+
+    vi.advanceTimersByTime(5_000);
+    expect(movingMark()).toBeNull();
+  });
+});
