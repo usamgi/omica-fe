@@ -81,7 +81,7 @@ HomePage                                서버 보드를 기다리면 HomeLoadin
     └── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
 ```
 
-하단 탭은 `TabLayout`(`shared/ui`)이 붙인다. 화면 폭은 `App.tsx`가 최대 402px로 고정한다.
+하단 탭은 `TabLayout`(`shared/ui`)이 붙인다. 화면 폭은 `App.tsx`가 최대 440px로 고정한다. 시안(402px)보다 넓으면 보드를 키우지 않고 주변을 더 보여 준다.
 
 ---
 

@@ -79,7 +79,7 @@ CameraPage <main> (공유 단계)          relative flex-col h-full bg-grey-50, 
     └── 아래 고정 버튼                  absolute bottom 감싸개 안에 공통 BottomCta. 그라데이션과 아래 여백은 BottomCta가 그린다. 감싸개는 버튼만 터치를 받고 나머지는 아래 카드로 통과시킨다
 ```
 
-`App.tsx`가 모든 화면을 최대 402px 폭으로 고정한다.
+`App.tsx`가 모든 화면을 최대 440px 폭으로 고정한다. 시안은 402px 기준이다.
 
 ---
 
