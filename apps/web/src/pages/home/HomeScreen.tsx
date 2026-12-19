@@ -38,8 +38,8 @@ interface HomeHeaderProps {
   hasNewNotification: boolean;
   /** 친구가 없으면 단어 카드를 접은 채로 시작합니다. 다만 인트로는 늘 카드가 3:4로 펼쳐지는 장면부터 보여야 해서, 인트로를 트는 진입이면 친구가 없어도 펼친 채 시작합니다. */
   hasNoFriends: boolean;
-  /** 촬영 화면에서 보내고 돌아온 홈이면 `true`. 이때는 인트로를 틀지 않습니다. */
-  isLanding: boolean;
+  /** 이번 진입에서 인트로를 트는지 */
+  isIntroEntry: boolean;
   /** 켜 둔 채 날짜가 바뀐 횟수. 바뀌면 단어 카드를 펼친 채 다시 그려 인트로가 3:4 장면부터 돌게 합니다. */
   dayChangeCount: number;
 }
@@ -49,11 +49,9 @@ function HomeHeader({
   mission,
   hasNewNotification,
   hasNoFriends,
-  isLanding,
+  isIntroEntry,
   dayChangeCount,
 }: HomeHeaderProps) {
-  const [isIntroEntry] = useState(() => willPlayIntro(isLanding));
-
   return (
     <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
       <HomeTopBar hasNewNotification={hasNewNotification} />
@@ -110,23 +108,40 @@ function useAddRoomSheet() {
   return { isOpen, open: () => setIsOpen(true), close: () => setIsOpen(false) };
 }
 
-/** 홈 인트로. 앱에 처음 들어올 때, 개발 패널의 "처음부터"를 누를 때, 켜 둔 채 날짜가 바뀔 때 돕니다. */
+/** 서버의 "키워드 봄" 기록. 가짜 보드처럼 기록이 없으면 넘기지 않습니다. */
+interface KeywordSeen {
+  /** 오늘 키워드 등장 인터랙션을 이미 봤는지. 처음 그릴 때 한 번만 읽습니다. */
+  hasSeen: boolean;
+  /** 인트로를 끝까지 틀었거나 보내고 돌아와 건너뛰었을 때 불립니다. */
+  onSeen: () => void;
+}
+
+/** 홈 인트로. 오늘 키워드를 아직 안 본 진입, 개발 패널의 "처음부터", 켜 둔 채 날짜가 바뀔 때 돕니다. */
 function useHomeIntro(
   mainRef: RefObject<HTMLElement | null>,
   missionDate: string | undefined,
   isLanding: boolean,
+  keyword: KeywordSeen | undefined,
 ) {
+  const [isEntry] = useState(() => willPlayIntro(isLanding, keyword?.hasSeen));
   const [replayCount, setReplayCount] = useState(0);
   const dayChangeCount = useDayChangeCount(missionDate);
-  useIntro(mainRef, replayCount + dayChangeCount, isLanding);
+  useIntro(mainRef, {
+    isEntry,
+    replayCount: replayCount + dayChangeCount,
+    isSkipped: isLanding,
+    onSeen: keyword?.onSeen,
+  });
 
-  return { dayChangeCount, replayIntro: () => setReplayCount((count) => count + 1) };
+  return { isEntry, dayChangeCount, replayIntro: () => setReplayCount((count) => count + 1) };
 }
 
 interface HomeScreenProps {
   board: HomeBoard;
   mission: TodayMission | null;
   hasNewNotification: boolean;
+  /** 넘기지 않으면 앱을 연 뒤 첫 진입에 인트로를 한 번 틉니다. */
+  keyword?: KeywordSeen;
 }
 
 /**
@@ -137,7 +152,7 @@ interface HomeScreenProps {
  * @internal
  * @name HomeScreen
  */
-export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenProps) {
+export function HomeScreen({ board, mission, hasNewNotification, keyword }: HomeScreenProps) {
   const navigate = useTransitionNavigate();
   const showToast = useToast();
   const { shownBoard, changeBoard } = useDevBoard(board);
@@ -152,7 +167,7 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
 
   const addRoom = useAddRoomSheet();
   const mainRef = useRef<HTMLElement>(null);
-  const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding);
+  const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding, keyword);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
@@ -170,7 +185,7 @@ export function HomeScreen({ board, mission, hasNewNotification }: HomeScreenPro
         mission={mission}
         hasNewNotification={hasNewNotification}
         hasNoFriends={shownBoard.friendCount === 0}
-        isLanding={landing.isLanding}
+        isIntroEntry={intro.isEntry}
         dayChangeCount={intro.dayChangeCount}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
