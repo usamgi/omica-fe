@@ -14,17 +14,17 @@ const SLIDES: { hero: ReactNode; title: string; description: string }[] = [
   {
     hero: <WordHero />,
     title: '매일 새로운 미션',
-    description: '매일 오늘의 단어가 하나 주어져요',
+    description: '매일 오늘의 미션 키워드가 주어져요',
   },
   {
     hero: <MyPhotoHero />,
     title: '나만의 시선으로',
-    description: '그 단어를 내 시선으로 찍어 올려요',
+    description: '미션 키워드에 맞춰 사진을 찍어 올려요',
   },
   {
     hero: <FriendsHero />,
-    title: '친구들의 하루를 확인',
-    description: '내가 올리면 친구들의 사진이 열려요',
+    title: '친구들의 하루까지',
+    description: '내 사진을 올리면 친구들의 사진을 볼 수 있어요',
   },
 ];
 
@@ -64,7 +64,7 @@ export function OnboardingCarousel() {
       ref={areaRef}
       aria-roledescription="carousel"
       aria-label="서비스 소개"
-      className="h-full"
+      className="flex h-full flex-col justify-center-safe"
     >
       <div ref={contentRef} className="flex flex-col gap-6">
         <div
