@@ -5,3 +5,4 @@
  * 사용: import { ... } from '@mission/shared';
  */
 export { APP_USER_AGENT } from './app-user-agent';
+export type { StatusBarMessage, StatusBarStyle } from './status-bar-message';

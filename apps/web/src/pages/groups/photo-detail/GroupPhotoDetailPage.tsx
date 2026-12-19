@@ -5,6 +5,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
+import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
@@ -97,6 +98,7 @@ export function GroupPhotoDetailPage() {
   const { data, isPending, error } = useGroupPhotoData(groupId, date);
   const startIndex = data?.photos.findIndex(({ id }) => id === photoId) ?? -1;
   const goBack = useGoBack(`/groups/${groupId}`);
+  useStatusBarStyle('light');
 
   if (isPending) {
     return (
