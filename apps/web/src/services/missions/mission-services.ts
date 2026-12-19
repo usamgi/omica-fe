@@ -10,3 +10,11 @@ import type { MissionResponse } from './mission-types';
 export function servFetchTodayMission(signal?: AbortSignal) {
   return apiFetch<MissionResponse>('/api/v1/missions/today', { signal });
 }
+
+/**
+ * @description 오늘 키워드 등장 인터랙션을 봤다고 남깁니다. 여러 번 불러도 결과가 같습니다.
+ * @public
+ */
+export function servMarkTodayMissionSeen() {
+  return apiFetch<void>('/api/v1/missions/today/seen', { method: 'PATCH' });
+}
