@@ -42,7 +42,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionExpiredRedirect />
-      <div className="relative mx-auto h-dvh max-w-100.5 transform-gpu overflow-hidden">
+      <div className="relative mx-auto h-dvh max-w-110 transform-gpu overflow-hidden">
         <div className="h-full overflow-y-auto">
           <Routes>
             <Route path="/" element={<SplashPage />} />
