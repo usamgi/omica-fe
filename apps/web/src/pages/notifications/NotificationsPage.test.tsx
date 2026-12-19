@@ -97,6 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  Reflect.deleteProperty(document, 'startViewTransition');
 });
 
 describe('NotificationsPage', () => {
@@ -106,6 +107,21 @@ describe('NotificationsPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
+    expect(screen.getByText('홈 화면')).toBeInTheDocument();
+  });
+
+  it('뒤로 가기는 프로필처럼 화면 전환 효과 없이 바로 돌아간다', async () => {
+    const startViewTransition = vi.fn();
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: startViewTransition,
+    });
+    serveNotifications([]);
+    renderNotifications();
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(startViewTransition).not.toHaveBeenCalled();
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
 
