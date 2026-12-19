@@ -42,7 +42,7 @@ export function NotificationsPage() {
   const [now] = useState(() => new Date());
   // 처음 받은 목록에서 안 읽은 알림을 붙잡아 둔다. 모두 읽음 뒤에 다시 읽어도 이번에는 점이 보인다.
   const [unreadIdsAtEntry, setUnreadIdsAtEntry] = useState<ReadonlySet<number> | null>(null);
-  const goBack = useGoBack('/home', { hasTransition: true });
+  const goBack = useGoBack('/home');
 
   // 처음 받은 목록을 그리는 렌더에서 한 번만 붙잡는다
   if (unreadIdsAtEntry === null && notifications.data) {
