@@ -15,13 +15,13 @@
 ```
 home/
 ├── HomePage.tsx              # 데이터 고르기. 서버 보드를 읽거나 ?mock=이면 가짜 보드를 넘긴다
-├── HomeScreen.tsx            # 화면 조립. 보드, 단어 카드, 방 추가 시트, 인트로, 개발 패널
+├── HomeScreen.tsx            # 화면 조립. 보드, 단어 카드, 그룹 추가 시트, 인트로, 개발 패널
 ├── HomeFallback.tsx          # 보드를 기다리는 화면과 처음 읽다 실패한 화면
 ├── home-board-mapper.ts      # 서버 응답을 HomeBoard, TodayMission으로 바꾸기 (순수 함수)
 ├── HomeTopBar.tsx            # 로고와 알림, 프로필 링크
-├── AddRoomSheet.tsx          # 친구 초대 칸을 누르면 뜨는 방 추가 바텀시트
+├── AddRoomSheet.tsx          # 친구 초대 칸을 누르면 뜨는 그룹 추가 바텀시트
 ├── home-types.ts             # 화면이 아는 데이터 모양 (TodayMission, BoardPhoto, HomeBoard)
-├── arrival-message.ts        # "○○님이 방금 하늘을 올렸어요" 토스트 문구 (받침에 따라 을/를)
+├── arrival-message.ts        # "○○님이 방금 '하늘'을 올렸어요" 토스트 문구 (받침에 따라 을/를)
 ├── shared-groups-message.ts  # "대학 동기방 외 3곳에 올렸어요" 알림 문구
 ├── photo-detail-path.ts      # 누른 사진의 상세 주소 (순수 함수)
 ├── use-sent-shot-landing.ts  # 촬영 화면에서 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
@@ -176,6 +176,6 @@ useHasUnreadNotification ──────────────────�
 - 시안 좌표(150×200 칸, 402px 화면)를 폰 폭에 맞춰 다시 계산하지 않는다. 폭 비율은 그릴 때 한 번만 곱한다.
 - 가려진 칸의 흐림을 `backdrop-filter`로 만들지 않는다. 덮개의 투명도가 전환되는 동안 브라우저가 흐림을 그리지 않아, 찍는 순간 사진이 선명해진다. 흐린 사진 복사본에 `filter`를 건다.
 - Web Animations에 넘길 곡선을 CSS 토큰에서 읽지 않는다. Tailwind는 클래스로 쓰지 않은 `--ease-*` 토큰을 내보내지 않아 빈 값이 되고, 애니메이션이 에러를 던져 홈이 그려지지 않는다.
-- 아직 없는 화면(사진 상세, 방 만들기)으로 이동하지 않는다. 앱 WebView에서 빠져나올 길이 없다. 화면이 생기기 전에는 토스트로 대신한다.
+- 아직 없는 화면(사진 상세, 그룹 만들기)으로 이동하지 않는다. 앱 WebView에서 빠져나올 길이 없다. 화면이 생기기 전에는 토스트로 대신한다.
 - `margin` 클래스, hex 색, 정수 px의 임의 값을 쓰지 않는다. `gap`, `padding`, 색 토큰, 스케일 단계를 쓴다.
 - `dev/` 폴더(개발용 확인 패널)를 정적으로 import하지 않는다. `import.meta.env.DEV` 조건 안에서 `lazy`로 불러와야 운영 번들에서 빠진다.

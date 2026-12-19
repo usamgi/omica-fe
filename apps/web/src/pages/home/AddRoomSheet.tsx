@@ -6,9 +6,9 @@ interface AddRoomSheetProps {
   isOpen: boolean;
   /** 바깥을 누르거나 Esc를 누르면 불립니다. */
   onClose: () => void;
-  /** "방 만들기"를 누르면 불립니다. */
+  /** "그룹 만들기"를 누르면 불립니다. */
   onCreateRoom: () => void;
-  /** "초대 링크로 참여하기"를 누르면 불립니다. */
+  /** "초대 링크·코드로 참여하기"를 누르면 불립니다. */
   onJoinWithLink: () => void;
 }
 
@@ -39,10 +39,10 @@ function SheetHeader() {
       </div>
       <div className="flex flex-col gap-4 px-4 py-2">
         <h2 id="add-room-sheet-title" className="text-heading-h1 text-grey-1000">
-          방 추가
+          그룹 추가
         </h2>
         <p className="text-body-l-semibold text-grey-400">
-          새 방을 만들거나, 받은 초대 링크로 참여해요
+          새 그룹을 만들거나 초대 링크·코드로 참여해요
         </p>
       </div>
     </>
@@ -50,7 +50,7 @@ function SheetHeader() {
 }
 
 /**
- * @description 새 방을 만들거나 초대 링크로 방에 참여하는 바텀시트
+ * @description 새 그룹을 만들거나 초대 링크나 코드로 그룹에 참여하는 바텀시트
  *
  * @remarks
  * 열림 상태는 호출부가 갖습니다. 열리면 첫 버튼으로, 닫히면 열기 전 자리로 포커스를 옮기고, 열린 동안 Tab은 시트 안에서만 돕니다. 시트가 아직 화면 밖일 때 포커스가 가면 화면이 튀어서, 옮길 때 스크롤하지 않습니다.
@@ -95,10 +95,10 @@ export function AddRoomSheet({ isOpen, onClose, onCreateRoom, onJoinWithLink }: 
         <SheetHeader />
         <div className="flex flex-col">
           <button ref={firstOptionRef} type="button" onClick={onCreateRoom} className={OPTION}>
-            방 만들기
+            그룹 만들기
           </button>
           <button type="button" onClick={onJoinWithLink} className={OPTION}>
-            초대 링크로 참여하기
+            초대 링크·코드로 참여하기
           </button>
         </div>
       </div>
