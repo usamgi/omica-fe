@@ -10,7 +10,7 @@ import { useFold } from './use-fold';
 const FOLD_TOUCH_AREA = "after:absolute after:-inset-2 after:content-['']";
 
 interface TodayWordProps {
-  /** 오늘의 단어. 아직 없으면 `null`이고 안내 문구를 보여 줍니다. */
+  /** 오늘의 키워드. 아직 없으면 `null`이고 안내 문구를 보여 줍니다. */
   mission: TodayMission | null;
   /**
    * @description 접힌 채로 시작할지. 처음 그릴 때 한 번만 읽습니다.
@@ -20,7 +20,7 @@ interface TodayWordProps {
 }
 
 /**
- * @description 오늘의 단어와 자정까지 남은 시간을 보여 주는 카드
+ * @description 오늘의 키워드와 자정까지 남은 시간을 보여 주는 카드
  *
  * @remarks
  * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다. 카드와 두 칩의 `data-board-cover`는 반응 뿅이 가려지는 자리를 피하는 표시입니다.
@@ -35,7 +35,7 @@ export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps
   if (!mission) {
     return (
       <p className="rounded-3xl bg-white p-4 text-body-s-medium text-grey-500 shadow-400">
-        오늘의 단어가 아직 없어요
+        오늘의 키워드가 아직 없어요
       </p>
     );
   }
@@ -92,11 +92,11 @@ function FoldedChips({ chipRef, timeChipRef, word, timeText, onUnfold }: FoldedC
         type="button"
         data-board-cover
         aria-expanded={false}
-        aria-label={`오늘의 단어 ${word}`}
+        aria-label={`오늘의 키워드 ${word}`}
         onClick={onUnfold}
         className="flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 shadow-400"
       >
-        <span className="text-body-s-medium leading-6 text-grey-500">오늘의 단어</span>
+        <span className="text-body-s-medium leading-6 text-grey-500">오늘의 키워드</span>
         <span className="flex items-center gap-1">
           <span className="text-body-l-semibold font-bold text-grey-800">{word}</span>
           <ChevronDownIcon className="size-4 text-grey-500" />
@@ -132,7 +132,7 @@ function ExpandedContent({
     <div ref={contentRef} className="flex flex-col gap-2 p-4">
       <div className="flex items-center justify-between">
         <p data-intro="word-label" className="text-body-s-medium leading-6 text-grey-500">
-          오늘의 단어
+          오늘의 키워드
         </p>
         <p data-intro="time" className="text-body-s-semibold leading-6 text-grey-900 tabular-nums">
           {timeText}

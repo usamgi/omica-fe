@@ -9,7 +9,7 @@ describe('getErrorMessage', () => {
       code: 'MISSION_NOT_TODAY',
     });
 
-    expect(getErrorMessage(error)).toBe('날짜가 바뀌었어요. 오늘의 단어로 다시 찍어 주세요');
+    expect(getErrorMessage(error)).toBe('날짜가 바뀌었어요. 오늘의 키워드로 다시 찍어 주세요');
   });
 
   it('서버에 닿지 못했으면 연결 문구를 쓴다', () => {

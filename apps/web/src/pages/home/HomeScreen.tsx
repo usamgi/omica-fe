@@ -44,7 +44,7 @@ interface HomeHeaderProps {
   dayChangeCount: number;
 }
 
-/** 홈 위쪽의 상단 막대와 오늘의 단어 카드입니다. */
+/** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
 function HomeHeader({
   mission,
   hasNewNotification,
@@ -92,7 +92,7 @@ function HomeDevTools(props: ComponentProps<NonNullable<typeof DevPanel>>) {
   );
 }
 
-/** 방 추가 시트. 가입을 막 마치고 들어왔으면 열린 채로 시작하고, 다시 그리거나 돌아왔을 때 또 열리지 않게 state를 지웁니다. */
+/** 그룹 추가 시트. 가입을 막 마치고 들어왔으면 열린 채로 시작하고, 다시 그리거나 돌아왔을 때 또 열리지 않게 state를 지웁니다. */
 function useAddRoomSheet() {
   const location = useLocation();
   const routerNavigate = useNavigate();

@@ -46,9 +46,9 @@ export function ShootCard({ onShoot }: ShootCardProps) {
         촬영하기
       </span>
       <span className="absolute inset-x-0 top-31.25 text-caption-m-medium leading-[1.4] opacity-92">
-        촬영해서 다른 친구
+        내 사진을 올리면
         <br />
-        사진을 보세요
+        열려요
       </span>
       <NameChip name="나" />
     </button>
@@ -148,7 +148,7 @@ export function InviteCard({ onInvite }: InviteCardProps) {
       onClick={onInvite}
       className={`${CARD} ${PRESSABLE} flex flex-col items-center justify-center gap-4 bg-grey-100`}
     >
-      <span className="text-body-l-semibold leading-6 font-bold text-grey-500">친구 초대</span>
+      <span className="text-body-l-semibold leading-6 font-bold text-grey-500">친구 초대하기</span>
       <span className="flex size-12 items-center justify-center rounded-full bg-white-opacity-800 text-grey-400">
         <InvitePlusIcon className="size-5" />
       </span>
