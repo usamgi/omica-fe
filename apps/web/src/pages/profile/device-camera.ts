@@ -1,4 +1,4 @@
-import { APP_USER_AGENT } from '@mission/shared';
+import { isInApp } from '@/shared/lib/app-env';
 
 /**
  * @description 파일 입력의 `capture`로 기기 카메라를 바로 열 수 있는 환경인지
@@ -10,5 +10,5 @@ import { APP_USER_AGENT } from '@mission/shared';
  * @internal
  */
 export function canOpenDeviceCamera(userAgent: string, isCoarsePointer: boolean) {
-  return userAgent.includes(APP_USER_AGENT) || isCoarsePointer;
+  return isInApp(userAgent) || isCoarsePointer;
 }

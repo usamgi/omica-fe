@@ -5,6 +5,11 @@ import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
 import { pendingInvite } from '@/pages/group-join/pending-invite';
 import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { exchangeLoginCode } from '@/shared/api/auth-api';
+import {
+  SOCIAL_PROVIDER_NAMES,
+  toSocialProvider,
+  type SocialProvider,
+} from '@/shared/auth/social-provider';
 import { tokenStorage } from '@/shared/auth/token-storage';
 import { useToast } from '@/shared/ui/toast';
 
@@ -14,11 +19,9 @@ const LOGIN_CODE_PARAM = 'code';
 const LINK_RESULT_PARAM = 'linkResult';
 const LINK_PROVIDER_PARAM = 'provider';
 
-const PROVIDER_NAMES: Record<string, string> = { KAKAO: '카카오', GOOGLE: '구글' };
-
 /** 연동 결과마다 설정 화면에 띄울 토스트 */
-function linkResultToast(result: string, provider: string | null) {
-  const name = PROVIDER_NAMES[provider ?? ''] ?? '소셜';
+function linkResultToast(result: string, provider: SocialProvider | null) {
+  const name = provider ? SOCIAL_PROVIDER_NAMES[provider] : '소셜';
   if (result === 'SUCCESS') return { message: `${name} 계정을 연동했어요`, hasCheck: true };
   if (result === 'ALREADY_LINKED') {
     return { message: `이미 다른 계정에 연결된 ${name} 계정이에요`, hasCheck: false };
@@ -38,7 +41,7 @@ export function OAuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const code = searchParams.get(LOGIN_CODE_PARAM);
   const linkResult = searchParams.get(LINK_RESULT_PARAM);
-  const linkProvider = searchParams.get(LINK_PROVIDER_PARAM);
+  const linkProvider = toSocialProvider(searchParams.get(LINK_PROVIDER_PARAM));
   // 일회용 코드라 개발 모드에서 effect가 두 번 돌아도 한 번만 보낸다
   const hasExchanged = useRef(false);
 

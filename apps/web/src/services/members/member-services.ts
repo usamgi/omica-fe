@@ -1,5 +1,6 @@
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
+import type { ServerSocialProvider } from '@/shared/auth/social-provider';
 
 import type {
   LinkTokenResponse,
@@ -123,10 +124,10 @@ export function servCreateLinkToken() {
 /**
  * @description 소셜 계정 연결을 끊습니다.
  * @throws {ApiError} 마지막 남은 계정이면 `LAST_SOCIAL_ACCOUNT`입니다.
- * @param provider 끊을 공급자. 대소문자를 가리지 않습니다.
+ * @param provider 끊을 공급자
  * @public
  */
-export function servDeleteSocialAccount(provider: string) {
+export function servDeleteSocialAccount(provider: ServerSocialProvider) {
   return apiFetch<void>(`/api/v1/members/me/social-accounts/${encodeURIComponent(provider)}`, {
     method: 'DELETE',
   });

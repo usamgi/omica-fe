@@ -2,11 +2,15 @@ import { useLocation, useNavigate } from 'react-router';
 
 import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { getSocialLoginUrl } from '@/shared/api/auth-api';
+import {
+  isProviderVisible,
+  isServerSocialProvider,
+  type SocialProvider,
+} from '@/shared/auth/social-provider';
 import { redirectTo } from '@/shared/lib/redirect-to';
 import { OmicaLogoIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 
-import { isIosApp } from './is-ios-app';
 import type { LoginPageState } from './login-state';
 import { OnboardingCarousel } from './onboarding/OnboardingCarousel';
 import { SocialLoginButtons } from './SocialLoginButtons';
@@ -24,6 +28,14 @@ export function LoginPage() {
   const location = useLocation();
   const isLoggedOut = (location.state as LoginPageState | null)?.isLoggedOut === true;
 
+  const login = (provider: SocialProvider) => {
+    if (isServerSocialProvider(provider)) {
+      redirectTo(getSocialLoginUrl(provider));
+    } else {
+      void navigate('/terms', { state: TERMS_FROM_LOGIN_STATE });
+    }
+  };
+
   // 넘겨받은 값을 지워, 새로 고침해도 팝업이 다시 뜨지 않게 한다
   const closeLoggedOutDialog = () => navigate(location.pathname, { replace: true });
 
@@ -36,9 +48,8 @@ export function LoginPage() {
         <OnboardingCarousel />
       </div>
       <SocialLoginButtons
-        showApple={isIosApp(navigator.userAgent)}
-        onLogin={(provider) => redirectTo(getSocialLoginUrl(provider))}
-        onAppleLogin={() => navigate('/terms', { state: TERMS_FROM_LOGIN_STATE })}
+        showApple={isProviderVisible('apple', navigator.userAgent)}
+        onLogin={login}
       />
       <Dialog
         isOpen={isLoggedOut}

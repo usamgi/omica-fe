@@ -1,6 +1,7 @@
+import { SOCIAL_PROVIDER_NAMES, type SocialProvider } from '@/shared/auth/social-provider';
 import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 
-import { ACCOUNT_NAMES, type AccountProvider, type LinkedAccount } from './settings-types';
+import type { LinkedAccount } from './settings-types';
 
 const PROVIDERS = {
   kakao: {
@@ -15,7 +16,7 @@ const PROVIDERS = {
     badge: 'border border-grey-100 bg-white',
     logo: <GoogleIcon className="size-3.5" />,
   },
-} as const satisfies Record<AccountProvider, unknown>;
+} as const satisfies Record<SocialProvider, unknown>;
 
 interface AccountRowProps {
   account: LinkedAccount;
@@ -26,7 +27,7 @@ interface AccountRowProps {
 /** 로그인 계정 한 줄입니다. 연결된 계정은 이메일(없으면 계정 이름)과 해제 버튼을, 아니면 계정 이름과 연동 버튼을 보여 줍니다. */
 export function AccountRow({ account, onToggleLink }: AccountRowProps) {
   const provider = PROVIDERS[account.provider];
-  const name = ACCOUNT_NAMES[account.provider];
+  const name = `${SOCIAL_PROVIDER_NAMES[account.provider]} 계정`;
   const { isLinked } = account;
   const actionLabel = isLinked ? '해제' : '연동';
 
