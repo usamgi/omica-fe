@@ -29,7 +29,7 @@ export function GroupFilterChips({ selected, counts, onSelect }: GroupFilterChip
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(value)}
-            className={`flex h-10 items-center gap-0.5 rounded-full px-4 text-label-m-semibold ${isSelected ? 'bg-salmon-600 text-white' : 'border border-grey-200 bg-white text-grey-400'}`}
+            className={`flex h-10 items-center gap-0.5 rounded-full border px-4 text-label-m-semibold ${isSelected ? 'border-salmon-600 bg-salmon-600 text-white' : 'border-grey-200 bg-white text-grey-400'}`}
           >
             {Icon ? <Icon className="size-6" /> : null}
             {label} {counts[value]}
