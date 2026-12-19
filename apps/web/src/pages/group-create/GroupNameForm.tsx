@@ -33,7 +33,7 @@ export function GroupNameForm({
         <div className="flex flex-col gap-2">
           <TopBar onBack={onBack} />
           <PageTitle
-            title="그룹 이름을 정해 주세요"
+            title="그룹 이름을 정해주세요"
             description={lengthLimitHint(MAX_GROUP_NAME_LENGTH)}
           />
         </div>

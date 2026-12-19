@@ -32,7 +32,7 @@ export function GroupEmojiForm({
         <div className="flex flex-col gap-2">
           <TopBar onBack={onBack} />
           <PageTitle
-            title="그룹 대표 이모티콘을 골라 주세요"
+            title="그룹 대표 이모티콘을 골라주세요"
             description="그룹 대표 이모티콘은 나중에도 변경할 수 있어요"
           />
         </div>
