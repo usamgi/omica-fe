@@ -7,7 +7,6 @@ import { Button } from '@/shared/ui/button';
 import { GroupProfile } from '@/shared/ui/group-profile';
 import { PageTitle } from '@/shared/ui/page-title';
 import { useToast } from '@/shared/ui/toast';
-import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
 import { buildInviteLink, buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
@@ -65,8 +64,7 @@ export function GroupInvitePage() {
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-0 flex-1 flex-col gap-14 overflow-y-auto">
-        <div className="flex flex-col gap-2">
-          <TopBar onBack={() => navigate(-1)} />
+        <div className="pt-16">
           <PageTitle
             title={`'${name}' 그룹을 만들었어요`}
             description={

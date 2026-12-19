@@ -28,7 +28,7 @@ const BLOCK_CTA_LABELS = {
 /**
  * @description 초대받은 그룹을 보여 주고 참여할지 묻는 화면
  *
- * @remarks 주소의 `code`로 초대를 읽어 그룹 이름, 이모지, 개설일, 멤버를 보여 줍니다. `그룹 참여하기`를 누르면 그 그룹에서 쓸 닉네임을 정하러 갑니다. 코드가 없거나 초대를 읽지 못하면 코드 입력으로 돌려보냅니다. 초대 링크로 들어왔으면 이전 화면이 앱 밖이나 로그인이라 뒤로 가기는 홈으로 갑니다.
+ * @remarks 주소의 `code`로 초대를 읽어 그룹 이름, 이모지, 개설일, 멤버를 보여 줍니다. `그룹 참여하기`를 누르면 그 그룹에서 쓸 닉네임을 정하러 갑니다. 코드가 없거나 초대를 읽지 못하면 코드 입력으로 돌려보냅니다. 초대 링크로 바로 들어왔으면 뒤로 가기 버튼이 없고, 코드 입력을 거쳐 왔을 때만 있습니다.
  * 들어갈 수 없는 초대(잘못된 링크, 이미 참여 중, 정원 초과)면 그룹 프로필과 멤버를 숨기고 까닭과 다음 버튼만 보여 줍니다(시안 GRP-02 Invalid).
  * @name JoinGroupPage
  */
@@ -41,7 +41,6 @@ export function JoinGroupPage() {
   if (code === '' || invite.isError) return <Navigate to="/groups/join" replace />;
   if (!invite.data) return <main aria-busy className="h-full bg-grey-50" />;
 
-  const goBack = () => (isFromLink ? navigate('/home', { replace: true }) : navigate(-1));
   const block = getInviteBlock(invite.data);
 
   if (block) {
@@ -55,8 +54,8 @@ export function JoinGroupPage() {
 
     return (
       <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <TopBar onBack={goBack} />
+        <div className={`flex min-h-0 flex-1 flex-col gap-2 ${isFromLink ? 'pt-16' : ''}`}>
+          {!isFromLink && <TopBar onBack={() => void navigate(-1)} />}
           <PageTitle title={BLOCK_TITLES[block]} />
         </div>
         <BottomCta label={BLOCK_CTA_LABELS[block]} onClick={goNext} />
@@ -69,8 +68,8 @@ export function JoinGroupPage() {
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-0 flex-1 flex-col gap-31 overflow-y-auto">
-        <div className="flex flex-col gap-2">
-          <TopBar onBack={goBack} />
+        <div className={`flex flex-col gap-2 ${isFromLink ? 'pt-16' : ''}`}>
+          {!isFromLink && <TopBar onBack={() => void navigate(-1)} />}
           <PageTitle title={`[${roomName}] 그룹에 참여할까요?`} />
         </div>
         <div className="flex flex-col items-center gap-16">

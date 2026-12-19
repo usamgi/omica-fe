@@ -65,6 +65,12 @@ describe('GroupInvitePage', () => {
     expect(screen.getByText('개설일: 2026.12.11')).toBeInTheDocument();
   });
 
+  it('그룹 만들기가 끝난 화면이라 뒤로 가기 버튼이 없다', () => {
+    renderInvitePage();
+
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument();
+  });
+
   it('만든 그룹이 없으면(새로고침 등) 그룹 만들기 처음으로 돌려보낸다', () => {
     useGroupCreateStore.setState({ createdRoom: null });
 

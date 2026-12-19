@@ -51,13 +51,12 @@ describe('JoinGroupPage', () => {
     expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();
   });
 
-  it('초대 링크로 들어왔으면 뒤로 가기로 홈에 간다', async () => {
+  it('초대 링크로 바로 들어왔으면 뒤로 가기 버튼이 없다', async () => {
     vi.mocked(servFetchInvite).mockResolvedValue(OPEN_INVITE);
     renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
 
-    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
-
-    expect(screen.getByText('홈 화면')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '그룹 참여하기' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument();
   });
 
   it('유효하지 않은 초대 링크로 들어오면 그룹을 숨기고, 다시 입력하기로 코드 입력에 간다', async () => {
@@ -104,13 +103,12 @@ describe('JoinGroupPage', () => {
     expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();
   });
 
-  it('들어갈 수 없는 초대여도 링크로 들어왔으면 뒤로 가기로 홈에 간다', async () => {
+  it('들어갈 수 없는 초대여도 링크로 바로 들어왔으면 뒤로 가기 버튼이 없다', async () => {
     vi.mocked(servFetchInvite).mockResolvedValue({ ...OPEN_INVITE, isFull: true });
     renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
 
-    await userEvent.click(await screen.findByRole('button', { name: '뒤로 가기' }));
-
-    expect(screen.getByText('홈 화면')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '다른 그룹 참여하기' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument();
   });
 
   it('주소에 코드가 없으면 코드 입력으로 돌려보낸다', () => {

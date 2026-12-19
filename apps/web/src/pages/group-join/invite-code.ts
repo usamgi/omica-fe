@@ -40,7 +40,7 @@ export function joinStepPath(step: 'confirm' | 'nickname' | 'done', code: string
   return `/groups/join/${step}?code=${encodeURIComponent(code)}`;
 }
 
-/** 초대 링크(`/invite/:code`)로 들어와 그룹 참여 확인에 갈 때 라우터 state로 넘깁니다. 뒤로 가기가 링크 밖이 아니라 홈으로 가게 합니다. */
+/** 초대 링크(`/invite/:code`)로 들어와 그룹 참여 확인에 갈 때 라우터 state로 넘깁니다. 그때는 참여 확인에 뒤로 가기 버튼이 없습니다. */
 export const FROM_INVITE_LINK_STATE = { fromInviteLink: true };
 
 /** 초대 링크로 들어왔는지 라우터 state로 봅니다. */
