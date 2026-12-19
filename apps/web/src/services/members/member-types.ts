@@ -100,3 +100,8 @@ export interface LinkTokenResponse {
   /** 토큰이 유효한 초(5분) */
   expiresIn: number;
 }
+
+/** 내 알림 설정. 바꿀 때도 같은 모양으로 보냅니다. */
+export interface NotificationSettings {
+  pushEnabled: boolean;
+}

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { LoginPageState } from '@/pages/login/login-state';
@@ -10,14 +10,15 @@ import { TopBar } from '@/shared/ui/top-bar';
 
 import { AccountCard } from './AccountCard';
 import { useBlockedUsersStore } from './blocked/blocked-users-store';
-import { MOCK_APP_VERSION, MOCK_SETTINGS } from './mock/settings';
-import { Switch } from './Switch';
+import { NotificationCard } from './NotificationCard';
+
+const APP_VERSION = '1.0.0';
 
 /**
  * @description 설정 화면
  *
  * @remarks
- * 프로필 메뉴의 "설정"으로 들어옵니다. 연결된 소셜 계정은 서버에서 읽고 연동·해제합니다(`AccountCard`). 알림 스위치는 아직 `mock/`의 값으로 시작해 화면 안에서만 바뀝니다. 로그아웃은 이 기기의 로그인 토큰만 지우고 로그인 화면으로 넘어갑니다. 서버 요청과 푸시 알림 중단은 아직 없습니다.
+ * 프로필 메뉴의 "설정"으로 들어옵니다. 알림 설정(`NotificationCard`)과 연결된 소셜 계정(`AccountCard`)은 서버에서 읽고 바꿉니다. 로그아웃은 이 기기의 로그인 토큰만 지우고 로그인 화면으로 넘어갑니다. 서버 요청과 푸시 알림 중단은 아직 없습니다.
  * @internal
  * @name SettingsPage
  */
@@ -25,9 +26,6 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const transitionNavigate = useTransitionNavigate();
   const blockedCount = useBlockedUsersStore((state) => state.users.length);
-  const notificationLabelId = useId();
-  const notificationDescriptionId = useId();
-  const [isNotificationOn, setIsNotificationOn] = useState(MOCK_SETTINGS.isNotificationOn);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
   const logout = () => {
@@ -40,24 +38,7 @@ export function SettingsPage() {
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <TopBar onBack={() => navigate(-1)} title="설정" />
       <div className="flex flex-col gap-4 px-4">
-        <ListCard title="알림">
-          <li className="flex items-center gap-3 p-4">
-            <div className="min-w-0 flex-1">
-              <p id={notificationLabelId} className="text-body-l-semibold text-grey-900">
-                알림 받기
-              </p>
-              <p id={notificationDescriptionId} className="text-caption-m-regular text-grey-400">
-                오늘의 단어 도착 · 친구 소식을 알려줘요
-              </p>
-            </div>
-            <Switch
-              isOn={isNotificationOn}
-              onChange={setIsNotificationOn}
-              labelId={notificationLabelId}
-              descriptionId={notificationDescriptionId}
-            />
-          </li>
-        </ListCard>
+        <NotificationCard />
         <AccountCard />
         <ListCard>
           <SettingsLinkRow
@@ -87,7 +68,7 @@ export function SettingsPage() {
             onClick={() => navigate('/settings/terms/privacy')}
           />
         </ListCard>
-        <p className="text-center text-caption-m-regular text-grey-400">Omica {MOCK_APP_VERSION}</p>
+        <p className="text-center text-caption-m-regular text-grey-400">Omica {APP_VERSION}</p>
       </div>
       <Dialog
         isOpen={isLogoutDialogOpen}
