@@ -43,7 +43,7 @@ export function App() {
     <BrowserRouter>
       <SessionExpiredRedirect />
       <div className="relative mx-auto h-dvh max-w-110 transform-gpu overflow-hidden">
-        <div className="h-full overflow-y-auto">
+        <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
           <Routes>
             <Route path="/" element={<SplashPage />} />
             <Route path="/login" element={<LoginPage />} />
