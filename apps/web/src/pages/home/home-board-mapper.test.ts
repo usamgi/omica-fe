@@ -149,7 +149,7 @@ describe('toHomeBoard 내 사진 그룹', () => {
 });
 
 describe('toTodayMission', () => {
-  it('오늘의 단어를 꺼낸다', () => {
+  it('오늘의 키워드를 꺼낸다', () => {
     expect(toTodayMission(response)).toEqual({ word: '컵' });
   });
 

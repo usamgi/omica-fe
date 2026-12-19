@@ -44,7 +44,7 @@ interface HomeHeaderProps {
   dayChangeCount: number;
 }
 
-/** 홈 위쪽의 상단 막대와 오늘의 단어 카드입니다. */
+/** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
 function HomeHeader({
   mission,
   hasNewNotification,

@@ -61,7 +61,7 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
   };
 }
 
-/** 오늘의 단어. 오늘 미션이 없으면 `null`입니다. */
+/** 오늘의 키워드. 오늘 미션이 없으면 `null`입니다. */
 export function toTodayMission(response: HomeBoardResponse): TodayMission | null {
   return response.word === null ? null : { word: response.word };
 }
