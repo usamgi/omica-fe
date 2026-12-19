@@ -64,7 +64,7 @@ export function OnboardingCarousel() {
       ref={areaRef}
       aria-roledescription="carousel"
       aria-label="서비스 소개"
-      className="h-full"
+      className="flex h-full flex-col justify-center-safe"
     >
       <div ref={contentRef} className="flex flex-col gap-6">
         <div
