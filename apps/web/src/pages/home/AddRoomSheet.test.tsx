@@ -21,10 +21,10 @@ describe('AddRoomSheet', () => {
   it('열리면 첫 버튼에 포커스가 가고, 버튼마다 알맞은 콜백이 불린다', async () => {
     const { onCreateRoom, onJoinWithLink } = renderSheet(true);
 
-    expect(screen.getByRole('button', { name: '방 만들기' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: '그룹 만들기' })).toHaveFocus();
 
-    await userEvent.click(screen.getByRole('button', { name: '방 만들기' }));
-    await userEvent.click(screen.getByRole('button', { name: '초대 링크로 참여하기' }));
+    await userEvent.click(screen.getByRole('button', { name: '그룹 만들기' }));
+    await userEvent.click(screen.getByRole('button', { name: '초대 링크·코드로 참여하기' }));
 
     expect(onCreateRoom).toHaveBeenCalledOnce();
     expect(onJoinWithLink).toHaveBeenCalledOnce();
@@ -45,13 +45,13 @@ describe('AddRoomSheet', () => {
     await userEvent.tab();
     rerender(<AddRoomSheet isOpen onClose={() => {}} {...handlers} />);
 
-    expect(screen.getByRole('button', { name: '초대 링크로 참여하기' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: '초대 링크·코드로 참여하기' })).toHaveFocus();
   });
 
   it('열린 동안 Tab과 Shift+Tab이 시트 밖으로 나가지 않는다', async () => {
     renderSheet(true, <button type="button">시트 밖</button>);
-    const createRoom = screen.getByRole('button', { name: '방 만들기' });
-    const joinWithLink = screen.getByRole('button', { name: '초대 링크로 참여하기' });
+    const createRoom = screen.getByRole('button', { name: '그룹 만들기' });
+    const joinWithLink = screen.getByRole('button', { name: '초대 링크·코드로 참여하기' });
 
     await userEvent.tab({ shift: true });
     expect(joinWithLink).toHaveFocus();
@@ -63,6 +63,6 @@ describe('AddRoomSheet', () => {
   it('닫혀 있으면 스크린 리더에 시트의 버튼이 드러나지 않는다', () => {
     renderSheet(false);
 
-    expect(screen.queryByRole('button', { name: '방 만들기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '그룹 만들기' })).not.toBeInTheDocument();
   });
 });

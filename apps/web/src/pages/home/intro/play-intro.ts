@@ -2,9 +2,9 @@
 const CARD_TIMELINE_MS = 1750;
 /** 펼친 단어 카드는 사진 영역과 같은 3:4라 높이가 폭의 4/3입니다. */
 const TALL_CARD_ASPECT = 4 / 3;
-/** 펼친 카드에서 단어 가운데가 놓이는 높이 비율입니다. 단어 위에 "오늘의 단어"가 들어갈 자리를 두려고 한가운데(0.5)보다 조금 아래에 놓습니다. */
+/** 펼친 카드에서 단어 가운데가 놓이는 높이 비율입니다. 단어 위에 "오늘의 키워드"가 들어갈 자리를 두려고 한가운데(0.5)보다 조금 아래에 놓습니다. */
 const WORD_CENTER_RATIO = 0.56;
-/** 펼친 카드에서 단어와 "오늘의 단어"를 키우는 배율과 둘 사이 간격입니다. */
+/** 펼친 카드에서 단어와 "오늘의 키워드"를 키우는 배율과 둘 사이 간격입니다. */
 const WORD_SCALE = 2.2;
 const WORD_START_SCALE = 2;
 const WORD_START_RISE_PX = 20;
@@ -20,7 +20,7 @@ const TIME_CHIP_DURATION_MS = 300;
 const FOLD_CHIP_DURATION_MS = 270;
 const TAB_BAR_DURATION_MS = 500;
 const BOARD_FADE_MS = 300;
-/** "오늘의 단어"와 칩이 떠오르는 거리, 탭 바가 화면 아래에서 올라오는 거리입니다. */
+/** "오늘의 키워드"와 칩이 떠오르는 거리, 탭 바가 화면 아래에서 올라오는 거리입니다. */
 const TEXT_RISE_PX = 6;
 const TAB_BAR_RISE_PX = 34;
 /** 화면을 누르면 남은 인트로를 이만큼 빠르게 넘깁니다. */
