@@ -7,7 +7,6 @@ import { Button } from '@/shared/ui/button';
 import { GroupProfile } from '@/shared/ui/group-profile';
 import { PageTitle } from '@/shared/ui/page-title';
 import { useToast } from '@/shared/ui/toast';
-import { TopBar } from '@/shared/ui/top-bar';
 
 import { useGroupCreateStore } from './group-create-store';
 import { buildInviteLink, buildInviteMessage, buildInviteText, formatCreatedDate } from './invite';
@@ -65,15 +64,14 @@ export function GroupInvitePage() {
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-0 flex-1 flex-col gap-14 overflow-y-auto">
-        <div className="flex flex-col gap-2">
-          <TopBar onBack={() => navigate(-1)} />
+        <div className="pt-16">
           <PageTitle
-            title={`'${name}' 그룹이 만들어졌어요`}
+            title={`'${name}' 그룹을 만들었어요`}
             description={
               <>
-                친구들을 초대하고 함께 미션을 시작해요
+                친구를 초대하고 함께 미션에 참여해 보세요
                 <br />
-                {room.maxMembers}명까지 참여할 수 있어요
+                최대 {room.maxMembers}명까지 참여할 수 있어요
               </>
             }
           />
@@ -86,7 +84,7 @@ export function GroupInvitePage() {
           />
           <div className="flex w-full flex-col gap-4">
             <InviteLinkField
-              label="초대 링크 및 코드"
+              label="초대 링크 · 코드"
               link={inviteLink}
               onCopy={copyInviteMessage}
             />
@@ -96,7 +94,7 @@ export function GroupInvitePage() {
             </Button>
             <Button variant="outline" onClick={() => setIsQrOpen(true)}>
               <QrIcon className="size-4.5 text-grey-1000" />
-              QR코드로 초대하기
+              QR 코드로 초대하기
             </Button>
           </div>
         </div>

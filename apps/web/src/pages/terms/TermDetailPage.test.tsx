@@ -59,9 +59,9 @@ describe('TermDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '동의' }));
 
     expect(screen.getByRole('heading', { name: '서비스 이용 약관' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: '서비스 이용약관에 동의 (필수)' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: '서비스 이용약관 동의 (필수)' })).toBeChecked();
     expect(
-      screen.getByRole('checkbox', { name: '개인정보 수집 및 이용에 동의 (필수)' }),
+      screen.getByRole('checkbox', { name: '개인정보 수집 및 이용 동의 (필수)' }),
     ).not.toBeChecked();
   });
 
@@ -72,7 +72,7 @@ describe('TermDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '동의' }));
 
     expect(
-      screen.getByRole('checkbox', { name: '광고 및 마케팅 수신에 동의 (선택)' }),
+      screen.getByRole('checkbox', { name: '광고 및 마케팅 정보 수신 동의 (선택)' }),
     ).toBeChecked();
   });
 
@@ -81,16 +81,14 @@ describe('TermDetailPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
-    expect(
-      screen.getByRole('checkbox', { name: '서비스 이용약관에 동의 (필수)' }),
-    ).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: '서비스 이용약관 동의 (필수)' })).not.toBeChecked();
   });
 
   it('상세가 없는 항목이면 약관 동의로 보낸다', () => {
     renderAt('/terms/age');
 
     expect(
-      screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' }),
+      screen.getByRole('checkbox', { name: '전체 동의 (선택 정보 포함)' }),
     ).toBeInTheDocument();
   });
 
@@ -98,7 +96,7 @@ describe('TermDetailPage', () => {
     renderAt('/terms/unknown');
 
     expect(
-      screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' }),
+      screen.getByRole('checkbox', { name: '전체 동의 (선택 정보 포함)' }),
     ).toBeInTheDocument();
   });
 

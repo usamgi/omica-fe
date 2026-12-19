@@ -28,24 +28,12 @@ export function GroupEmojiForm({
 }: GroupEmojiFormProps) {
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
-      <div className="flex min-h-0 flex-1 flex-col gap-31 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-45.5 overflow-y-auto">
         <div className="flex flex-col gap-2">
           <TopBar onBack={onBack} />
           <PageTitle
-            title={
-              <>
-                그룹을 대표할
-                <br />
-                이모지를 선택해주세요
-              </>
-            }
-            description={
-              <>
-                이 그룹과 어울리는 이모지를 골라보세요
-                <br />
-                그룹 대표 이모지는 나중에도 변경할 수 있어요
-              </>
-            }
+            title="그룹 대표 이모티콘을 골라주세요"
+            description="그룹 대표 이모티콘은 나중에도 변경할 수 있어요"
           />
         </div>
         <div className="px-4">

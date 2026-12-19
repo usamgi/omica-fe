@@ -92,7 +92,7 @@ export function InviteSheet({ isOpen, onClose, room }: InviteSheetProps) {
           </Button>
           <Button variant="outline" onClick={withCode(() => setIsQrOpen(true))}>
             <QrIcon className="size-4.5 text-grey-1000" />
-            QR코드로 초대하기
+            QR 코드로 초대하기
           </Button>
         </div>
       </BottomSheet>

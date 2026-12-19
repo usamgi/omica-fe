@@ -7,7 +7,7 @@ import { isAllAgreed, TERMS } from './terms';
 import { useTermsAgreementStore } from './terms-store';
 
 /**
- * @description 모두 동의 줄과 약관 항목 목록
+ * @description 전체 동의 줄과 약관 항목 목록
  *
  * @remarks 항목 오른쪽 > 는 약관 상세(D)로 갑니다.
  * @name AgreementList
@@ -20,7 +20,7 @@ export function AgreementList() {
 
   return (
     <div className="flex flex-col gap-4 px-4">
-      <AgreementRow label="모두 동의 (선택 정보 포함)" checked={allAgreed} onChange={toggleAll} />
+      <AgreementRow label="전체 동의 (선택 정보 포함)" checked={allAgreed} onChange={toggleAll} />
 
       <ul className="flex flex-col rounded-3xl border border-grey-100 bg-white py-1.5">
         {TERMS.map((term) => {

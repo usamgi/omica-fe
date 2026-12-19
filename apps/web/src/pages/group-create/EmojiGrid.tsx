@@ -8,7 +8,7 @@ interface EmojiGridProps {
 /** 한 줄에 다섯 개씩 놓인 이모지 버튼. 고른 이모지는 코랄 테두리로 표시합니다. */
 export function EmojiGrid({ selected, onSelect }: EmojiGridProps) {
   return (
-    <div role="group" aria-label="대표 이모지" className="grid w-91 grid-cols-5 gap-4">
+    <div role="group" aria-label="대표 이모지" className="mx-auto grid w-91 grid-cols-5 gap-4">
       {GROUP_EMOJIS.map((emoji) => {
         const isSelected = emoji === selected;
 

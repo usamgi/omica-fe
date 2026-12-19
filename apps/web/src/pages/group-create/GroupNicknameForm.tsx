@@ -36,7 +36,7 @@ export function GroupNicknameForm({
         <div className="flex flex-col gap-2">
           <TopBar onBack={onBack} />
           <PageTitle
-            title="닉네임을 설정해주세요"
+            title="닉네임을 정해주세요"
             description={
               <>
                 이 그룹에서만 사용하는 닉네임이에요

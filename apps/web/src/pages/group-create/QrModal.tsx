@@ -41,7 +41,7 @@ export function QrModal({ isOpen, onClose, emoji, name, link }: QrModalProps) {
           ref={dialogRef}
           role="dialog"
           aria-modal
-          aria-label="QR코드로 초대하기"
+          aria-label="QR 코드로 초대하기"
           className="fixed top-1/2 left-1/2 z-50 flex w-75 -translate-1/2 flex-col items-center gap-4 rounded-3xl bg-white px-6 pt-8 pb-6"
         >
           <button

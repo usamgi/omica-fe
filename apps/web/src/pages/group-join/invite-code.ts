@@ -16,11 +16,11 @@ export function parseInviteCode(input: string) {
 /** 초대 그룹에 들어갈 수 없는 까닭 */
 export type InviteBlock = 'invalid' | 'joined' | 'full';
 
-/** 들어갈 수 없는 까닭마다 알리는 문구(시안 J. 그룹 참여 엣지 케이스) */
+/** 코드 입력 화면에서 들어갈 수 없는 까닭을 알리는 토스트 문구. 초대 링크로 들어온 참여 확인 화면은 문구가 달라 따로 둡니다. */
 export const INVITE_BLOCK_MESSAGES: Record<InviteBlock, string> = {
   invalid: '유효하지 않은 초대 링크예요',
   joined: '이미 참여 중인 그룹이에요',
-  full: '그룹의 인원이 가득 찼어요',
+  full: '그룹의 정원이 초과되었어요',
 };
 
 /**
@@ -40,7 +40,7 @@ export function joinStepPath(step: 'confirm' | 'nickname' | 'done', code: string
   return `/groups/join/${step}?code=${encodeURIComponent(code)}`;
 }
 
-/** 초대 링크(`/invite/:code`)로 들어와 그룹 참여 확인에 갈 때 라우터 state로 넘깁니다. 뒤로 가기가 링크 밖이 아니라 홈으로 가게 합니다. */
+/** 초대 링크(`/invite/:code`)로 들어와 그룹 참여 확인에 갈 때 라우터 state로 넘깁니다. 그때는 참여 확인에 뒤로 가기 버튼이 없습니다. */
 export const FROM_INVITE_LINK_STATE = { fromInviteLink: true };
 
 /** 초대 링크로 들어왔는지 라우터 state로 봅니다. */

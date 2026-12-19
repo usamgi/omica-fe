@@ -9,7 +9,7 @@ interface MemberAvatar {
 interface MemberAvatarsProps {
   members: readonly MemberAvatar[];
   memberCount: number;
-  /** 아래 줄 문구. 참여 전에는 `N명의 친구들이 기다리고 있어요`, 참여 뒤에는 `N명의 친구들이 함께 하고 있어요`입니다. */
+  /** 아래 줄 문구. `멤버 N명이 함께하고 있어요`처럼 씁니다. */
   caption: string;
 }
 

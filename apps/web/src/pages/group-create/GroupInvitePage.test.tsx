@@ -59,12 +59,16 @@ describe('GroupInvitePage', () => {
   it('만든 그룹 이름으로 완료를 안내하고, 서버가 준 최대 인원, 초대 링크, 개설일을 보여 준다', () => {
     renderInvitePage();
 
-    expect(
-      screen.getByRole('heading', { name: "'우3기' 그룹이 만들어졌어요" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/8명까지 참여할 수 있어요/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: "'우3기' 그룹을 만들었어요" })).toBeInTheDocument();
+    expect(screen.getByText(/최대 8명까지 참여할 수 있어요/)).toBeInTheDocument();
     expect(screen.getByText(INVITE_LINK)).toBeInTheDocument();
     expect(screen.getByText('개설일: 2026.12.11')).toBeInTheDocument();
+  });
+
+  it('그룹 만들기가 끝난 화면이라 뒤로 가기 버튼이 없다', () => {
+    renderInvitePage();
+
+    expect(screen.queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument();
   });
 
   it('만든 그룹이 없으면(새로고침 등) 그룹 만들기 처음으로 돌려보낸다', () => {
@@ -120,12 +124,12 @@ describe('GroupInvitePage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('카카오톡으로 공유하지 못했어요');
   });
 
-  it('QR코드로 초대하기를 누르면 초대 링크로 그린 QR 팝업이 열리고, 그 이미지로 저장할 수 있다', async () => {
+  it('QR 코드로 초대하기를 누르면 초대 링크로 그린 QR 팝업이 열리고, 그 이미지로 저장할 수 있다', async () => {
     renderInvitePage();
 
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
+    const dialog = screen.getByRole('dialog', { name: 'QR 코드로 초대하기' });
     expect(createInviteQrImage).toHaveBeenCalledWith(INVITE_LINK);
     expect(await within(dialog).findByRole('img', { name: '초대 QR코드' })).toHaveAttribute(
       'src',
@@ -140,7 +144,7 @@ describe('GroupInvitePage', () => {
     vi.mocked(createInviteQrImage).mockRejectedValueOnce(new Error('canvas'));
     renderInvitePage();
 
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('QR코드를 만들지 못했어요');
     expect(screen.queryByRole('img', { name: '초대 QR코드' })).not.toBeInTheDocument();
@@ -150,18 +154,18 @@ describe('GroupInvitePage', () => {
   it('QR 팝업은 닫기 버튼과 Esc로 닫힌다', async () => {
     renderInvitePage();
 
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
     await userEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('QR 팝업이 열려 있으면 Tab이 팝업 안에서만 돌고, 닫으면 QR코드로 초대하기로 돌아온다', async () => {
+  it('QR 팝업이 열려 있으면 Tab이 팝업 안에서만 돌고, 닫으면 QR 코드로 초대하기로 돌아온다', async () => {
     renderInvitePage();
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
     await screen.findByRole('img', { name: '초대 QR코드' });
 
     expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
@@ -171,7 +175,7 @@ describe('GroupInvitePage', () => {
     expect(screen.getByRole('button', { name: '닫기' })).toHaveFocus();
 
     await userEvent.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'QR코드로 초대하기' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'QR 코드로 초대하기' })).toHaveFocus();
   });
 
   it('완료를 누르면 홈으로 간다', async () => {
