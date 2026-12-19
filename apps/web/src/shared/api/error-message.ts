@@ -11,7 +11,7 @@ export const LAST_SOCIAL_ACCOUNT_MESSAGE = '마지막 남은 로그인 계정은
 const ERROR_MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   NETWORK_ERROR: '연결이 불안정해요. 다시 시도해 주세요',
   RATE_LIMIT_EXCEEDED: '잠시 후 다시 시도해 주세요',
-  MISSION_NOT_TODAY: '날짜가 바뀌었어요. 오늘의 단어로 다시 찍어 주세요',
+  MISSION_NOT_TODAY: '날짜가 바뀌었어요. 오늘의 키워드로 다시 찍어 주세요',
   NOT_ROOM_MEMBER: '그룹이 바뀌었어요. 다시 골라주세요',
   LAST_SOCIAL_ACCOUNT: LAST_SOCIAL_ACCOUNT_MESSAGE,
 };
