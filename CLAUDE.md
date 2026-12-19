@@ -46,6 +46,7 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 - Tailwind 4라 설정은 `tailwind.config`가 아니라 엔트리 CSS의 `@theme`에 한다. mobile은 `apps/mobile/src/global.css`, web은 `apps/web/src/index.css`와 그 파일이 불러오는 `apps/web/src/styles/tokens/`
 - `apps/mobile/src/uniwind-types.d.ts`는 Metro가 생성한다. 손으로 고치지 않는다
 - import는 같은 폴더와 그 아래면 `./`, 위 폴더로 올라가야 하면 `../` 대신 `@/` 별칭을 쓴다. 자세한 것은 `.claude/rules/imports.md`
+- 앱의 상태 표시줄 글자는 기본이 어두운 색이다. 배경이 `grey-800`보다 어둡거나 같은 화면(촬영, 사진 상세 등)은 `useStatusBarStyle('light')`를 불러 흰 글자로 바꾼다. 중간 회색이면 흰 글자와 검은 글자 중 대비가 큰 쪽을 고른다
 
 ## 디자인
 
