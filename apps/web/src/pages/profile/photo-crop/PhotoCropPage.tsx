@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate } from 'react-router';
 
 import { useChangeProfileImage } from '@/services/members/use-change-profile-image';
+import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { Button } from '@/shared/ui/button';
 import { TopBar } from '@/shared/ui/top-bar';
 
@@ -25,6 +26,7 @@ export function PhotoCropPage() {
   const navigate = useNavigate();
   const state = useLocation().state as PhotoCropState | null;
   const changeImage = useChangeProfileImage();
+  useStatusBarStyle('light');
 
   if (!state?.photoUrl) return <Navigate to="/profile" replace />;
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { CameraView } from '@/pages/camera/camera-view';
 import type { PhotoCropState } from '@/pages/profile/photo-crop';
 import { toPickedPhotoUrl } from '@/pages/profile/picked-photo-url';
+import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { TopBar } from '@/shared/ui/top-bar';
 
 /**
@@ -16,6 +17,7 @@ import { TopBar } from '@/shared/ui/top-bar';
  */
 export function ProfileCameraPage() {
   const navigate = useNavigate();
+  useStatusBarStyle('light');
 
   return (
     <main className="relative flex h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]">
