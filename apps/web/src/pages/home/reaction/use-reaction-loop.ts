@@ -29,15 +29,28 @@ function shownRect(element: Element | null) {
   return toRect(element.getBoundingClientRect());
 }
 
+/**
+ * @description 탭 바의 원래 자리 위쪽 끝을 돌려줍니다.
+ *
+ * @remarks
+ * 탭 바는 보드가 움직이는 동안 아래로 숨습니다(`translate`). 숨은 사이에 뜬 뿅이 탭 바가 돌아오면 가려지지 않도록, `transform`과 `translate`를 무시하는 `offsetTop`으로 원래 자리를 잽니다. 탭 바는 `fixed`이고 홈은 스크롤되지 않아 `offsetTop`이 화면 기준 위치와 같습니다.
+ */
+function tabBarTop() {
+  const element = document.querySelector<HTMLElement>(TAB_BAR_SELECTOR);
+  if (!element || !shownRect(element)) return null;
+
+  return element.offsetTop;
+}
+
 function viewRegion(screen: Element): ViewRegion {
   const screenRect = toRect(screen.getBoundingClientRect());
-  const tabBar = shownRect(document.querySelector(TAB_BAR_SELECTOR));
+  const tabBarY = tabBarTop();
   const covers = [...document.querySelectorAll(COVER_SELECTOR)].map(shownRect);
 
   return {
     screen: {
       ...screenRect,
-      bottom: tabBar ? Math.min(screenRect.bottom, tabBar.top) : screenRect.bottom,
+      bottom: tabBarY === null ? screenRect.bottom : Math.min(screenRect.bottom, tabBarY),
     },
     wordCard: shownRect(document.querySelector(WORD_CARD_SELECTOR)),
     obstacles: covers.filter((cover) => cover !== null),
