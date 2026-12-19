@@ -22,7 +22,7 @@ const JOINED = {
 
 async function submitNickname(nickname: string) {
   await userEvent.type(screen.getByRole('textbox', { name: '닉네임' }), nickname);
-  await userEvent.click(screen.getByRole('button', { name: '다음' }));
+  await userEvent.click(screen.getByRole('button', { name: '참여하기' }));
 }
 
 describe('JoinNicknamePage', () => {
@@ -34,13 +34,13 @@ describe('JoinNicknamePage', () => {
     vi.mocked(servJoinInvite).mockReset();
   });
 
-  it('닉네임을 입력하기 전에는 다음 버튼을 누를 수 없다', () => {
+  it('닉네임을 입력하기 전에는 참여하기 버튼을 누를 수 없다', () => {
     renderJoinStep('/groups/join/nickname?code=AB12CD34', <JoinNicknamePage />);
 
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '참여하기' })).toBeDisabled();
   });
 
-  it('다음을 누르면 주소의 코드와 닉네임으로 그룹에 들어가고 참여 완료로 간다', async () => {
+  it('참여하기를 누르면 주소의 코드와 닉네임으로 그룹에 들어가고 참여 완료로 간다', async () => {
     vi.mocked(servJoinInvite).mockResolvedValue(JOINED);
     renderJoinStep('/groups/join/nickname?code=AB12CD34', <JoinNicknamePage />);
 

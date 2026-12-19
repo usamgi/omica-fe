@@ -24,7 +24,7 @@ export function JoinNicknamePage() {
     <GroupNicknameForm
       nickname={nickname}
       onChange={setNickname}
-      submitLabel="다음"
+      submitLabel="참여하기"
       isSubmitting={joinInvite.isPending}
       onSubmit={() =>
         joinInvite.mutate(nickname, {

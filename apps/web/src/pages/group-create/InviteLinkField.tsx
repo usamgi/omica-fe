@@ -1,7 +1,7 @@
 import { CopyIcon } from '@/shared/icons';
 
 interface InviteLinkFieldProps {
-  /** 칸 위 라벨. 그룹 만들기는 `초대 링크 및 코드`, 그룹 내 초대 시트는 `초대 링크`입니다. */
+  /** 칸 위 라벨. 그룹 만들기는 `초대 링크 · 코드`, 그룹 내 초대 시트는 `초대 링크`입니다. */
   label: string;
   link: string;
   onCopy: () => void;

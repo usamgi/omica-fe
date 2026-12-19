@@ -8,13 +8,15 @@ import { GroupProfile } from '@/shared/ui/group-profile';
 import { PageTitle } from '@/shared/ui/page-title';
 import { TopBar } from '@/shared/ui/top-bar';
 
-import {
-  getInviteBlock,
-  INVITE_BLOCK_MESSAGES,
-  isFromInviteLink,
-  joinStepPath,
-} from './invite-code';
+import { getInviteBlock, type InviteBlock, isFromInviteLink, joinStepPath } from './invite-code';
 import { MemberAvatars } from './MemberAvatars';
+
+/** 들어갈 수 없을 때 화면 제목 */
+const BLOCK_TITLES: Record<InviteBlock, string> = {
+  invalid: '초대 링크나 코드를 다시 확인해 주세요',
+  joined: '이미 참여 중인 그룹이에요',
+  full: '그룹의 인원이 다 찼어요',
+};
 
 /** 들어갈 수 없을 때 아래 버튼 문구. 이미 참여 중이면 그 그룹으로, 나머지는 초대 링크 입력으로 갑니다. */
 const BLOCK_CTA_LABELS = {
@@ -55,7 +57,7 @@ export function JoinGroupPage() {
       <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <TopBar onBack={goBack} />
-          <PageTitle title={INVITE_BLOCK_MESSAGES[block]} />
+          <PageTitle title={BLOCK_TITLES[block]} />
         </div>
         <BottomCta label={BLOCK_CTA_LABELS[block]} onClick={goNext} />
       </main>
@@ -80,7 +82,7 @@ export function JoinGroupPage() {
           <MemberAvatars
             members={members}
             memberCount={memberCount}
-            caption={`${memberCount}명의 친구들이 기다리고 있어요`}
+            caption={`멤버 ${memberCount}명이 함께하고 있어요`}
           />
         </div>
       </div>

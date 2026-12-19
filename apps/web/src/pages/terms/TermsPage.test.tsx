@@ -33,9 +33,9 @@ describe('TermsPage', () => {
     vi.useRealTimers();
   });
 
-  it('모두 동의를 누르면 항목이 전부 체크되고, 다시 누르면 전부 풀린다', async () => {
+  it('전체 동의를 누르면 항목이 전부 체크되고, 다시 누르면 전부 풀린다', async () => {
     renderTerms();
-    const all = screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' });
+    const all = screen.getByRole('checkbox', { name: '전체 동의 (선택 정보 포함)' });
 
     await userEvent.click(all);
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
@@ -49,28 +49,28 @@ describe('TermsPage', () => {
     renderTerms();
     const next = screen.getByRole('button', { name: '다음' });
 
-    await userEvent.click(screen.getByRole('checkbox', { name: '만 14세 이상입니다. (필수)' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: '서비스 이용약관에 동의 (필수)' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: '만 14세 이상 (필수)' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: '서비스 이용약관 동의 (필수)' }));
     expect(next).toBeDisabled();
 
     await userEvent.click(
-      screen.getByRole('checkbox', { name: '개인정보 수집 및 이용에 동의 (필수)' }),
+      screen.getByRole('checkbox', { name: '개인정보 수집 및 이용 동의 (필수)' }),
     );
     expect(next).toBeEnabled();
-    expect(screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: '전체 동의 (선택 정보 포함)' })).not.toBeChecked();
 
     await userEvent.click(next);
     expect(await screen.findByText('프로필 설정 화면')).toBeInTheDocument();
     expect(useTermsAgreementStore.getState().agreed).toEqual(['age', 'service', 'privacy']);
   });
 
-  it('항목을 하나 풀면 모두 동의 체크도 풀린다', async () => {
+  it('항목을 하나 풀면 전체 동의 체크도 풀린다', async () => {
     renderTerms();
-    const all = screen.getByRole('checkbox', { name: '모두 동의 (선택 정보 포함)' });
+    const all = screen.getByRole('checkbox', { name: '전체 동의 (선택 정보 포함)' });
 
     await userEvent.click(all);
     await userEvent.click(
-      screen.getByRole('checkbox', { name: '광고 및 마케팅 수신에 동의 (선택)' }),
+      screen.getByRole('checkbox', { name: '광고 및 마케팅 정보 수신 동의 (선택)' }),
     );
 
     expect(all).not.toBeChecked();

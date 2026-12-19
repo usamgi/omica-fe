@@ -214,14 +214,14 @@ describe('GroupSettingsPage', () => {
     expect(shareInviteToKakao).not.toHaveBeenCalled();
   });
 
-  it('초대 시트에서 QR코드로 초대하기를 누르면 웹 초대 링크의 QR 팝업이 열린다', async () => {
+  it('초대 시트에서 QR 코드로 초대하기를 누르면 웹 초대 링크의 QR 팝업이 열린다', async () => {
     await renderLoadedSettings();
 
     await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
     await screen.findByText(INVITE_LINK);
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
 
-    const qr = screen.getByRole('dialog', { name: 'QR코드로 초대하기' });
+    const qr = screen.getByRole('dialog', { name: 'QR 코드로 초대하기' });
     expect(within(qr).getByText('우3기')).toBeInTheDocument();
     expect(await within(qr).findByRole('img', { name: '초대 QR코드' })).toBeInTheDocument();
     expect(createInviteQrImage).toHaveBeenCalledWith(INVITE_LINK);
@@ -232,10 +232,10 @@ describe('GroupSettingsPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '친구 초대하기' }));
     await screen.findByText(INVITE_LINK);
-    await userEvent.click(screen.getByRole('button', { name: 'QR코드로 초대하기' }));
+    await userEvent.click(screen.getByRole('button', { name: 'QR 코드로 초대하기' }));
     await userEvent.keyboard('{Escape}');
 
-    expect(screen.queryByRole('dialog', { name: 'QR코드로 초대하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'QR 코드로 초대하기' })).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '친구를 초대해주세요' })).toBeInTheDocument();
   });
 

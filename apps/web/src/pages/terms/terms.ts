@@ -14,22 +14,22 @@ interface TermDetail {
 
 /** 약관 동의 화면의 항목. 필수 3개와 선택 1개입니다. `detail`이 없으면 상세로 가는 > 가 없습니다. */
 export const TERMS = [
-  { id: 'age', label: '만 14세 이상입니다.', isRequired: true, detail: null },
+  { id: 'age', label: '만 14세 이상', isRequired: true, detail: null },
   {
     id: 'service',
-    label: '서비스 이용약관에 동의',
+    label: '서비스 이용약관 동의',
     isRequired: true,
     detail: { title: '서비스 이용 약관', body: SERVICE_TERMS },
   },
   {
     id: 'privacy',
-    label: '개인정보 수집 및 이용에 동의',
+    label: '개인정보 수집 및 이용 동의',
     isRequired: true,
     detail: { title: '개인정보처리방침', body: PRIVACY_TERMS },
   },
   {
     id: 'marketing',
-    label: '광고 및 마케팅 수신에 동의',
+    label: '광고 및 마케팅 정보 수신 동의',
     isRequired: false,
     detail: { title: '광고 및 마케팅 수신', body: MARKETING_TERMS },
   },

@@ -30,7 +30,7 @@ describe('JoinGroupPage', () => {
     ).toBeInTheDocument();
     expect(servFetchInvite).toHaveBeenCalledWith('AB12CD34', expect.anything());
     expect(screen.getByText('개설일: 2026.11.24')).toBeInTheDocument();
-    expect(screen.getByText('5명의 친구들이 기다리고 있어요')).toBeInTheDocument();
+    expect(screen.getByText('멤버 5명이 함께하고 있어요')).toBeInTheDocument();
   });
 
   it('그룹 참여하기를 누르면 닉네임 설정으로 간다', async () => {
@@ -70,7 +70,7 @@ describe('JoinGroupPage', () => {
     renderJoinStep('/groups/join/confirm?code=WRONG', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
 
     expect(
-      await screen.findByRole('heading', { name: '유효하지 않은 초대 링크예요' }),
+      await screen.findByRole('heading', { name: '초대 링크나 코드를 다시 확인해 주세요' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '그룹 참여하기' })).not.toBeInTheDocument();
 
@@ -96,9 +96,9 @@ describe('JoinGroupPage', () => {
     renderJoinStep('/groups/join/confirm?code=AB12CD34', <JoinGroupPage />, FROM_INVITE_LINK_STATE);
 
     expect(
-      await screen.findByRole('heading', { name: '그룹의 인원이 가득 찼어요' }),
+      await screen.findByRole('heading', { name: '그룹의 인원이 다 찼어요' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('5명의 친구들이 기다리고 있어요')).not.toBeInTheDocument();
+    expect(screen.queryByText('멤버 5명이 함께하고 있어요')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '다른 그룹 참여하기' }));
     expect(screen.getByText('코드 입력 화면')).toBeInTheDocument();

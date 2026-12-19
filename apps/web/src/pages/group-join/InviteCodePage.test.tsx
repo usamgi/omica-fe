@@ -72,6 +72,25 @@ describe('InviteCodePage', () => {
     expect(screen.queryByText('그룹 참여 확인 화면')).not.toBeInTheDocument();
   });
 
+  it('정원이 찬 그룹이면 참여 확인 화면과 다른 토스트 문구로 알린다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue({ ...OPEN_INVITE, isFull: true });
+    renderInviteCodePage();
+
+    await submitCode('AB12CD34');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('그룹의 정원이 초과되었어요');
+    expect(screen.queryByText('그룹 참여 확인 화면')).not.toBeInTheDocument();
+  });
+
+  it('잘못된 코드면 유효하지 않은 초대 링크라고 알린다', async () => {
+    vi.mocked(servFetchInvite).mockResolvedValue({ ...OPEN_INVITE, isValid: false });
+    renderInviteCodePage();
+
+    await submitCode('AB12CD34');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('유효하지 않은 초대 링크예요');
+  });
+
   it('초대를 읽지 못하면 서버가 준 문구로 알린다', async () => {
     vi.mocked(servFetchInvite).mockRejectedValue(
       new ApiError(404, '초대 링크가 만료되었어요', { code: 'INVITE_INVALID' }),

@@ -16,11 +16,11 @@ export function parseInviteCode(input: string) {
 /** 초대 그룹에 들어갈 수 없는 까닭 */
 export type InviteBlock = 'invalid' | 'joined' | 'full';
 
-/** 들어갈 수 없는 까닭마다 알리는 문구(시안 J. 그룹 참여 엣지 케이스) */
+/** 코드 입력 화면에서 들어갈 수 없는 까닭을 알리는 토스트 문구. 초대 링크로 들어온 참여 확인 화면은 문구가 달라 따로 둡니다. */
 export const INVITE_BLOCK_MESSAGES: Record<InviteBlock, string> = {
   invalid: '유효하지 않은 초대 링크예요',
   joined: '이미 참여 중인 그룹이에요',
-  full: '그룹의 인원이 가득 찼어요',
+  full: '그룹의 정원이 초과되었어요',
 };
 
 /**
