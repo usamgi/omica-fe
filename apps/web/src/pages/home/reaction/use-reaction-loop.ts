@@ -33,11 +33,11 @@ function shownRect(element: Element | null) {
  * @description 탭 바의 원래 자리 위쪽 끝을 돌려줍니다.
  *
  * @remarks
- * 탭 바는 보드가 움직이는 동안 아래로 숨습니다(`translate`). 숨은 사이에 뜬 뿅이 탭 바가 돌아오면 가려지지 않도록, `transform`과 `translate`를 무시하는 `offsetTop`으로 원래 자리를 잽니다. 탭 바는 `fixed`이고 홈은 스크롤되지 않아 `offsetTop`이 화면 기준 위치와 같습니다.
+ * 탭 바는 보드를 끄는 동안 `visibility: hidden`으로 숨습니다. 숨은 사이에 뜬 뿅이 손을 뗀 뒤 돌아온 탭 바에 가려지지 않도록, 숨어 있어도 탭 바 자리를 뺍니다. `offsetTop`은 인트로의 `transform`을 무시하고, 탭 바가 `fixed`이고 홈은 스크롤되지 않아 화면 기준 위치와 같습니다.
  */
 function tabBarTop() {
   const element = document.querySelector<HTMLElement>(TAB_BAR_SELECTOR);
-  if (!element || !shownRect(element)) return null;
+  if (!element) return null;
 
   return element.offsetTop;
 }

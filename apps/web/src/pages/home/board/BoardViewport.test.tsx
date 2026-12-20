@@ -149,59 +149,56 @@ describe('BoardViewport', () => {
   });
 });
 
-describe('BoardViewport 움직이는 중 표시', () => {
-  const movingMark = () => document.querySelector('[data-board-moving]');
+describe('BoardViewport 끄는 중 표시 (하단 탭 바가 보고 숨는다)', () => {
+  const draggingMark = () => document.querySelector('[data-dragging]');
 
   beforeEach(() => {
     stubPointerCapture();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
   });
 
   afterEach(() => {
-    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('처음 그릴 때와 탭만 했을 때는 움직이는 중 표시가 없다', async () => {
-    const user = userEvent.setup({ delay: null });
+  it('처음 그릴 때와 탭만 했을 때는 표시가 없다', async () => {
+    const user = userEvent.setup();
     const { card } = renderWithCard();
-    expect(movingMark()).toBeNull();
+    expect(draggingMark()).toBeNull();
 
     await user.pointer([
       { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
       { keys: '[/TouchA]', target: card, coords: { clientX: 100, clientY: 100 } },
     ]);
 
-    expect(movingMark()).toBeNull();
+    expect(draggingMark()).toBeNull();
   });
 
-  it('끌면 표시가 붙고, 손가락을 댄 채 멈춰 있으면 시간이 지나도 남는다', async () => {
-    const user = userEvent.setup({ delay: null });
+  it('끄는 동안 표시가 붙고, 빠르게 놓아 판이 미끄러지는 중이어도 손을 떼면 바로 떨어진다', async () => {
+    const user = userEvent.setup();
     const { card } = renderWithCard();
 
     await user.pointer([
       { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
-      { pointerName: 'TouchA', target: card, coords: { clientX: 160, clientY: 130 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 130, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 200, clientY: 100 } },
     ]);
-    expect(movingMark()).not.toBeNull();
+    expect(draggingMark()).not.toBeNull();
 
-    vi.advanceTimersByTime(2_000);
-    expect(movingMark()).not.toBeNull();
+    await user.pointer({ keys: '[/TouchA]', target: card, coords: { clientX: 200, clientY: 100 } });
+
+    expect(draggingMark()).toBeNull();
   });
 
-  it('놓은 뒤 움직임이 멈추고 0.5초가 지나야 표시가 떨어진다', async () => {
-    const user = userEvent.setup({ delay: null });
+  it('두 손가락으로 확대만 할 때는 표시가 붙지 않는다', async () => {
+    const user = userEvent.setup();
     const { card } = renderWithCard();
 
     await user.pointer([
-      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
-      { pointerName: 'TouchA', target: card, coords: { clientX: 160, clientY: 130 } },
-      { keys: '[/TouchA]', target: card, coords: { clientX: 160, clientY: 130 } },
+      { keys: '[TouchA>]', target: card, coords: { clientX: 150, clientY: 150 } },
+      { keys: '[TouchB>]', target: card, coords: { clientX: 200, clientY: 200 } },
+      { pointerName: 'TouchB', target: card, coords: { clientX: 260, clientY: 260 } },
     ]);
-    vi.advanceTimersByTime(400);
-    expect(movingMark()).not.toBeNull();
 
-    vi.advanceTimersByTime(5_000);
-    expect(movingMark()).toBeNull();
+    expect(draggingMark()).toBeNull();
   });
 });

@@ -30,8 +30,6 @@ const SUPPRESS_CLICK_MS = 300;
 /** 한계 밖에서 놓았을 때 제자리로 돌아오는 시간과 모션입니다. */
 const SPRING_BACK_MS = 350;
 const SPRING_BACK_TRANSITION = `transform ${SPRING_BACK_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
-/** 마지막 움직임 뒤 하단 탭 바를 다시 올리기까지 기다리는 시간. 짧게 여러 번 끌 때 탭 바가 깜빡이며 오르내리지 않게 합니다. */
-const TAB_BAR_RETURN_DELAY_MS = 500;
 /** 휠 한 칸(deltaY 1)마다 바뀌는 배율의 지수. 트랙패드 두 손가락 벌리기는 `ctrlKey`가 붙어 더 크게 줍니다. */
 const WHEEL_ZOOM_RATE = 0.0015;
 const PINCH_WHEEL_ZOOM_RATE = 0.01;
@@ -70,7 +68,6 @@ interface GestureState {
   lastTapTime: number;
   lastPointerType: string;
   suppressClickUntil: number;
-  movingTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 const screenSize = (state: GestureState): Point => ({
@@ -94,18 +91,6 @@ function render(state: GestureState, isSpringBack = false) {
   state.board.style.transition = isSpringBack ? SPRING_BACK_TRANSITION : 'none';
   state.board.style.transform = `translate(${x * fitScale}px, ${y * fitScale}px) scale(${zoom * fitScale})`;
   state.screen.toggleAttribute('data-zoomed-out', zoom < ZOOMED_OUT_BELOW);
-}
-
-/** 움직이는 동안 `screen`에 `data-board-moving`을 붙이고, 마지막 움직임 뒤 잠깐 조용하면 뗍니다. 손가락을 댄 채 멈춰 있으면 떼지 않습니다. */
-function markBoardMoving(state: GestureState, settleMs = 0) {
-  state.screen.toggleAttribute('data-board-moving', true);
-  clearTimeout(state.movingTimer);
-  state.movingTimer = setTimeout(() => {
-    const isHolding =
-      state.pinch !== null || (state.drag !== null && state.press?.isMoved === true);
-    if (isHolding) markBoardMoving(state);
-    else state.screen.toggleAttribute('data-board-moving', false);
-  }, settleMs + TAB_BAR_RETURN_DELAY_MS);
 }
 
 function isMoving(state: GestureState) {
@@ -141,7 +126,6 @@ function springBack(state: GestureState) {
   state.view = next;
   state.springUntil = performance.now() + SPRING_BACK_MS;
   render(state, true);
-  markBoardMoving(state, SPRING_BACK_MS);
 }
 
 function glide(state: GestureState, initialVelocity: Point) {
@@ -155,7 +139,6 @@ function glide(state: GestureState, initialVelocity: Point) {
     state.view = next.view;
     velocity = next.velocity;
     render(state);
-    markBoardMoving(state);
 
     if (next.isStopped) springBack(state);
     else state.frame = requestAnimationFrame(step);
@@ -184,7 +167,6 @@ function animateZoom(state: GestureState, requested: number, anchor: Point) {
       y: zoomed.y + (inside.y - zoomed.y) * ZOOM_BOUNDS_EASE,
     };
     render(state);
-    markBoardMoving(state);
 
     if (zoomed.zoom === target) {
       state.zoomTarget = null;
@@ -237,7 +219,6 @@ function movePinch(state: GestureState) {
 
   state.view = zoomAt(state.view, (state.pinch.zoom * distance) / state.pinch.distance, center);
   render(state);
-  markBoardMoving(state);
 }
 
 function markMoved(state: GestureState, event: PointerEvent) {
@@ -270,7 +251,6 @@ function onPointerMove(state: GestureState, event: PointerEvent) {
     y: rubberBand(origin.y + (event.clientY - start.y) / state.fitScale, bounds.minY, bounds.maxY),
   };
   render(state);
-  if (state.press?.isMoved) markBoardMoving(state);
 
   const now = performance.now();
   state.samples.push({ x: state.view.x, y: state.view.y, time: now });
@@ -393,12 +373,10 @@ function startView(screen: HTMLElement, fitScale: number, canRestoreView: boolea
   return restored ? clampToBounds(restored, getBounds(size, restored.zoom)) : homeView(size);
 }
 
-/** 붙인 이벤트와 움직임 표시를 떼고, 다음 진입에서 이어 보도록 지금 자리와 배율을 남깁니다. */
+/** 붙인 이벤트를 떼고, 다음 진입에서 이어 보도록 지금 자리와 배율을 남깁니다. */
 function detachBoardGesture(state: GestureState, controller: AbortController) {
   controller.abort();
   cancelAnimationFrame(state.frame);
-  clearTimeout(state.movingTimer);
-  state.screen.toggleAttribute('data-board-moving', false);
   lastView = state.view;
 }
 
@@ -406,7 +384,7 @@ function detachBoardGesture(state: GestureState, controller: AbortController) {
  * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
  *
  * @remarks
- * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을, 끌기부터 관성과 확대까지 움직이는 동안과 멈춘 뒤 0.5초 동안 `data-board-moving`을 붙입니다(하단 탭 바가 보고 숨습니다).
+ * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
  * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
  * @param canRestoreView `true`면 마지막으로 뗐을 때의 자리와 배율로 시작합니다. 뗀 적이 없으면 처음 자리입니다.
@@ -436,7 +414,6 @@ export function attachBoardGesture(
     lastTapTime: 0,
     lastPointerType: '',
     suppressClickUntil: 0,
-    movingTimer: undefined,
   };
   render(state);
 
