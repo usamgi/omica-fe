@@ -2,13 +2,17 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { TabBar, type Tab } from '@/shared/ui/tab-bar';
-import { TOAST_BOTTOM_OFFSET, useToastBottomOffset } from '@/shared/ui/toast';
+import { TOAST_BOTTOM_OFFSET, useToast, useToastBottomOffset } from '@/shared/ui/toast';
 
-const TAB_PATHS: Record<Tab, string> = {
+/** 커뮤니티는 아직 화면이 없어 주소가 없습니다. */
+const TAB_PATHS: Record<Exclude<Tab, 'community'>, string> = {
   home: '/home',
   camera: '/camera',
   groups: '/groups',
 };
+
+/** 커뮤니티 탭을 누르면 이동하는 대신 띄우는 안내입니다. */
+const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 홈의 프레임 보드가 움직이는 동안(`data-board-moving`) 탭 바를 아래로 숨기고, 표시가 떨어지면 다시 올립니다. 움직임 줄이기 설정이면 흐려지기만 합니다. */
 const HIDE_WHILE_BOARD_MOVES =
@@ -19,8 +23,22 @@ export function TabLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const transitionNavigate = useTransitionNavigate();
+  const showToast = useToast();
   const active: Tab = pathname.startsWith(TAB_PATHS.groups) ? 'groups' : 'home';
   useToastBottomOffset(TOAST_BOTTOM_OFFSET.tabBar);
+
+  const selectTab = (tab: Tab) => {
+    if (tab === 'community') {
+      showToast(NOT_READY_MESSAGE, { hasCheck: false });
+      return;
+    }
+    if (tab === 'camera') {
+      transitionNavigate(TAB_PATHS.camera);
+      return;
+    }
+
+    navigate(TAB_PATHS[tab]);
+  };
 
   return (
     <>
@@ -29,12 +47,7 @@ export function TabLayout() {
         data-intro="tab-bar"
         className={`fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 ${HIDE_WHILE_BOARD_MOVES}`}
       >
-        <TabBar
-          active={active}
-          onSelect={(tab) =>
-            tab === 'camera' ? transitionNavigate(TAB_PATHS[tab]) : navigate(TAB_PATHS[tab])
-          }
-        />
+        <TabBar active={active} onSelect={selectTab} />
       </div>
     </>
   );

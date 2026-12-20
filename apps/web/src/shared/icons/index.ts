@@ -11,6 +11,7 @@ export { default as ClearIcon } from './ClearIcon';
 export { default as CloverIcon } from './CloverIcon';
 export { default as CloseIcon } from './CloseIcon';
 export { default as CommentIcon } from './CommentIcon';
+export { default as CommunityIcon } from './CommunityIcon';
 export { default as CopyIcon } from './CopyIcon';
 export { default as DownloadIcon } from './DownloadIcon';
 export { default as EditIcon } from './EditIcon';
