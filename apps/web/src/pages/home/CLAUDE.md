@@ -38,9 +38,10 @@ home/
 │   ├── add-arrival.ts        # 새 사진을 맨 앞에 넣고 60장을 넘으면 가장 오래된 것을 뺀다
 │   └── clover-mask.ts        # 가려진 칸의 클로버 창 CSS 마스크
 ├── today-word/               # 오늘의 키워드 카드. index.ts로 TodayWord만 내보낸다
-│   ├── TodayWord.tsx         # 펼친 카드와 접힌 칩 두 모양
+│   ├── TodayWord.tsx         # 펼친 카드와 접힌 칩 두 모양. 카드 아래와 접힌 칩 옆에 전환 버튼
+│   ├── BoardModeSwitch.tsx   # 내 그룹/커뮤니티 전환 버튼. 커뮤니티 판이 없어 늘 내 그룹이고, 커뮤니티는 준비 중 토스트
 │   ├── use-fold.ts           # 접기와 펼치기 상태, 포커스 이동
-│   ├── fold-motion.ts        # 카드가 칩으로 빨려 들어가는 모션 (Web Animations)
+│   ├── fold-motion.ts        # 카드가 칩으로 빨려 들어가는 모션과 전환 버튼이 사라지고 튀어나오는 모션 (Web Animations)
 │   ├── countdown.ts          # 한국 시간 자정까지 남은 시간 (순수 함수)
 │   └── use-countdown.ts      # 1초마다 남은 시간 갱신
 ├── reaction/                 # 반응 뿅. index.ts로 ReactionLayer만 내보낸다
@@ -76,6 +77,8 @@ HomePage                                서버 보드를 기다리면 HomeLoadin
     ├── HomeHeader                          absolute top, z-10
     │   ├── HomeTopBar
     │   └── TodayWord
+    │       ├── 접힌 줄                       단어 칩 + 작은 BoardModeSwitch (시간 칩 자리)
+    │       └── 펼친 묶음                     카드 + 카드 아래 12px의 BoardModeSwitch (오른쪽 끝)
     ├── ShotFlash                           내려앉을 때마다 (landingCount를 key로 다시 마운트)
     ├── AddRoomSheet                        Scrim + 바텀시트 (fixed)
     └── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
@@ -134,6 +137,7 @@ useHasUnreadNotification ──────────────────�
 - 한 요소의 모션은 Tailwind 클래스와 `styles/tokens/effects.css`의 `--animate-*` 토큰으로 만든다.
 - 여러 요소가 한 타임라인으로 움직이는 인트로와 단어 카드 접기는 Web Animations API로 만든다. 움직일 요소에 `data-intro` 표시를 붙인다.
 - 인트로에서 단어 카드는 3:4(폭의 4/3 높이)까지 펼쳐졌다가 제자리로 돌아온다(디자이너 프로토타입 12/10).
+- 카드 아래 전환 버튼(`data-intro="mode-switch"`)은 인트로 동안 숨어 있다가 카드가 제자리로 돌아온 뒤 튀어나온다. 카드가 3:4로 커지는 동안 보이면 카드에 밀려 내려간다.
 - 인트로는 늘 펼친 카드의 3:4 장면부터 보여야 한다. 그래서 인트로를 트는 진입(`willPlayIntro`)이면 친구가 없어도 단어 카드를 펼친 채 시작하고, 인트로가 끝나도 펼친 채 둔다. 인트로를 틀지 않는 진입은 친구가 없으면 칩으로 접힌 채 시작한다.
 - 단어 카드의 접기 버튼은 꺾쇠만 있고 글자가 없다. 이름은 `aria-label="접기"`로 준다.
 - 반복 모션과 이동 모션은 `motion-safe:`와 `motion-reduce:`로 움직임 줄이기 설정을 따른다.

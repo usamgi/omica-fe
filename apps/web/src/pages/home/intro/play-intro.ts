@@ -13,6 +13,9 @@ const LABEL_GAP_PX = 14;
 /** 카드가 다 접히기 조금 전부터 남은 시간과 접기 칩이 나오고, 같은 무렵 탭 바와 보드가 나타납니다. 칸은 보드가 보인 뒤에 튀어나옵니다. */
 const TIME_CHIP_START_MS = 1700;
 const FOLD_CHIP_START_MS = 1780;
+/** 카드 아래 전환 버튼은 카드가 제자리로 돌아온 뒤 접기 칩보다 조금 늦게 튀어나옵니다. 카드가 3:4로 커지는 동안 보이면 카드에 밀려 내려갑니다. */
+const MODE_SWITCH_START_MS = 1840;
+const MODE_SWITCH_DURATION_MS = 400;
 const TAB_BAR_START_MS = 1450;
 const BOARD_START_MS = 1550;
 /** 칩, 탭 바, 보드가 나타나는 길이입니다. 탭 바는 화면 아래에서 멀리 올라와서 가장 깁니다. */
@@ -186,6 +189,27 @@ function playCardChips(run: IntroRun, card: HTMLElement) {
   }
 }
 
+function playModeSwitch(run: IntroRun, root: ParentNode) {
+  const modeSwitch = root.querySelector('[data-intro="mode-switch"]');
+  if (!modeSwitch) return;
+
+  animate(
+    run,
+    modeSwitch,
+    [
+      { opacity: 0, transform: `translateY(${TEXT_RISE_PX}px) scale(0.62)` },
+      { opacity: 1, transform: 'scale(1.09)', offset: 0.54 },
+      { transform: 'scale(0.98)', offset: 0.78 },
+      { opacity: 1, transform: 'none' },
+    ],
+    {
+      delay: MODE_SWITCH_START_MS,
+      duration: MODE_SWITCH_DURATION_MS,
+      easing: 'ease-out',
+    },
+  );
+}
+
 function playWordCard(run: IntroRun, root: ParentNode) {
   const card = root.querySelector<HTMLElement>('[data-intro="word-card"]');
   if (!card || card.getAttribute('aria-hidden') === 'true') return;
@@ -193,6 +217,7 @@ function playWordCard(run: IntroRun, root: ParentNode) {
   playCardHeight(run, card);
   playCardText(run, card);
   playCardChips(run, card);
+  playModeSwitch(run, root);
 }
 
 function cellDelay(cell: HTMLElement) {
@@ -248,6 +273,7 @@ function playBoard(run: IntroRun, root: ParentNode) {
 function playReduced(run: IntroRun, root: ParentNode) {
   const targets = [
     root.querySelector('[data-intro="word-card"]'),
+    root.querySelector('[data-intro="mode-switch"]'),
     root.querySelector('[data-intro="board"]'),
     document.querySelector('[data-intro="tab-bar"]'),
   ];

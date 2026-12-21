@@ -1,8 +1,9 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import type { TodayMission } from '@/pages/home/home-types';
 import { ChevronDownIcon } from '@/shared/icons';
 
+import { BoardModeSwitch } from './BoardModeSwitch';
 import { useCountdown } from './use-countdown';
 import { useFold } from './use-fold';
 
@@ -17,19 +18,30 @@ interface TodayWordProps {
    * @default false
    */
   isInitiallyFolded?: boolean;
+  /** 전환 버튼의 "커뮤니티"를 누르면 불립니다. */
+  onCommunity: () => void;
 }
 
 /**
  * @description 오늘의 키워드와 자정까지 남은 시간을 보여 주는 카드
  *
  * @remarks
- * 접으면 단어 칩과 시간 칩으로 바뀌고, 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다. 카드와 두 칩의 `data-board-cover`는 반응 뿅이 가려지는 자리를 피하는 표시입니다.
+ * 카드 아래에 내 그룹/커뮤니티 전환 버튼이 붙고, 접으면 단어 칩과 작은 전환 버튼으로 바뀝니다. 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다.
  * @internal
  * @name TodayWord
  */
-export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps) {
-  const { isFolded, fold, unfold, cardRef, contentRef, chipRef, timeChipRef, foldButtonRef } =
-    useFold(isInitiallyFolded);
+export function TodayWord({ mission, isInitiallyFolded = false, onCommunity }: TodayWordProps) {
+  const {
+    isFolded,
+    fold,
+    unfold,
+    cardRef,
+    contentRef,
+    chipRef,
+    compactSwitchRef,
+    wideSwitchRef,
+    foldButtonRef,
+  } = useFold(isInitiallyFolded);
   const timeText = `${useCountdown()} 남음`;
 
   if (!mission) {
@@ -42,27 +54,21 @@ export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps
 
   return (
     <div className="relative">
-      <div
-        inert={!isFolded}
-        aria-hidden={!isFolded}
-        className={`flex h-10 items-center justify-between ${isFolded ? '' : 'invisible'}`}
-      >
-        <FoldedChips
-          chipRef={chipRef}
-          timeChipRef={timeChipRef}
-          word={mission.word}
-          timeText={timeText}
-          onUnfold={unfold}
+      <FoldedRow isShown={isFolded}>
+        <FoldedChip chipRef={chipRef} word={mission.word} onUnfold={unfold} />
+        <BoardModeSwitch
+          ref={compactSwitchRef}
+          isCompact
+          onCommunity={onCommunity}
+          className="origin-right"
         />
-      </div>
-
-      <div
-        ref={cardRef}
-        data-intro="word-card"
-        data-board-cover
-        inert={isFolded}
-        aria-hidden={isFolded}
-        className={`absolute inset-x-0 top-0 origin-top-left rounded-3xl bg-white shadow-400 ${isFolded ? 'invisible' : ''}`}
+      </FoldedRow>
+      <ExpandedStack
+        isShown={!isFolded}
+        cardRef={cardRef}
+        wideSwitch={
+          <BoardModeSwitch ref={wideSwitchRef} data-intro="mode-switch" onCommunity={onCommunity} />
+        }
       >
         <ExpandedContent
           contentRef={contentRef}
@@ -71,45 +77,82 @@ export function TodayWord({ mission, isInitiallyFolded = false }: TodayWordProps
           timeText={timeText}
           onFold={fold}
         />
-      </div>
+      </ExpandedStack>
     </div>
   );
 }
 
-interface FoldedChipsProps {
+interface FoldedRowProps {
+  isShown: boolean;
+  children: ReactNode;
+}
+
+/** 접힌 줄. 펼친 동안에도 자리를 지켜 아래 보드가 움직이지 않게 합니다. */
+function FoldedRow({ isShown, children }: FoldedRowProps) {
+  return (
+    <div
+      inert={!isShown}
+      aria-hidden={!isShown}
+      className={`flex h-10 items-center justify-between ${isShown ? '' : 'invisible'}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface ExpandedStackProps {
+  isShown: boolean;
+  cardRef: RefObject<HTMLDivElement | null>;
+  /** 카드 아래 오른쪽 끝에 놓이는 전환 버튼 */
+  wideSwitch: ReactNode;
+  children: ReactNode;
+}
+
+/** 펼친 카드와 그 아래 전환 버튼. 접힌 줄 위에 겹쳐 놓입니다. 묶음은 화면 폭 전체라, 카드와 버튼 밖의 빈 자리는 눌리지 않게 해 아래 판으로 터치를 보냅니다. */
+function ExpandedStack({ isShown, cardRef, wideSwitch, children }: ExpandedStackProps) {
+  return (
+    <div
+      inert={!isShown}
+      aria-hidden={!isShown}
+      className={`pointer-events-none absolute inset-x-0 top-0 flex flex-col items-end gap-3 [&>*]:pointer-events-auto ${isShown ? '' : 'invisible'}`}
+    >
+      <div
+        ref={cardRef}
+        data-intro="word-card"
+        data-board-cover
+        aria-hidden={!isShown}
+        className="w-full origin-top-left rounded-3xl bg-white shadow-400"
+      >
+        {children}
+      </div>
+      {wideSwitch}
+    </div>
+  );
+}
+
+interface FoldedChipProps {
   chipRef: RefObject<HTMLButtonElement | null>;
-  timeChipRef: RefObject<HTMLParagraphElement | null>;
   word: string;
-  timeText: string;
   onUnfold: () => void;
 }
 
-function FoldedChips({ chipRef, timeChipRef, word, timeText, onUnfold }: FoldedChipsProps) {
+function FoldedChip({ chipRef, word, onUnfold }: FoldedChipProps) {
   return (
-    <>
-      <button
-        ref={chipRef}
-        type="button"
-        data-board-cover
-        aria-expanded={false}
-        aria-label={`오늘의 키워드 ${word}`}
-        onClick={onUnfold}
-        className="flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 shadow-400"
-      >
-        <span className="text-body-s-medium leading-6 text-grey-500">오늘의 키워드</span>
-        <span className="flex items-center gap-1">
-          <span className="text-body-l-semibold font-bold text-grey-800">{word}</span>
-          <ChevronDownIcon className="size-4 text-grey-500" />
-        </span>
-      </button>
-      <p
-        ref={timeChipRef}
-        data-board-cover
-        className="rounded-full bg-white px-4 py-2 text-body-s-semibold leading-6 text-grey-800 tabular-nums shadow-400"
-      >
-        {timeText}
-      </p>
-    </>
+    <button
+      ref={chipRef}
+      type="button"
+      data-board-cover
+      aria-expanded={false}
+      aria-label={`오늘의 키워드 ${word}`}
+      onClick={onUnfold}
+      className="flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 shadow-400"
+    >
+      <span className="text-body-s-medium leading-6 text-grey-500">오늘의 키워드</span>
+      <span className="flex items-center gap-1">
+        <span className="text-body-l-semibold font-bold text-grey-800">{word}</span>
+        <ChevronDownIcon className="size-4 text-grey-500" />
+      </span>
+    </button>
   );
 }
 
