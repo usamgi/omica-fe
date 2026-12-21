@@ -1,0 +1,85 @@
+@theme {
+  --text-*: initial;
+}
+
+@theme {
+  --text-display-word: 40px;
+  --text-display-word--line-height: 48px;
+  --text-display-word--letter-spacing: 0.04em;
+  --text-display-word--font-weight: 800;
+
+  --text-heading-h1: 26px;
+  --text-heading-h1--line-height: 34px;
+  --text-heading-h1--letter-spacing: 0;
+  --text-heading-h1--font-weight: 800;
+
+  --text-heading-h2: 20px;
+  --text-heading-h2--line-height: 28px;
+  --text-heading-h2--letter-spacing: 0;
+  --text-heading-h2--font-weight: 800;
+
+  --text-title-nav: 20px;
+  --text-title-nav--line-height: 28px;
+  --text-title-nav--letter-spacing: 0;
+  --text-title-nav--font-weight: 500;
+  --text-title-name: 20px;
+  --text-title-name--line-height: 28px;
+  --text-title-name--letter-spacing: 0;
+  --text-title-name--font-weight: 600;
+  --text-title-month: 18px;
+  --text-title-month--line-height: 24px;
+  --text-title-month--letter-spacing: 0;
+  --text-title-month--font-weight: 600;
+
+  --text-body-l-semibold: 16px;
+  --text-body-l-semibold--line-height: 24px;
+  --text-body-l-semibold--letter-spacing: 0;
+  --text-body-l-semibold--font-weight: 600;
+
+  --text-body-m-semibold: 16px;
+  --text-body-m-semibold--line-height: 20px;
+  --text-body-m-semibold--letter-spacing: 0;
+  --text-body-m-semibold--font-weight: 600;
+
+  --text-body-s-semibold: 14px;
+  --text-body-s-semibold--line-height: 20px;
+  --text-body-s-semibold--letter-spacing: 0;
+  --text-body-s-semibold--font-weight: 600;
+  --text-body-s-medium: 14px;
+  --text-body-s-medium--line-height: 20px;
+  --text-body-s-medium--letter-spacing: 0;
+  --text-body-s-medium--font-weight: 500;
+
+  --text-label-section: 14px;
+  --text-label-section--line-height: 20px;
+  --text-label-section--letter-spacing: 0;
+  --text-label-section--font-weight: 700;
+
+  --text-label-m-semibold: 14px;
+  --text-label-m-semibold--line-height: 18px;
+  --text-label-m-semibold--letter-spacing: 0;
+  --text-label-m-semibold--font-weight: 600;
+
+  --text-label-tab: 14px;
+  --text-label-tab--line-height: 18px;
+  --text-label-tab--letter-spacing: -0.02em;
+  --text-label-tab--font-weight: 500;
+
+  --text-caption-m-semibold: 12px;
+  --text-caption-m-semibold--line-height: 16px;
+  --text-caption-m-semibold--letter-spacing: 0;
+  --text-caption-m-semibold--font-weight: 600;
+  --text-caption-m-medium: 12px;
+  --text-caption-m-medium--line-height: 16px;
+  --text-caption-m-medium--letter-spacing: 0;
+  --text-caption-m-medium--font-weight: 500;
+  --text-caption-m-regular: 12px;
+  --text-caption-m-regular--line-height: 16px;
+  --text-caption-m-regular--letter-spacing: 0;
+  --text-caption-m-regular--font-weight: 400;
+
+  --text-caption-s-medium: 12px;
+  --text-caption-s-medium--line-height: 16px;
+  --text-caption-s-medium--letter-spacing: 0;
+  --text-caption-s-medium--font-weight: 500;
+}

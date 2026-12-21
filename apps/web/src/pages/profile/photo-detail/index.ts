@@ -1,0 +1,1 @@
+export { PhotoDetailPage } from './PhotoDetailPage';

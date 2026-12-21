@@ -1,0 +1,353 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  servCreateReaction,
+  servDeleteReaction,
+  servMoveReaction,
+} from '@/services/photos/photo-services';
+import type { PhotoDetailResponse, ReactionResponse } from '@/services/photos/photo-types';
+import { photoQueries } from '@/services/photos/queries';
+import { ApiError } from '@/shared/api/api-fetch';
+
+import type { GroupPhoto, PhotoSticker, StickerAuthor } from './group-photo';
+import { TAP_POINT } from './sticker-placement';
+import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
+
+vi.mock('@/services/photos/photo-services', () => ({
+  servCreateReaction: vi.fn(),
+  servMoveReaction: vi.fn(),
+  servDeleteReaction: vi.fn(),
+}));
+
+const ROOM_ID = 'room-1';
+const ME: StickerAuthor = { name: '지우', avatarUrl: 'me.jpg' };
+const MINJI: StickerAuthor = { name: '민지', avatarUrl: 'minji.jpg' };
+
+function makePhoto(stickers: PhotoSticker[]): GroupPhoto {
+  return {
+    id: 'doyun',
+    authorName: '도윤',
+    authorAvatarUrl: '',
+    timeText: '2시간 전',
+    url: '',
+    stickers,
+    commentCount: 0,
+    isMine: false,
+    isLocked: false,
+  };
+}
+
+/** 서버에서 읽은 내 이모티콘. id는 서버 번호 그대로입니다. */
+function mine(reactionId: number): PhotoSticker {
+  return {
+    id: String(reactionId),
+    emoji: '🔥',
+    x: 0.1,
+    y: 0.1 * reactionId,
+    isMine: true,
+    author: ME,
+    timeText: '1시간 전',
+  };
+}
+
+function created(reactionId: number): ReactionResponse {
+  return {
+    reactionId,
+    emoji: '😍',
+    posX: 0.5,
+    posY: 0.5,
+    member: { memberId: 'me', nickname: '지우', profileImageUrl: 'me.jpg' },
+    createdAt: '2026-12-12T09:00:00Z',
+    isMine: true,
+  };
+}
+
+function renderStickers(
+  stickers: PhotoSticker[],
+  onSyncError = vi.fn(),
+  queryClient = new QueryClient(),
+) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return renderHook(() => usePhotoStickers(ROOM_ID, [makePhoto(stickers)], ME, onSyncError), {
+    wrapper,
+  });
+}
+
+describe('usePhotoStickers', () => {
+  beforeEach(() => {
+    vi.mocked(servCreateReaction).mockReset().mockResolvedValue(created(99));
+    vi.mocked(servMoveReaction).mockReset().mockResolvedValue(undefined);
+    vi.mocked(servDeleteReaction).mockReset().mockResolvedValue(undefined);
+  });
+
+  it('탭으로 붙이면 사진 가운데(185, 240)에 내 이모티콘으로 붙고, 그 자리를 서버에 보낸다', async () => {
+    const { result } = renderStickers([]);
+
+    let outcome;
+    act(() => {
+      outcome = result.current.attach('doyun', '😍', TAP_POINT);
+    });
+
+    expect(outcome).toBe('attached');
+    const [sticker] = result.current.photos[0].stickers;
+    expect(sticker).toMatchObject({ emoji: '😍', isMine: true, author: ME, timeText: '방금' });
+    expect(sticker.x).toBeCloseTo(185 / 370);
+    expect(sticker.y).toBeCloseTo(240 / 493);
+    expect(Math.abs(sticker.rotation ?? 0)).toBeLessThanOrEqual(10);
+    expect(result.current.lastAttached).toEqual({
+      photoId: 'doyun',
+      stickerId: sticker.id,
+      touch: undefined,
+    });
+    await waitFor(() =>
+      expect(servCreateReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', {
+        emoji: '😍',
+        posX: sticker.x,
+        posY: sticker.y,
+      }),
+    );
+  });
+
+  it('서버가 붙이기를 거절하면 붙인 이모티콘을 떼고 그 에러를 알린다', async () => {
+    const error = new ApiError(400, '이모티콘은 5개까지 붙일 수 있어요');
+    vi.mocked(servCreateReaction).mockRejectedValue(error);
+    const onSyncError = vi.fn();
+    const { result } = renderStickers([], onSyncError);
+
+    act(() => {
+      result.current.attach('doyun', '😍', TAP_POINT);
+    });
+
+    await waitFor(() => expect(onSyncError).toHaveBeenCalledWith(error));
+    expect(result.current.photos[0].stickers).toEqual([]);
+  });
+
+  it('내 이모티콘이 5개인 사진에는 붙이지 않고 서버에도 보내지 않는다', () => {
+    const { result } = renderStickers([1, 2, 3, 4, 5].map(mine));
+
+    let outcome;
+    act(() => {
+      outcome = result.current.attach('doyun', '😍', TAP_POINT);
+    });
+
+    expect(outcome).toBe('full');
+    expect(countMyStickers(result.current.photos[0].stickers)).toBe(5);
+    expect(servCreateReaction).not.toHaveBeenCalled();
+  });
+
+  it('남이 붙인 이모티콘은 5개 한도에 세지 않는다', () => {
+    const others = [1, 2, 3, 4, 5, 6].map((id) => ({ ...mine(id), isMine: false }));
+    const { result } = renderStickers(others);
+
+    let outcome;
+    act(() => {
+      outcome = result.current.attach('doyun', '😍', TAP_POINT);
+    });
+
+    expect(outcome).toBe('attached');
+  });
+
+  it('끌어다 놓은 자리가 차 있으면 비켜 붙고 손 뗀 자리에 터치 자국을 남긴다', () => {
+    const atCenter: PhotoSticker = {
+      id: '1',
+      emoji: '⭐',
+      x: 0.5,
+      y: 0.5,
+      isMine: false,
+      author: MINJI,
+      timeText: '방금',
+    };
+    const { result } = renderStickers([atCenter]);
+
+    act(() => {
+      result.current.attach('doyun', '😍', { x: 185, y: 246.5 }, { isDropped: true });
+    });
+
+    const added = result.current.photos[0].stickers[1];
+    expect(added.y).toBeCloseTo((246.5 - 26) / 493);
+    expect(result.current.lastAttached?.touch).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it('탭으로 붙일 때는 비켜 붙어도 터치 자국이 없다', () => {
+    const atTapPoint: PhotoSticker = {
+      id: '1',
+      emoji: '⭐',
+      x: 185 / 370,
+      y: 240 / 493,
+      isMine: false,
+      author: MINJI,
+      timeText: '방금',
+    };
+    const { result } = renderStickers([atTapPoint]);
+
+    act(() => {
+      result.current.attach('doyun', '😍', TAP_POINT);
+    });
+
+    expect(result.current.photos[0].stickers).toHaveLength(2);
+    expect(result.current.lastAttached?.touch).toBeUndefined();
+  });
+
+  it('옮기면 놓은 자리로 가고 겹쳐도 비키지 않으며, 서버 번호로 새 자리를 보낸다', async () => {
+    const { result } = renderStickers([mine(1), mine(2)]);
+
+    act(() => {
+      result.current.move('doyun', '2', { x: 37, y: 49.3 });
+    });
+
+    const [first, moved] = result.current.photos[0].stickers;
+    expect(moved.x).toBeCloseTo(first.x);
+    expect(moved.y).toBeCloseTo(first.y);
+    await waitFor(() =>
+      expect(servMoveReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 2, {
+        posX: moved.x,
+        posY: moved.y,
+      }),
+    );
+  });
+
+  it('옮긴 자리를 서버가 거절하면 원래 자리로 돌아가고 에러를 알린다', async () => {
+    const error = new ApiError(0, '', { code: 'NETWORK_ERROR' });
+    vi.mocked(servMoveReaction).mockRejectedValue(error);
+    const onSyncError = vi.fn();
+    const { result } = renderStickers([mine(1)], onSyncError);
+
+    act(() => {
+      result.current.move('doyun', '1', { x: 300, y: 400 });
+    });
+
+    await waitFor(() => expect(onSyncError).toHaveBeenCalledWith(error));
+    expect(result.current.photos[0].stickers[0]).toMatchObject({ x: 0.1, y: 0.1 });
+  });
+
+  it('사진 밖으로 옮기면 가장자리 20px 안쪽으로 당긴다', () => {
+    const { result } = renderStickers([mine(1)]);
+
+    act(() => {
+      result.current.move('doyun', '1', { x: -50, y: 600 });
+    });
+
+    const [moved] = result.current.photos[0].stickers;
+    expect(moved.x).toBeCloseTo(20 / 370);
+    expect(moved.y).toBeCloseTo(473 / 493);
+  });
+
+  it('방금 붙인 이모티콘을 옮기면 붙이기가 끝나 받은 번호로 보낸다', async () => {
+    let finishCreate: (reaction: ReactionResponse) => void = () => undefined;
+    vi.mocked(servCreateReaction).mockReturnValue(
+      new Promise((resolve) => {
+        finishCreate = resolve;
+      }),
+    );
+    const { result } = renderStickers([]);
+    act(() => {
+      result.current.attach('doyun', '😍', TAP_POINT);
+    });
+    const [sticker] = result.current.photos[0].stickers;
+
+    act(() => {
+      result.current.move('doyun', sticker.id, { x: 100, y: 100 });
+    });
+    expect(servMoveReaction).not.toHaveBeenCalled();
+
+    await act(async () => finishCreate(created(42)));
+
+    await waitFor(() =>
+      expect(servMoveReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 42, expect.any(Object)),
+    );
+  });
+
+  it('지우면 그 이모티콘만 빠지고 서버에서도 떼며, 5개였으면 다시 붙일 수 있다', async () => {
+    const { result } = renderStickers([1, 2, 3, 4, 5].map(mine));
+
+    act(() => {
+      result.current.remove('doyun', '3');
+    });
+    expect(result.current.photos[0].stickers.map(({ id }) => id)).toEqual(['1', '2', '4', '5']);
+    await waitFor(() => expect(servDeleteReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 3));
+
+    let outcome;
+    act(() => {
+      outcome = result.current.attach('doyun', '😍', TAP_POINT);
+    });
+    expect(outcome).toBe('attached');
+  });
+
+  it('떼기를 서버가 거절하면 원래 자리에 다시 붙고 에러를 알린다', async () => {
+    const error = new ApiError(500, '');
+    vi.mocked(servDeleteReaction).mockRejectedValue(error);
+    const onSyncError = vi.fn();
+    const { result } = renderStickers([mine(1), mine(2), mine(3)], onSyncError);
+
+    act(() => {
+      result.current.remove('doyun', '2');
+    });
+
+    await waitFor(() => expect(onSyncError).toHaveBeenCalledWith(error));
+    expect(result.current.photos[0].stickers.map(({ id }) => id)).toEqual(['1', '2', '3']);
+  });
+
+  describe('사진 상세 캐시', () => {
+    const detailKey = photoQueries.detail(ROOM_ID, 'doyun').queryKey;
+
+    /** 다시 들어올 때 읽는 사진 상세 캐시에 서버에서 읽은 이모티콘을 넣어 둡니다. */
+    function cachedDetail(reactions: ReactionResponse[]) {
+      const queryClient = new QueryClient();
+      const detail: PhotoDetailResponse = {
+        photoId: 'doyun',
+        uploadedAt: '2026-12-12T08:00:00Z',
+        isOpen: true,
+        reactions,
+      };
+      queryClient.setQueryData(detailKey, detail);
+      return queryClient;
+    }
+
+    it('붙이기가 저장되면 다시 들어와도 보이도록 캐시에 그 이모티콘을 넣는다', async () => {
+      const queryClient = cachedDetail([]);
+      const { result } = renderStickers([], vi.fn(), queryClient);
+
+      act(() => {
+        result.current.attach('doyun', '😍', TAP_POINT);
+      });
+
+      await waitFor(() =>
+        expect(
+          queryClient.getQueryData(detailKey)?.reactions.map(({ reactionId }) => reactionId),
+        ).toEqual([99]),
+      );
+    });
+
+    it('옮기기와 떼기가 저장되면 캐시의 이모티콘도 옮기고 뗀다', async () => {
+      const queryClient = cachedDetail([
+        { ...created(1), posX: 0.1, posY: 0.1 },
+        { ...created(2), posX: 0.1, posY: 0.2 },
+      ]);
+      const { result } = renderStickers([mine(1), mine(2)], vi.fn(), queryClient);
+
+      act(() => {
+        result.current.move('doyun', '1', { x: 185, y: 246.5 });
+      });
+      await waitFor(() =>
+        expect(queryClient.getQueryData(detailKey)?.reactions[0]).toMatchObject({
+          posX: 0.5,
+          posY: 0.5,
+        }),
+      );
+
+      act(() => {
+        result.current.remove('doyun', '2');
+      });
+      await waitFor(() =>
+        expect(
+          queryClient.getQueryData(detailKey)?.reactions.map(({ reactionId }) => reactionId),
+        ).toEqual([1]),
+      );
+    });
+  });
+});

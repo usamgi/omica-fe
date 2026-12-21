@@ -1,0 +1,109 @@
+# PR의 리뷰 요청, 리뷰 완료, 머지를 디스코드 web 채널로 알린다
+# 웹훅 주소는 Secret DISCORD_WEBHOOK_URL, 멘션할 디스코드 아이디는 Variable DISCORD_USER_IDS에 둔다
+name: discord-notify
+
+on:
+  pull_request:
+    types: [review_requested, closed]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  notify:
+    name: 디스코드 알림
+    # 리뷰어를 여러 명 고르면 GitHub는 사람마다 이벤트를 따로 보낸다.
+    # 같은 PR의 리뷰 요청은 한 줄로 세워 앞의 실행을 취소하고, 마지막 실행이 요청된 사람 전체를 한 번에 알린다
+    concurrency:
+      group: ${{ github.event.action == 'review_requested' && format('discord-review-request-{0}', github.event.pull_request.number) || github.run_id }}
+      cancel-in-progress: true
+    # 머지 없이 닫힌 PR, 본문 없는 코멘트 리뷰(줄 코멘트 하나), 작성자가 자기 PR에 남긴 리뷰는 알리지 않는다
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action == 'review_requested') ||
+      (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged) ||
+      (github.event_name == 'pull_request_review' &&
+        github.event.review.user.login != github.event.pull_request.user.login &&
+        (github.event.review.state != 'commented' || github.event.review.body))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # PR 제목 같은 값은 명령에 끼우지 않고 환경 변수로 받아 jq로 JSON을 만든다
+      - name: 메시지 보내기
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          USER_IDS: ${{ vars.DISCORD_USER_IDS }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          SENDER: ${{ github.event.sender.login }}
+          REVIEW_USER: ${{ github.event.review.user.login }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          REVIEW_URL: ${{ github.event.review.html_url }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 건너뛴다"
+            exit 0
+          fi
+
+          ids="${USER_IDS:-}"
+          if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$ids"; then
+            ids='{}'
+          fi
+
+          discord_id() {
+            jq -r --arg login "$1" '.[$login] // empty' <<<"$ids"
+          }
+
+          mention() {
+            local id
+            id=$(discord_id "$1")
+            if [ -n "$id" ]; then echo "<@$id>"; else echo "$1"; fi
+          }
+
+          link="[#$PR_NUMBER $PR_TITLE]($PR_URL)"
+          # 알림 소리는 행동할 사람에게만 간다. 나머지 멘션은 이름만 보인다
+          ping=""
+
+          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" = "review_requested" ]; then
+            # 여러 명을 고를 때 이벤트가 다 들어오도록 기다린다
+            sleep 20
+            requested=$(gh api "repos/$REPO/pulls/$PR_NUMBER" \
+              --jq '[.requested_reviewers[].login, (.requested_teams[].name | . + " 팀")] | .[]')
+            if [ -z "$requested" ]; then
+              echo "요청된 리뷰어가 없어 건너뛴다"
+              exit 0
+            fi
+
+            targets=""
+            while IFS= read -r login; do
+              if [[ "$login" == *" 팀" ]]; then name="$login"; else name="$(mention "$login")님"; fi
+              targets="${targets:+$targets, }$name"
+              ping="$ping"$'\n'"$(discord_id "$login")"
+            done <<<"$requested"
+            text="👀 **리뷰 요청**"$'\n'"$(mention "$SENDER")님이 ${targets}에게 리뷰를 요청했어요"$'\n'"$link"
+          elif [ "$EVENT" = "pull_request" ]; then
+            text="🎉 **머지**"$'\n'"$(mention "$PR_AUTHOR")님의 PR이 ${PR_BASE}에 들어갔어요"$'\n'"$link"
+          else
+            reviewer=$(mention "$REVIEW_USER")
+            author=$(mention "$PR_AUTHOR")
+            case "$REVIEW_STATE" in
+              approved) title="✅ **승인**" sentence="${reviewer}님이 ${author}님의 PR을 승인했어요" ;;
+              changes_requested) title="🔁 **수정 요청**" sentence="${reviewer}님이 ${author}님의 PR에 수정을 요청했어요" ;;
+              *) title="💬 **코멘트**" sentence="${reviewer}님이 ${author}님의 PR에 코멘트를 남겼어요" ;;
+            esac
+            ping=$(discord_id "$PR_AUTHOR")
+            text="$title"$'\n'"$sentence"$'\n'"[#$PR_NUMBER $PR_TITLE]($REVIEW_URL)"
+          fi
+
+          # flags 4는 링크 미리보기를 끈다
+          jq -n --arg content "$text" --arg ping "$ping" \
+            '{content: $content, flags: 4, allowed_mentions: {parse: [], users: ($ping | split("\n") | map(select(. != "")) | unique)}}' |
+            curl -fsS -H 'Content-Type: application/json' --data @- "$WEBHOOK_URL"

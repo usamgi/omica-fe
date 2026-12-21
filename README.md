@@ -32,14 +32,14 @@ pnpm pr                # 현재 브랜치를 push 하고 PR 열기 (docs/pr-guid
 
 ## 커밋
 
-커밋 메시지는 `타입(범위): 내용` 형식으로 쓴다. 형식이 다르면 훅과 CI가 막는다.
+커밋 메시지는 `타입: 내용` 형식으로 쓴다. 형식이 다르면 훅과 CI가 막는다.
 
 - 타입: `feat`, `fix`, `docs`, `refactor`, `style`, `chore`, `test`
-- 범위: 앱만 바꾸면 `app`, 웹만 바꾸면 `web`. 둘 다거나 공통 설정이면 뺀다
+- 괄호 범위(`feat(app):`)는 쓰지 않는다. 앱이나 웹 한쪽만 바꿨다는 것을 드러내야 하면 제목에 적는다
 
 ```
-feat(app): 카메라 화면 추가
-fix(web): 로그인 토큰 오류 수정
+feat: 앱 카메라 화면 추가
+fix: 웹 로그인 토큰 오류 수정
 chore: ESLint 설정 수정
 ```
 
@@ -74,6 +74,8 @@ EOF
 ## 앱 정보
 
 - 앱 이름: 오늘의 미션 카메라 / 딥링크 스킴: `omica://`
-- 번들 ID: `kr.usamgi.omica` (iOS · Android)
+- 번들 ID: `com.omica.app` (iOS · Android)
 - 네이티브 라이브러리 추가 시 `pnpm --filter mobile exec expo install <패키지>` 로 SDK 호환 버전을 설치한다.
+- iOS 시뮬레이터 개발 환경은 `docs/ios-simulator.md`
+- 앱에서 웹 변경을 확인하는 방법(Android 포함)은 `docs/device-testing.md`
 - iOS 배포는 `docs/ios-release.md`

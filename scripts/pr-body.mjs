@@ -64,6 +64,24 @@ function taskGroups(subjects) {
 const branchMarker = (branch) => `<!-- pr-body: ${branch} -->`;
 
 /**
+ * 브랜치 이름 앞쪽의 이슈 번호를 읽습니다. `feat/5-login`과 `gh issue develop`이 만든 `5-로그인` 모두 5입니다.
+ * @returns 번호가 없으면 null
+ */
+export function issueFromBranch(branch) {
+  const match = branch.match(/^(?:[a-z]+\/)?(\d+)(?:-|$)/);
+  return match ? Number(match[1]) : null;
+}
+
+function issueSection(issue) {
+  if (issue === null) return '';
+  return `## 🔗 이슈
+
+Closes #${issue}
+
+`;
+}
+
+/**
  * @returns 만들 수 없으면 사유를 담은 `{ reason }`
  */
 export function buildPr(baseBranch = DEFAULT_BASE) {
@@ -79,15 +97,10 @@ export function buildPr(baseBranch = DEFAULT_BASE) {
   if (subjects.length === 0) return { reason: `${baseBranch} 이후 커밋이 없다` };
 
   const diff = git(['diff', `${base}..HEAD`]);
+  const issue = issueFromBranch(branch);
   const body = `# ${TITLE_PLACEHOLDER}
 
-## 🔗 이슈
-
-<!-- 머지하면 닫을 이슈 번호를 적는다. 여러 개면 줄마다 하나씩, 없으면 섹션째 지운다 -->
-
-Closes #
-
-## 📝 작업 내용
+${issueSection(issue)}## 📝 작업 내용
 
 ${taskGroups(subjects)}
 
@@ -97,10 +110,25 @@ ${WHY_PLACEHOLDER}
 
 ## ✔️ 확인
 
-- [ ] \`pnpm typecheck\`와 \`pnpm lint\` 통과
-- [ ] Expo Go 또는 브라우저에서 직접 확인
-- [ ] 화면이 Figma 시안과 일치하는지 확인
+- [ ] \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm test\` 통과
 - [ ] 머지할 브랜치가 develop인지 확인
+
+### 🧪 직접 확인한 플랫폼
+
+<!-- 실제로 띄워 본 곳만 체크한다. Android, iOS는 Expo Go나 기기 빌드로 확인한다 -->
+
+- [ ] Web
+- [ ] Android
+- [ ] iOS
+
+### 🔍 UI 검증
+
+<!-- 화면을 바꾼 PR만 채우고, 아니면 섹션째 지운다 -->
+
+- [ ] Figma 시안과 일치
+- [ ] Safe Area, 상태 표시줄, 상단·하단 영역 겹침
+- [ ] 작은 화면(iPhone mini, SE)과 큰 화면에서 레이아웃
+- [ ] 키보드가 올라올 때 레이아웃
 
 ${branchMarker(branch)}
 `;
@@ -109,6 +137,7 @@ ${branchMarker(branch)}
     title: subjects.length === 1 ? subjects[0] : null,
     body,
     branch,
+    issue,
     subjects,
     diff,
   };

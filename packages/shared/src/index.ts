@@ -4,4 +4,4 @@
  *
  * 사용: import { ... } from '@mission/shared';
  */
-export {};
+export { APP_USER_AGENT } from './app-user-agent';

@@ -53,8 +53,7 @@ const config = {
     'korean-particle-no-space': [2, 'always'],
     'subject-noun-ending': [2, 'always'],
     'type-enum': [2, 'always', ['feat', 'fix', 'docs', 'refactor', 'style', 'chore', 'test']],
-    // 앱·웹 한쪽만 바꾸면 범위를 붙인다(`feat(app): ...`). 공통 변경은 범위 없이 쓴다
-    'scope-enum': [2, 'always', ['app', 'web']],
+    'scope-empty': [2, 'always'],
   },
 };
 

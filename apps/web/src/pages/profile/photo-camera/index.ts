@@ -1,0 +1,1 @@
+export { ProfileCameraPage } from './ProfileCameraPage';
