@@ -18,6 +18,15 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_WEB_URL": "https://usamgi-omica-dev.vercel.app"
+      }
+    },
+    "staging": {
+      "extends": "production",
+      "env": {
+        "EXPO_PUBLIC_WEB_URL": "https://usamgi-omica-dev.vercel.app"
       }
     },
     "production": {
@@ -26,10 +35,16 @@
       },
       "ios": {
         "autoIncrement": true
+      },
+      "env": {
+        "EXPO_PUBLIC_WEB_URL": "https://usamgi-omica.vercel.app"
       }
     }
   },
   "submit": {
+    "staging": {
+      "extends": "production"
+    },
     "production": {}
   }
 }
