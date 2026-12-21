@@ -14,6 +14,7 @@ import {
   servUpdateNotificationSettings,
 } from '@/services/members/member-services';
 import type { SocialAccountResponse } from '@/services/members/member-types';
+import { servGetBlockedMembers } from '@/services/blocks/block-services';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
 import { tokenStorage } from '@/shared/auth/token-storage';
@@ -22,6 +23,11 @@ import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { SettingsPage } from './SettingsPage';
 import { WithdrawPage } from './withdraw';
+
+vi.mock('@/services/blocks/block-services', () => ({
+  servGetBlockedMembers: vi.fn(() => Promise.resolve([])),
+  servDeleteBlock: vi.fn(),
+}));
 
 vi.mock('@/services/members/member-services', () => ({
   servGetNotificationSettings: vi.fn(),
@@ -82,6 +88,22 @@ function renderSettings() {
 }
 
 describe('SettingsPage', () => {
+  it('차단 목록에 서버에서 읽은 차단한 사람 수를 보여 준다', async () => {
+    vi.mocked(servGetBlockedMembers).mockResolvedValueOnce([
+      {
+        memberId: 'm-1',
+        nickname: '민지',
+        profileImageUrl: null,
+        blockedAt: '2026-12-19T10:00:00+09:00',
+      },
+    ]);
+    renderSettings();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /차단 목록/ })).toHaveTextContent('1명'),
+    );
+  });
+
   it('뒤로 가기를 누르면 들어오기 전 화면으로 돌아간다', async () => {
     renderSettings();
 
