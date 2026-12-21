@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { LoginPageState } from '@/pages/login/login-state';
-import { tokenStorage } from '@/shared/auth/token-storage';
+import { useEndSession } from '@/shared/auth/use-end-session';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
@@ -18,7 +18,7 @@ const APP_VERSION = '1.0.0';
  * @description 설정 화면
  *
  * @remarks
- * 프로필 메뉴의 "설정"으로 들어옵니다. 알림 설정(`NotificationCard`)과 연결된 소셜 계정(`AccountCard`)은 서버에서 읽고 바꿉니다. 로그아웃은 이 기기의 로그인 토큰만 지우고 로그인 화면으로 넘어갑니다. 서버 요청과 푸시 알림 중단은 아직 없습니다.
+ * 프로필 메뉴의 "설정"으로 들어옵니다. 알림 설정(`NotificationCard`)과 연결된 소셜 계정(`AccountCard`)은 서버에서 읽고 바꿉니다. 로그아웃은 서버에 따로 알리지 않고 이 기기의 로그인 토큰과 화면 데이터 캐시를 지운 뒤 로그인 화면으로 넘어갑니다.
  * @internal
  * @name SettingsPage
  */
@@ -27,11 +27,12 @@ export function SettingsPage() {
   const transitionNavigate = useTransitionNavigate();
   const blockedCount = useBlockedUsersStore((state) => state.users.length);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
+  const endSession = useEndSession();
 
   const logout = () => {
-    tokenStorage.clear();
     // 로그아웃한 뒤 뒤로 가기로 설정에 돌아오지 않도록 기록을 바꿔 넘어간다
     navigate('/login', { replace: true, state: { isLoggedOut: true } satisfies LoginPageState });
+    endSession();
   };
 
   return (
