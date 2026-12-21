@@ -3,6 +3,7 @@ import { usePrefetchQuery } from '@tanstack/react-query';
 import { useTodayMission } from '@/services/missions/use-today-mission';
 import { roomsQueries } from '@/services/rooms/queries';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { useTodayShotStore } from '@/shared/stores/today-shot';
 
 import { CameraHeader } from './CameraHeader';
@@ -25,8 +26,10 @@ export function CameraPage() {
   const { data: mission } = useTodayMission();
   const flow = useShotFlow();
   const { shot, caption } = flow;
+  const isShareStep = shot !== null && flow.step === 'share';
 
   usePrefetchQuery(roomsQueries.list());
+  useStatusBarStyle(isShareStep ? 'dark' : 'light');
 
   function finishSending(groupIds: string[], sentAt: number) {
     if (!shot) return;
@@ -35,7 +38,7 @@ export function CameraPage() {
     navigate('/home', 'back');
   }
 
-  if (shot && flow.step === 'share') {
+  if (isShareStep) {
     return (
       <main className="relative flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
         <ShareStep
