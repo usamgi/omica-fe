@@ -38,7 +38,7 @@ export function CameraPage() {
     navigate('/home', 'back');
   }
 
-  if (shot && isShareStep) {
+  if (isShareStep) {
     return (
       <main className="relative flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
         <ShareStep
