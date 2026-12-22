@@ -8,6 +8,7 @@ import {
   buildSlots,
   describeTab,
   describeWord,
+  formatMissionDate,
   type MissionDay,
 } from './mission-day';
 
@@ -32,6 +33,12 @@ function makeMission(overrides: Partial<RoomMissionResponse> = {}): RoomMissionR
     ...overrides,
   };
 }
+
+describe('formatMissionDate', () => {
+  it('연도를 빼고 월.일로 쓴다', () => {
+    expect(formatMissionDate('2026-01-05')).toBe('01.05');
+  });
+});
 
 describe('describeTab', () => {
   it('오늘이면 날짜 대신 오늘이라고 쓴다', () => {

@@ -40,6 +40,10 @@
   --text-body-m-semibold--line-height: 20px;
   --text-body-m-semibold--letter-spacing: 0;
   --text-body-m-semibold--font-weight: 600;
+  --text-body-m-medium: 16px;
+  --text-body-m-medium--line-height: 20px;
+  --text-body-m-medium--letter-spacing: 0;
+  --text-body-m-medium--font-weight: 500;
 
   --text-body-s-semibold: 14px;
   --text-body-s-semibold--line-height: 20px;

@@ -30,6 +30,12 @@ function toTabDate(date: string) {
   return `${month}/${day}`;
 }
 
+/** `2026-11-25`를 키워드 아래의 `11.25`로 바꿉니다. */
+export function formatMissionDate(date: string) {
+  const [, month, day] = date.split('-');
+  return `${month}.${day}`;
+}
+
 /** 날짜 탭 아래 줄. 오늘이면 날짜 대신 `오늘`이라고 씁니다. */
 export function describeTab(mission: RoomMissionResponse) {
   return `${mission.isToday ? '오늘' : toTabDate(mission.missionDate)} · ${mission.participantCount}명`;
