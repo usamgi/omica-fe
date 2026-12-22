@@ -1,9 +1,11 @@
 import type { AppCameraEvent } from '@mission/shared';
 import { Camera } from 'expo-camera';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 /** 켜진 직후 렌즈를 바꾸는 사이의 화면을 가리는 시간 */
 const SETTLE_MS = 250;
+/** 카메라가 켜지기를 기다리는 시간. 다른 앱이 쓰고 있거나 기기 정책으로 막혔을 때 Android의 expo-camera는 오류를 알려 주지 않습니다. */
+const READY_TIMEOUT_MS = 5000;
 
 /**
  * @description 카메라 권한을 묻고, 카메라가 켜지거나 실패한 것을 웹에 알립니다.
@@ -37,6 +39,19 @@ export function useCameraStatus(session: string, onEvent: (event: AppCameraEvent
     };
   }, [onEvent, session]);
 
+  const markFailed = useCallback(() => {
+    setHasFailed(true);
+    onEvent({ type: 'unavailable', session });
+  }, [onEvent, session]);
+
+  useEffect(() => {
+    if (!isGranted || isReady || hasFailed) return;
+
+    const timer = setTimeout(markFailed, READY_TIMEOUT_MS);
+
+    return () => clearTimeout(timer);
+  }, [hasFailed, isGranted, isReady, markFailed]);
+
   useEffect(() => {
     if (!isReady || hasFailed) return;
 
@@ -47,11 +62,6 @@ export function useCameraStatus(session: string, onEvent: (event: AppCameraEvent
 
     return () => clearTimeout(timer);
   }, [hasFailed, isReady, onEvent, session]);
-
-  function markFailed() {
-    setHasFailed(true);
-    onEvent({ type: 'unavailable', session });
-  }
 
   return {
     canRender: isGranted && !hasFailed,
