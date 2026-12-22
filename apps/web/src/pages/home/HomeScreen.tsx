@@ -25,7 +25,7 @@ import { TodayWord } from './today-word';
 import { useDayChangeCount } from './use-day-change-count';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
-/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
+/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때와 아직 없는 커뮤니티 판을 고를 때, 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
@@ -42,6 +42,8 @@ interface HomeHeaderProps {
   isIntroEntry: boolean;
   /** 켜 둔 채 날짜가 바뀐 횟수. 바뀌면 단어 카드를 펼친 채 다시 그려 인트로가 3:4 장면부터 돌게 합니다. */
   dayChangeCount: number;
+  /** 단어 카드의 전환 버튼에서 "커뮤니티"를 누르면 불립니다. */
+  onCommunity: () => void;
 }
 
 /** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
@@ -51,6 +53,7 @@ function HomeHeader({
   hasNoFriends,
   isIntroEntry,
   dayChangeCount,
+  onCommunity,
 }: HomeHeaderProps) {
   return (
     <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
@@ -60,6 +63,7 @@ function HomeHeader({
           key={`${hasNoFriends ? 'no-friends' : 'friends'}-${dayChangeCount}`}
           mission={mission}
           isInitiallyFolded={hasNoFriends && !isIntroEntry && dayChangeCount === 0}
+          onCommunity={onCommunity}
         />
       </div>
     </div>
@@ -187,6 +191,7 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
         hasNoFriends={shownBoard.friendCount === 0}
         isIntroEntry={intro.isEntry}
         dayChangeCount={intro.dayChangeCount}
+        onCommunity={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
       <AddRoomSheet
