@@ -15,6 +15,7 @@ import {
   servUpdateMyInfo,
   servUpdateNotificationSettings,
   servUpdateProfileImage,
+  servWithdraw,
 } from './member-services';
 
 vi.mock('@/shared/api/api-fetch', async (importOriginal) => ({
@@ -116,6 +117,14 @@ describe('프로필 사진', () => {
     expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me/profile-image', {
       method: 'DELETE',
     });
+  });
+});
+
+describe('servWithdraw', () => {
+  it('내 회원 정보에 DELETE를 보내 탈퇴한다', async () => {
+    await servWithdraw();
+
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/members/me', { method: 'DELETE' });
   });
 });
 

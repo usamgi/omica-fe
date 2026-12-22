@@ -105,6 +105,14 @@ export function servDeleteProfileImage() {
 }
 
 /**
+ * @description 회원을 탈퇴합니다. 서버는 7일 동안 같은 소셜 계정의 재가입을 막고 14일 뒤 완전히 지웁니다.
+ * @public
+ */
+export function servWithdraw() {
+  return apiFetch<void>('/api/v1/members/me', { method: 'DELETE' });
+}
+
+/**
  * @description 내 계정에 연결된 소셜 계정을 연결한 순서대로 읽습니다.
  * @public
  */

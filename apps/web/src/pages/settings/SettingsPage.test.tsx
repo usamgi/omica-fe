@@ -29,6 +29,7 @@ vi.mock('@/services/members/member-services', () => ({
   servGetSocialAccounts: vi.fn(),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),
+  servWithdraw: vi.fn(),
 }));
 
 vi.mock('@/shared/lib/redirect-to', () => ({ redirectTo: vi.fn() }));
@@ -64,7 +65,7 @@ function renderSettings() {
     mutationCache: createMutationCache(),
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/profile', '/settings']} initialIndex={1}>
         <Routes>
@@ -77,6 +78,7 @@ function renderSettings() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 }
 
 describe('SettingsPage', () => {
@@ -319,9 +321,10 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 
-  it('로그아웃 팝업에서 로그아웃을 누르면 토큰을 지우고 로그인 화면으로 가서 완료 팝업을 띄운다', async () => {
+  it('로그아웃 팝업에서 로그아웃을 누르면 토큰과 화면 데이터를 지우고 로그인 화면으로 가서 완료 팝업을 띄운다', async () => {
     tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
-    renderSettings();
+    const { queryClient } = renderSettings();
+    await screen.findByRole('switch', { name: '푸시 알림 받기' });
 
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
     const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
@@ -331,6 +334,8 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: '카카오로 계속하기' })).toBeInTheDocument();
     expect(tokenStorage.getAccessToken()).toBeNull();
     expect(tokenStorage.getRefreshToken()).toBeNull();
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
+    expect(servGetNotificationSettings).toHaveBeenCalledTimes(1);
   });
 
   it('탈퇴하기를 누르면 회원 탈퇴 화면으로 간다', async () => {
