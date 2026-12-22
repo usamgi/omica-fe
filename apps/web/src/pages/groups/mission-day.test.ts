@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RoomPhotoResponse } from '@/services/photos/photo-types';
-import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
+import type { RoomMemberResponse } from '@/services/rooms/rooms-types';
 
-import {
-  buildDaySlots,
-  buildSlots,
-  describeTab,
-  describeWord,
-  formatMissionDate,
-  type MissionDay,
-} from './mission-day';
+import { buildDaySlots, buildSlots, formatMissionDate, type MissionDay } from './mission-day';
 
 const MEMBERS = [
   { id: 'sangeun', name: '상은' },
@@ -22,37 +15,9 @@ function makeDay(posts: MissionDay['posts']): MissionDay {
   return { date: '2026-11-25', word: '붕어빵', posts };
 }
 
-function makeMission(overrides: Partial<RoomMissionResponse> = {}): RoomMissionResponse {
-  return {
-    dailyMissionId: 1,
-    missionDate: '2026-11-25',
-    word: '붕어빵',
-    participantCount: 1,
-    isToday: false,
-    uploadedByMe: false,
-    ...overrides,
-  };
-}
-
 describe('formatMissionDate', () => {
   it('연도를 빼고 월.일로 쓴다', () => {
     expect(formatMissionDate('2026-01-05')).toBe('01.05');
-  });
-});
-
-describe('describeTab', () => {
-  it('오늘이면 날짜 대신 오늘이라고 쓴다', () => {
-    expect(describeTab(makeMission({ isToday: true }))).toBe('오늘 · 1명');
-  });
-
-  it('지난 날은 월/일로 쓴다', () => {
-    expect(describeTab(makeMission({ participantCount: 0 }))).toBe('11/25 · 0명');
-  });
-});
-
-describe('describeWord', () => {
-  it('날짜와 참여 인원을 쓴다', () => {
-    expect(describeWord(makeMission({ participantCount: 2 }))).toBe('11. 25 미션 · 2명 참여');
   });
 });
 
