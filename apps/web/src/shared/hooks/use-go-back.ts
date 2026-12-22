@@ -11,6 +11,18 @@ interface GoBackOptions {
 }
 
 /**
+ * @description 돌아갈 화면이 없는 첫 화면인지 알려 줍니다.
+ *
+ * @remarks
+ * 첫 화면에서 주소를 `replace`로 바꾸면 `location.key`가 새로 생겨 첫 화면인지 알 수 없게 됩니다. 그때는 `state`에 `{ isFirstScreen }`을 함께 넘겨야 합니다.
+ * @public
+ */
+export function useIsFirstScreen() {
+  const { key, state } = useLocation();
+  return key === 'default' || (state as { isFirstScreen?: boolean } | null)?.isFirstScreen === true;
+}
+
+/**
  * @description 이전 화면으로 돌아가는 함수를 돌려줍니다.
  *
  * @remarks
@@ -20,7 +32,7 @@ interface GoBackOptions {
  */
 export function useGoBack(fallback: string, { hasTransition = false }: GoBackOptions = {}) {
   const navigate = useNavigate();
-  const isFirstScreen = useLocation().key === 'default';
+  const isFirstScreen = useIsFirstScreen();
   const goBack = () =>
     isFirstScreen ? void navigate(fallback, { replace: true }) : void navigate(-1);
 

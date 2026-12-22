@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 
 import { photoQueries } from '@/services/photos/queries';
 import { roomsQueries } from '@/services/rooms/queries';
 import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
 import { useRoomFavorite } from '@/services/rooms/use-room-favorite';
 import { useRoomRealtime } from '@/services/rooms/use-room-realtime';
-import { useGoBack } from '@/shared/hooks/use-go-back';
+import { useGoBack, useIsFirstScreen } from '@/shared/hooks/use-go-back';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
@@ -27,13 +26,15 @@ import { isMissingRoom } from './room-error';
  * 그룹 상세(`GET /rooms/{roomId}`)로 제목과 즐겨찾기를(별을 누르면 켜고 끔), 미션 날짜와 멤버로 키워드와 아직 안 올린 친구 칸을, 고른 날의 그룹 사진으로 사진 칸을 그립니다.
  * 명세 N대로 그날 내가 안 올렸으면 친구 사진이 가려지고, 그 날에 공유를 누르면 잠겼다고 알립니다. 아무도 안 올린 날은 참여한 멤버가 없다고 알립니다.
  * 공유를 누르면 고른 날의 공유하기 화면(ROM-03)으로, 설정 아이콘을 누르면 그룹 내 설정으로 갑니다.
+ * 고른 날은 주소의 `date`에 두어 사진 상세에서 뒤로 오거나 새로고침해도 그날이 보입니다. 오늘이면 비워 둡니다.
  * 이 그룹 친구가 사진을 올리거나 지우면 실시간으로 키워드, 멤버, 사진을 다시 읽습니다.
  * @name GroupDetailPage
  */
 export function GroupDetailPage() {
   const transitionNavigate = useTransitionNavigate();
   const showToast = useToast();
-  const [selectedDate, setSelectedDate] = useState<string>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isFirstScreen = useIsFirstScreen();
   const { groupId = '' } = useParams();
   const room = useQuery(roomsQueries.detail(groupId));
   const missions = useQuery(roomsQueries.missions(groupId));
@@ -66,7 +67,14 @@ export function GroupDetailPage() {
   }
 
   const mission =
-    missions.data.find(({ missionDate }) => missionDate === selectedDate) ?? missions.data[0];
+    missions.data.find(({ missionDate }) => missionDate === searchParams.get('date')) ??
+    missions.data[0];
+
+  const selectDay = ({ isToday, missionDate }: RoomMissionResponse) =>
+    setSearchParams(isToday ? {} : { date: missionDate }, {
+      replace: true,
+      state: { isFirstScreen },
+    });
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -91,7 +99,7 @@ export function GroupDetailPage() {
           <KeywordCarousel
             missions={missions.data}
             selectedDate={mission.missionDate}
-            onSelect={({ missionDate }) => setSelectedDate(missionDate)}
+            onSelect={selectDay}
           />
           <GroupDay
             roomId={groupId}

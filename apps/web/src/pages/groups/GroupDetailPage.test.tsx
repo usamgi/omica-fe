@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { servFetchRoomPhotos } from '@/services/photos/photo-services';
@@ -130,7 +130,15 @@ function serveRoom({
 }
 
 function CurrentPath() {
-  return <p>현재 경로: {useLocation().pathname}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>현재 경로: {useLocation().pathname}</p>
+      <button type="button" onClick={() => void navigate(-1)}>
+        이전 화면
+      </button>
+    </>
+  );
 }
 
 function renderDetail(previousPath?: string) {
@@ -268,6 +276,46 @@ describe('GroupDetailPage', () => {
     expect(middle).toHaveAccessibleName(/붕어빵/);
     expect(today).toHaveAccessibleName(/하늘/);
     expect(keywords.getByRole('button', { pressed: true })).toHaveTextContent('하늘');
+  });
+
+  it('지난 날 사진 상세에 갔다가 뒤로 오면 그날이 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail('/groups');
+
+    await user.click(await screen.findByRole('button', { name: /가위바위보/ }));
+    await user.click(await screen.findByRole('button', { name: '상은의 사진 크게 보기' }));
+    expect(screen.getByText('현재 경로: /groups/r-1/photos/2026-11-24/p-old')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '이전 화면' }));
+
+    expect(screen.getByRole('button', { pressed: true, name: /11\.24/ })).toHaveTextContent(
+      '가위바위보',
+    );
+    expect(await screen.findAllByRole('figure')).toHaveLength(2);
+  });
+
+  it('날짜를 여러 번 바꿔도 뒤로 가기 한 번에 앞 화면으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail('/home');
+
+    await user.click(await screen.findByRole('button', { name: /가위바위보/ }));
+    await user.click(screen.getByRole('button', { name: /붕어빵/ }));
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('현재 경로: /home')).toBeInTheDocument();
+  });
+
+  it('주소로 바로 들어와 날짜를 바꿨어도 뒤로 가기가 그룹 리스트로 간다', async () => {
+    const user = userEvent.setup();
+    serveRoom();
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: /가위바위보/ }));
+    await user.click(screen.getByRole('button', { name: /붕어빵/ }));
+    await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('현재 경로: /groups')).toBeInTheDocument();
   });
 
   it('키워드를 누르면 그날 사진으로 바뀐다', async () => {
