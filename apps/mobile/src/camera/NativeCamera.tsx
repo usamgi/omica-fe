@@ -1,7 +1,7 @@
 import type { AppCameraEvent, CameraFacing, CameraFrame } from '@mission/shared';
 import { CameraView } from 'expo-camera';
 import { type Ref, useImperativeHandle, useRef } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { splitZoomRatio, startZoomRatio } from '@/lib/camera-zoom';
@@ -69,28 +69,29 @@ export function NativeCamera({ ref, session, facing, frame, onEvent }: NativeCam
 
   return (
     <GestureHandlerRootView
-      style={[
-        styles.frame,
-        { left: x, top: y, width, height, borderRadius: radius, opacity: isSettled ? 1 : 0 },
-      ]}
+      style={[styles.frame, { left: x, top: y, width, height, opacity: isSettled ? 1 : 0 }]}
     >
-      <GestureDetector gesture={pinch}>
-        <CameraView
-          ref={cameraRef}
-          style={[StyleSheet.absoluteFill, { transform: [{ scale: crop }] }]}
-          facing={facing === 'user' ? 'front' : 'back'}
-          mirror={facing === 'user'}
-          ratio="4:3"
-          selectedLens={facing === 'user' ? undefined : BACK_LENS}
-          zoom={zoom}
-          onCameraReady={markReady}
-          onMountError={markFailed}
-        />
-      </GestureDetector>
+      {/* Android의 GestureHandlerRootView는 borderRadius와 overflow를 무시해서 View가 자른다 */}
+      <View style={[styles.clip, { borderRadius: radius }]}>
+        <GestureDetector gesture={pinch}>
+          <CameraView
+            ref={cameraRef}
+            style={[StyleSheet.absoluteFill, { transform: [{ scale: crop }] }]}
+            facing={facing === 'user' ? 'front' : 'back'}
+            mirror={facing === 'user'}
+            ratio="4:3"
+            selectedLens={facing === 'user' ? undefined : BACK_LENS}
+            zoom={zoom}
+            onCameraReady={markReady}
+            onMountError={markFailed}
+          />
+        </GestureDetector>
+      </View>
     </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { position: 'absolute', overflow: 'hidden' },
+  frame: { position: 'absolute' },
+  clip: { flex: 1, overflow: 'hidden' },
 });
