@@ -1,7 +1,4 @@
-import { PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from '@mission/shared';
-
-/** 뷰파인더와 같은 세로 3:4(가로 3, 세로 4)입니다. 11/25 회의에서 모든 사진 영역을 3:4로 정했습니다. */
-const PHOTO_ASPECT = 3 / 4;
+import { PHOTO_ASPECT, PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from '@mission/shared';
 
 /** 영상에서 잘라 낼 영역과, 줄여서 만들 사진의 크기입니다. */
 export interface PhotoCrop {

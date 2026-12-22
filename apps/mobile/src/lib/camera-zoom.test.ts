@@ -65,6 +65,21 @@ describe('centerCropRect', () => {
       height: 4032,
     });
   });
+
+  it('폰을 눕혀 찍은 가로 사진도 세로 3:4로 자르고, 확대했으면 그만큼 더 자른다', () => {
+    expect(centerCropRect(4032, 3024, 1)).toEqual({
+      originX: 882,
+      originY: 0,
+      width: 2268,
+      height: 3024,
+    });
+    expect(centerCropRect(4032, 3024, 2)).toEqual({
+      originX: 1449,
+      originY: 756,
+      width: 1134,
+      height: 1512,
+    });
+  });
 });
 
 describe('followZoomRatio', () => {

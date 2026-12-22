@@ -24,7 +24,7 @@ async function toUploadJpeg({ uri, width, height }: CameraCapturedPicture, crop:
   const rect = centerCropRect(width, height, crop);
 
   const context = ImageManipulator.manipulate(uri);
-  if (crop > 1) context.crop(rect);
+  if (rect.width < width || rect.height < height) context.crop(rect);
   if (rect.height > PHOTO_MAX_LONG_EDGE) {
     context.resize({ width: null, height: PHOTO_MAX_LONG_EDGE });
   }

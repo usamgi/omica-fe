@@ -1,4 +1,4 @@
-import type { CameraFacing } from '@mission/shared';
+import { type CameraFacing, PHOTO_ASPECT } from '@mission/shared';
 
 /**
  * @description iOS에서 카메라 센서로 당기는 최대 배율. 그 뒤는 미리보기를 확대하고 찍은 사진을 같은 만큼 잘라 냅니다.
@@ -61,10 +61,17 @@ export function splitZoomRatio(ratio: number, platform: string) {
   };
 }
 
-/** 사진 가운데에서 `crop`배로 확대해 보이던 영역을 구합니다. */
+/**
+ * @description 사진 가운데에서 `crop`배로 확대해 보이던 세로 3:4 영역을 구합니다.
+ *
+ * @remarks
+ * Android는 화면이 세로로 잠겨 있어도 폰을 눕혀 찍으면 가로 사진을 주므로, 비율을 먼저 맞춥니다.
+ * @internal
+ */
 export function centerCropRect(width: number, height: number, crop: number) {
-  const cropWidth = Math.round(width / crop);
-  const cropHeight = Math.round(height / crop);
+  const portraitWidth = Math.min(width, height * PHOTO_ASPECT);
+  const cropWidth = Math.round(portraitWidth / crop);
+  const cropHeight = Math.round(portraitWidth / PHOTO_ASPECT / crop);
 
   return {
     originX: Math.floor((width - cropWidth) / 2),
