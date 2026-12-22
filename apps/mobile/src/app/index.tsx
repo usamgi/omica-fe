@@ -44,6 +44,9 @@ export default function WebScreen() {
       style={StyleSheet.absoluteFill}
       // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)을 고르게 한다
       applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS}`}
+      allowsInlineMediaPlayback
+      mediaPlaybackRequiresUserAction={false}
+      mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
       onLoadEnd={() => SplashScreen.hide()}
       onOpenWindow={openInBrowser}
       onMessage={applyWebMessage}
