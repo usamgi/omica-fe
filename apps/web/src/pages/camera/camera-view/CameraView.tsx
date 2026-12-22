@@ -1,12 +1,15 @@
-import { type RefObject, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { FlipIcon } from '@/pages/camera/icons/FlipIcon';
 import { ShutterIcon } from '@/pages/camera/icons/ShutterIcon';
 import { VIEWFINDER } from '@/pages/camera/viewfinder';
 
+import { hasAppCamera } from './app-camera';
 import { CameraNotice } from './CameraNotice';
 import { capturePhoto } from './capture-photo';
+import { useAppCamera } from './use-app-camera';
 import { type CameraStatus, type Facing, useCamera } from './use-camera';
+import { usePageZoomLock } from './use-page-zoom-lock';
 
 /** 화면이 시안보다 짧을 때 뷰파인더보다 먼저 줄어드는 여백입니다. 뷰파인더는 여백이 최소값에 닿은 뒤에야 줄어듭니다. */
 const SHRINK_FIRST = 'shrink-[100]';
@@ -16,24 +19,18 @@ const BUTTON_GAP = 'gap-[min(3.75rem,calc((100%-12rem)/2))]';
 const FLIP_TURN_DEG = 180;
 
 interface ViewfinderProps {
-  videoRef: RefObject<HTMLVideoElement | null>;
   status: CameraStatus;
-  isMirrored: boolean;
   onRetry: () => void;
+  /** 카메라 영상, 또는 앱이 영상을 겹칠 빈자리 */
+  children: ReactNode;
 }
 
-/** 3:4 뷰파인더와 카메라 영상입니다. 켜지 못했으면 안에 안내를 띄웁니다. */
-function Viewfinder({ videoRef, status, isMirrored, onRetry }: ViewfinderProps) {
+/** 3:4 뷰파인더입니다. 카메라를 켜지 못했으면 안에 안내를 띄웁니다. */
+function Viewfinder({ status, onRetry, children }: ViewfinderProps) {
   return (
     <div className="[container-type:size] box-content aspect-3/4 min-h-0 px-4">
       <div className={`${VIEWFINDER} mx-auto w-[min(100cqw,75cqh)]`}>
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          playsInline
-          className={`size-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${isMirrored ? '-scale-x-100' : ''} ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
-        />
+        {children}
         {status === 'denied' || status === 'unavailable' ? (
           <CameraNotice status={status} onRetry={onRetry} />
         ) : null}
@@ -94,20 +91,38 @@ interface CameraViewProps {
   onCapture: (photo: Blob) => void;
 }
 
-/**
- * @description 카메라 영상을 3:4 뷰파인더에 띄우고, 촬영 버튼과 전면과 후면 전환 버튼을 두는 촬영 부분
- *
- * @remarks
- * 처음 그려질 때 OS 팝업으로 카메라 권한을 묻고, 사라지면 카메라를 끕니다. 카메라를 바꾸거나 다시 시도하면 새 카메라가 준비될 때까지 촬영 버튼이 꺼지고, 버튼은 새로 만들지 않아 포커스가 그대로 남습니다.
- * @internal
- * @name CameraView
- */
-export function CameraView({ onCapture }: CameraViewProps) {
-  const [flipCount, setFlipCount] = useState(0);
+interface CameraSourceProps extends CameraViewProps {
+  flipCount: number;
+  onFlip: () => void;
+}
+
+/** 전환 버튼을 누른 횟수로 카메라 방향을 정합니다. 처음은 후면입니다. */
+function toFacing(flipCount: number): Facing {
+  return flipCount % 2 === 0 ? 'environment' : 'user';
+}
+
+interface CameraLayoutProps extends ViewfinderProps, ControllerProps {}
+
+/** 웹 카메라와 앱 카메라가 함께 쓰는 배치입니다. 영상은 `children`으로 받습니다. */
+function CameraLayout({ status, onRetry, children, ...controller }: CameraLayoutProps) {
+  return (
+    <>
+      <div aria-hidden className={`h-9 min-h-4 ${SHRINK_FIRST}`} />
+      <Viewfinder status={status} onRetry={onRetry}>
+        {children}
+      </Viewfinder>
+      <div aria-hidden className="min-h-0 flex-1" />
+      <Controller {...controller} />
+    </>
+  );
+}
+
+/** 브라우저의 카메라 영상을 띄우고, 영상의 한 장면을 사진으로 만듭니다. */
+function WebCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
   const [attempt, setAttempt] = useState(0);
-  const facing: Facing = flipCount % 2 === 0 ? 'environment' : 'user';
-  const { videoRef, status } = useCamera(facing, attempt);
   const [isCapturing, setIsCapturing] = useState(false);
+  const facing = toFacing(flipCount);
+  const { videoRef, status } = useCamera(facing, attempt);
   const isMirrored = facing === 'user';
 
   async function handleCapture() {
@@ -122,21 +137,66 @@ export function CameraView({ onCapture }: CameraViewProps) {
   }
 
   return (
-    <>
-      <div aria-hidden className={`h-9 min-h-4 ${SHRINK_FIRST}`} />
-      <Viewfinder
-        videoRef={videoRef}
-        status={status}
-        isMirrored={isMirrored}
-        onRetry={() => setAttempt((count) => count + 1)}
+    <CameraLayout
+      status={status}
+      onRetry={() => setAttempt((count) => count + 1)}
+      canShoot={status === 'ready' && !isCapturing}
+      flipCount={flipCount}
+      onShoot={() => void handleCapture()}
+      onFlip={onFlip}
+    >
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        className={`size-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${isMirrored ? '-scale-x-100' : ''} ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
       />
-      <div aria-hidden className="min-h-0 flex-1" />
-      <Controller
-        canShoot={status === 'ready' && !isCapturing}
-        flipCount={flipCount}
-        onShoot={() => void handleCapture()}
-        onFlip={() => setFlipCount((count) => count + 1)}
-      />
-    </>
+    </CameraLayout>
+  );
+}
+
+/** 앱의 네이티브 카메라를 뷰파인더 자리에 겹치고, 기기의 사진 촬영으로 찍습니다. 자리를 `size-full`로 잡으면 iOS가 높이에 테두리 두께를 더해, 영상이 아래쪽 테두리를 덮습니다. */
+function AppCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
+  const [attempt, setAttempt] = useState(0);
+  const { frameRef, status, isCapturing, capture } = useAppCamera({
+    facing: toFacing(flipCount),
+    openCount: flipCount + attempt,
+    onCapture,
+  });
+  usePageZoomLock();
+
+  return (
+    <CameraLayout
+      status={status}
+      onRetry={() => setAttempt((count) => count + 1)}
+      canShoot={status === 'ready' && !isCapturing}
+      flipCount={flipCount}
+      onShoot={capture}
+      onFlip={onFlip}
+    >
+      <div ref={frameRef} className="absolute inset-0" />
+    </CameraLayout>
+  );
+}
+
+/**
+ * @description 카메라 영상을 3:4 뷰파인더에 띄우고, 촬영 버튼과 전면과 후면 전환 버튼을 두는 촬영 부분
+ *
+ * @remarks
+ * 네이티브 카메라가 있는 앱에서는 앱의 카메라를, 그 밖에는 브라우저의 카메라를 씁니다. 처음 그려질 때 OS 팝업으로 카메라 권한을 묻고, 사라지면 카메라를 끕니다. 카메라를 바꾸거나 다시 시도하면 새 카메라가 준비될 때까지 촬영 버튼이 꺼지고, 버튼은 새로 만들지 않아 포커스가 그대로 남습니다.
+ * @internal
+ * @name CameraView
+ */
+export function CameraView({ onCapture }: CameraViewProps) {
+  const [flipCount, setFlipCount] = useState(0);
+  const CameraSource = hasAppCamera(navigator.userAgent) ? AppCamera : WebCamera;
+
+  return (
+    <CameraSource
+      flipCount={flipCount}
+      onFlip={() => setFlipCount((count) => count + 1)}
+      onCapture={onCapture}
+    />
   );
 }
