@@ -27,6 +27,7 @@ camera/
 │   ├── CameraNotice.tsx      # 권한 거부와 실패 안내, 다시 시도
 │   ├── use-app-camera.ts     # 앱의 네이티브 카메라 켜고 끄기, 찍기 요청
 │   ├── app-camera.ts         # 앱과 주고받는 메시지, 네이티브 카메라가 있는 앱인지
+│   ├── use-page-zoom-lock.ts # 앱에서 촬영하는 동안 페이지 확대 막기
 │   ├── use-camera.ts         # 스트림 열고 닫기, 방향과 다시 시도마다 상태 다시 세기
 │   └── capture-photo.ts      # 가운데 3:4로 잘라 JPEG 만들기 (자르기 계산은 순수 함수)
 ├── photo-preview/            # 찍은 사진과 한마디. index.ts로 PhotoPreview만 내보낸다
@@ -107,9 +108,10 @@ AppCamera ─ useAppCamera ─ postMessage(camera-open, 자리) ─▶ 앱 Nativ
 ```
 
 - user agent에 `OmicaNativeCamera`가 있는 앱에서만 쓴다. 브라우저와 이전 앱은 웹 카메라(`useCamera`)를 쓴다. 버튼, 안내, 헤더는 두 경우 모두 웹이 그린다.
-- 앱의 영상은 WebView 위에 겹쳐진다. 뷰파인더 안에 웹 요소를 올려도 영상에 가려 보이지 않는다.
+- 앱의 영상은 WebView 위에 겹쳐진다. 뷰파인더 안에 웹 요소를 올려도 영상에 가려 보이지 않는다. 영상은 페이지 확대를 따라가지 않으므로 촬영하는 동안 `usePageZoomLock`이 확대를 막는다.
 - 메시지 타입은 `packages/shared`의 `camera-message.ts`에 있다. 이미 설치된 앱은 바로 바뀌지 않으므로, 메시지를 바꿀 때는 이전 앱에서도 동작하는지 본다.
-- 앱도 긴 변 1600px, 화질 0.9 JPEG를 만든다(`apps/mobile/src/camera/take-photo.ts`). 두 손가락 줌은 앱에만 있다.
+- 앱도 웹과 같은 크기와 화질의 JPEG를 만든다. 값은 `packages/shared`의 `photo-spec.ts` 한 곳에 있다. 두 손가락 줌은 앱에만 있다.
+- `session`은 카메라를 새로 켤 때마다(전환, 다시 시도) 달라져야 한다. 같은 값을 다시 쓰면 이전 카메라가 보낸 소식을 지금 것으로 본다.
 
 ### 찍기
 

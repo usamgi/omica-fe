@@ -9,6 +9,7 @@ import { CameraNotice } from './CameraNotice';
 import { capturePhoto } from './capture-photo';
 import { useAppCamera } from './use-app-camera';
 import { type CameraStatus, type Facing, useCamera } from './use-camera';
+import { usePageZoomLock } from './use-page-zoom-lock';
 
 /** 화면이 시안보다 짧을 때 뷰파인더보다 먼저 줄어드는 여백입니다. 뷰파인더는 여백이 최소값에 닿은 뒤에야 줄어듭니다. */
 const SHRINK_FIRST = 'shrink-[100]';
@@ -158,8 +159,12 @@ function WebCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
 /** 앱의 네이티브 카메라를 뷰파인더 자리에 겹치고, 기기의 사진 촬영으로 찍습니다. 자리를 `size-full`로 잡으면 iOS가 높이에 테두리 두께를 더해, 영상이 아래쪽 테두리를 덮습니다. */
 function AppCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
   const [attempt, setAttempt] = useState(0);
-  const facing = toFacing(flipCount);
-  const { frameRef, status, isCapturing, capture } = useAppCamera({ facing, attempt, onCapture });
+  const { frameRef, status, isCapturing, capture } = useAppCamera({
+    facing: toFacing(flipCount),
+    openCount: flipCount + attempt,
+    onCapture,
+  });
+  usePageZoomLock();
 
   return (
     <CameraLayout
