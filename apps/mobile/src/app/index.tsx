@@ -77,7 +77,8 @@ export default function WebScreen() {
       />
       {cameraRequest ? (
         <NativeCamera
-          key={cameraRequest.session}
+          // session도 WebView의 key도 0부터 세므로, 접두사가 없으면 두 key가 겹친다
+          key={`camera-${cameraRequest.session}`}
           ref={cameraRef}
           session={cameraRequest.session}
           facing={cameraRequest.facing}
