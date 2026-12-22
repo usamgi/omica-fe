@@ -1,9 +1,7 @@
+import { PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from '@mission/shared';
+
 /** 뷰파인더와 같은 세로 3:4(가로 3, 세로 4)입니다. 11/25 회의에서 모든 사진 영역을 3:4로 정했습니다. */
 const PHOTO_ASPECT = 3 / 4;
-/** 올릴 사진의 긴 변 상한입니다. 상한이 없으면 기기 원본 크기가 그대로 올라갑니다. */
-const MAX_LONG_EDGE = 1600;
-/** 화질과 용량 사이에서 고른 값입니다. 긴 변 1600px 사진이 보통 1MB 안쪽으로 나옵니다. */
-const JPEG_QUALITY = 0.9;
 
 /** 영상에서 잘라 낼 영역과, 줄여서 만들 사진의 크기입니다. */
 export interface PhotoCrop {
@@ -25,7 +23,7 @@ export interface PhotoCrop {
 export function centerCrop(videoWidth: number, videoHeight: number): PhotoCrop {
   const width = Math.min(videoWidth, videoHeight * PHOTO_ASPECT);
   const height = width / PHOTO_ASPECT;
-  const scale = Math.min(1, MAX_LONG_EDGE / height);
+  const scale = Math.min(1, PHOTO_MAX_LONG_EDGE / height);
 
   return {
     x: (videoWidth - width) / 2,
@@ -75,7 +73,7 @@ export function capturePhoto(video: HTMLVideoElement, isMirrored: boolean): Prom
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('JPEG를 만들지 못함'))),
       'image/jpeg',
-      JPEG_QUALITY,
+      PHOTO_JPEG_QUALITY,
     );
   });
 }
