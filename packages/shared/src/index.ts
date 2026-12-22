@@ -5,4 +5,6 @@
  * 사용: import { ... } from '@mission/shared';
  */
 export { APP_USER_AGENT } from './app-user-agent';
+export { APP_CAMERA_EVENT, APP_CAMERA_USER_AGENT } from './camera-message';
+export type { AppCameraEvent, CameraFacing, CameraFrame, CameraRequest } from './camera-message';
 export type { StatusBarMessage, StatusBarStyle } from './status-bar-message';
