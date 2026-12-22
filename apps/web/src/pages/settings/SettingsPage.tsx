@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { LoginPageState } from '@/pages/login/login-state';
+import { useBlockedMembers } from '@/services/blocks/use-blocked-members';
 import { useEndSession } from '@/shared/auth/use-end-session';
-import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { AccountCard } from './AccountCard';
-import { useBlockedUsersStore } from './blocked/blocked-users-store';
+import { countBlockedUsers } from './blocked/blocked-user-mapper';
 import { NotificationCard } from './NotificationCard';
 
 const APP_VERSION = '1.0.0';
@@ -24,8 +24,7 @@ const APP_VERSION = '1.0.0';
  */
 export function SettingsPage() {
   const navigate = useNavigate();
-  const transitionNavigate = useTransitionNavigate();
-  const blockedCount = useBlockedUsersStore((state) => state.users.length);
+  const { data: blockedCount } = useBlockedMembers(countBlockedUsers);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
   const endSession = useEndSession();
 
@@ -44,9 +43,9 @@ export function SettingsPage() {
         <ListCard>
           <SettingsLinkRow
             label="차단 목록"
-            value={`${blockedCount}명`}
+            value={blockedCount === undefined ? undefined : `${blockedCount}명`}
             hasChevron
-            onClick={() => transitionNavigate('/settings/blocked')}
+            onClick={() => navigate('/settings/blocked')}
           />
         </ListCard>
         <ListCard>
