@@ -1,5 +1,7 @@
 /** 이모티콘을 붙인 사람. 꾹 누르면 말풍선에 보입니다 (ROM-04o). */
 export interface StickerAuthor {
+  /** 차단할 때 서버에 보내는 회원 id */
+  memberId: string;
   name: string;
   avatarUrl: string;
 }
@@ -36,6 +38,8 @@ export interface PhotoComment {
 export interface GroupPhoto {
   /** 같은 날 같은 그룹 안에서 겹치지 않는 값 */
   id: string;
+  /** 올린 사람의 회원 id. 차단할 때 씁니다. */
+  authorId: string;
   authorName: string;
   authorAvatarUrl: string;
   /** "2시간 전"처럼 화면에 그대로 보이는 문구 */

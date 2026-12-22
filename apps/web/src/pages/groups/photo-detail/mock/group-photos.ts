@@ -20,12 +20,16 @@ type PhotoExtra = Pick<GroupPhoto, 'timeText' | 'caption' | 'stickers'> & {
 };
 
 /** 나. 내가 붙이는 이모티콘의 말풍선에 보입니다. 내 정보 API가 붙기 전까지 씁니다. */
-const ME: StickerAuthor = { name: '지우', avatarUrl: me };
+const ME: StickerAuthor = { memberId: MY_ID, name: '지우', avatarUrl: me };
 
-const JONGYEON: StickerAuthor = { name: '종연', avatarUrl: jiho };
-const MINJI: StickerAuthor = { name: '민지', avatarUrl: minji };
-const GYEONGHYEON: StickerAuthor = { name: '경현', avatarUrl: gyeonghyeon };
-const SANGEUN: StickerAuthor = { name: '상은', avatarUrl: sangeun };
+const JONGYEON: StickerAuthor = { memberId: 'jongyeon', name: '종연', avatarUrl: jiho };
+const MINJI: StickerAuthor = { memberId: 'minji', name: '민지', avatarUrl: minji };
+const GYEONGHYEON: StickerAuthor = {
+  memberId: 'gyeonghyeon',
+  name: '경현',
+  avatarUrl: gyeonghyeon,
+};
+const SANGEUN: StickerAuthor = { memberId: 'sangeun', name: '상은', avatarUrl: sangeun };
 
 /** 시안 ROM-04의 이모티콘 자리를 사진 비율로 옮긴 값. 😮의 붙인 사람은 시안 ROM-04o 그대로입니다. */
 const CHRISTMAS_STICKERS: PhotoSticker[] = [
@@ -152,6 +156,7 @@ export function getMockGroupPhotos(groupId: string, date: string) {
     return [
       {
         id: slot.id,
+        authorId: slot.id,
         authorName: slot.name,
         authorAvatarUrl: slot.photo,
         url: slot.photo,
