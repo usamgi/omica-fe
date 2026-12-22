@@ -38,7 +38,12 @@ vi.mock('@/services/photos/photo-services', () => ({
   servFetchPhotoComments: vi.fn(),
 }));
 
+/** 가짜 사진의 날짜(2026-11-26)가 오늘인 한국 시간 낮 */
+const MISSION_DAY_NOON = new Date('2026-11-26T12:00:00+09:00');
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(MISSION_DAY_NOON);
   vi.mocked(servCreateReaction)
     .mockReset()
     .mockResolvedValue({
@@ -69,6 +74,7 @@ beforeEach(() => {
 
 afterEach(() => {
   dataState.override = null;
+  vi.useRealTimers();
 });
 
 function CurrentPath() {
@@ -808,30 +814,31 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응을 남길 수 있어요',
+      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
     );
     expect(currentSlide()).not.toHaveTextContent('🔥');
 
     await user.click(screen.getByRole('button', { name: '이모티콘 숨기기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응·한마디를 남길 수 있어요',
+      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
     );
     expect(screen.getByRole('button', { name: '이모티콘 숨기기' })).toBeInTheDocument();
   });
 
-  it('내가 안 올린 날의 사진은 가리고 반응 수를 보여 주며, 반응을 남기려 하면 막는다', async () => {
+  it('내가 안 올린 날의 사진은 가리고 올린 사람과 반응 수를 보여 주며, 반응을 남기려 하면 막는다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/college/photos/2026-11-26/chaewon');
 
     expect(currentSlide()).toHaveTextContent('내 사진을 올리면 열려요');
-    expect(currentSlide()).not.toHaveTextContent('채원');
+    expect(currentSlide()).toHaveTextContent('채원');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.queryByText(/내 이모티콘/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '사진에 한마디를 남겨보세요' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응·한마디를 남길 수 있어요',
+      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
     );
 
     await user.click(screen.getByRole('button', { name: /^댓글 \d+개$/ }));
@@ -846,6 +853,25 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '촬영하기' }));
 
     expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
+  });
+
+  it('지난 미션의 가려진 사진은 들어오자마자 반응과 댓글이 막혀 있다고 알리고, 촬영하기 없이 올릴 수 없다고 안내하며, 반응을 남기려 하면 막는다', async () => {
+    vi.setSystemTime(new Date('2026-11-27T00:00:00+09:00'));
+    const user = userEvent.setup();
+    renderPhoto('/groups/college/photos/2026-11-26/chaewon');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '지난 미션이라 반응과 댓글을 남길 수 없어요',
+    );
+    expect(currentSlide()).toHaveTextContent('지난 미션은 사진을 올릴 수 없어요');
+    expect(screen.queryByRole('button', { name: '촬영하기' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '지난 미션이라 반응과 댓글을 남길 수 없어요',
+    );
+    expect(currentSlide()).not.toHaveTextContent('🔥');
   });
 
   it('사진을 찾지 못하면 에러 안내를 보이고, 주소로 바로 들어왔으면 뒤로 가기가 그룹 상세로 간다', async () => {

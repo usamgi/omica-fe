@@ -5,6 +5,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
+import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
@@ -47,10 +48,10 @@ import { useGroupPhotoData } from './use-group-photo-data';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
-/** 가려진 사진에서 한마디·댓글·숨기기를 누를 때의 안내 (ROM-04k) */
-const LOCKED_MESSAGE = '내 사진을 올리면 반응·한마디를 남길 수 있어요';
-/** 가려진 사진에서 이모티콘 줄을 누를 때의 안내 (ROM-04k) */
-const LOCKED_REACTION_MESSAGE = '내 사진을 올리면 반응을 남길 수 있어요';
+/** 가려진 사진에서 이모티콘 줄, 한마디, 댓글, 숨기기를 누를 때의 안내 (ROM-04i) */
+const LOCKED_MESSAGE = '내 사진을 올리면 반응과 댓글을 남길 수 있어요';
+/** 지난 미션의 가려진 사진에서 누를 때의 안내. 지난 미션에는 사진을 올릴 수 없습니다 (ROM-04i2). */
+const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 댓글을 남길 수 없어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
 
@@ -99,6 +100,7 @@ export function GroupPhotoDetailPage() {
   const startIndex = data?.photos.findIndex(({ id }) => id === photoId) ?? -1;
   const goBack = useGoBack(`/groups/${groupId}`);
   useStatusBarStyle('light');
+  const [today] = useState(() => toKstDayKey(Date.now()));
 
   if (isPending) {
     return (
@@ -126,6 +128,7 @@ export function GroupPhotoDetailPage() {
       previousCommentCounts={data.previousCommentCounts}
       me={data.me}
       startIndex={startIndex}
+      isPastMission={date < today}
       onBack={goBack}
       // 사진 상세를 닫고 카메라로 간다. 카메라에서 뒤로 가면 그룹 상세다
       onShoot={() => navigate('/camera', { replace: true })}
@@ -144,6 +147,8 @@ interface PhotoDetailProps {
   /** 내가 붙이는 이모티콘과 남기는 댓글의 주인 */
   me: StickerAuthor;
   startIndex: number;
+  /** 지난 미션에는 사진을 올릴 수 없어 가려진 사진이 끝까지 잠깁니다. 촬영하기 대신 지난 미션 안내를 보입니다. */
+  isPastMission: boolean;
   onBack: () => void;
   onShoot: () => void;
 }
@@ -156,9 +161,11 @@ function PhotoDetail({
   previousCommentCounts,
   me,
   startIndex,
+  isPastMission,
   onBack,
   onShoot,
 }: PhotoDetailProps) {
+  const lockedMessage = isPastMission ? PAST_LOCKED_MESSAGE : LOCKED_MESSAGE;
   const [index, setIndex] = useState(startIndex);
   // 숨기기는 사진을 넘겨도 유지된다 (ROM-04j)
   const [isHidden, setIsHidden] = useState(false);
@@ -175,6 +182,11 @@ function PhotoDetail({
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
   const { toast, show: showToast } = usePhotoToast();
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
+  // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 댓글이 막혀 있다고 알린다
+  const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
+  useEffect(() => {
+    if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
+  }, [isPastLockedOnEnter, showToast]);
   const {
     commentsOf,
     previousCountOf,
@@ -219,7 +231,7 @@ function PhotoDetail({
 
   const toggleHidden = () => {
     if (photo.isLocked) {
-      showToast(LOCKED_MESSAGE);
+      showToast(lockedMessage);
       return;
     }
     setIsHidden(!isHidden);
@@ -228,7 +240,7 @@ function PhotoDetail({
 
   const attachSticker = (emoji: string, point: PhotoPoint, isDropped = false) => {
     if (photo.isLocked) {
-      showToast(LOCKED_REACTION_MESSAGE);
+      showToast(lockedMessage);
       return;
     }
     if (attach(photo.id, emoji, point, { isDropped }) === 'full') {
@@ -246,7 +258,7 @@ function PhotoDetail({
   };
 
   const openComments = () => {
-    if (photo.isLocked) showToast(LOCKED_MESSAGE);
+    if (photo.isLocked) showToast(lockedMessage);
     else setIsCommentsOpen(true);
   };
 
@@ -390,7 +402,7 @@ function PhotoDetail({
 
   // 다 찼으면 시트를 열지 않고 한도를 알린다 (ROM-04l)
   const openPicker = () => {
-    if (photo.isLocked) showToast(LOCKED_REACTION_MESSAGE);
+    if (photo.isLocked) showToast(lockedMessage);
     else if (countMyStickers(photo.stickers) >= MAX_MY_STICKERS) showToast(LIMIT_MESSAGE);
     else setIsPickerOpen(true);
   };
@@ -443,6 +455,7 @@ function PhotoDetail({
                 onPointerDown: stickerPress.startPress,
               }}
               onMore={(button) => setPhotoMenuAnchor(button.getBoundingClientRect())}
+              isPastMission={isPastMission}
               onShoot={onShoot}
             />
           )}
@@ -479,7 +492,7 @@ function PhotoDetail({
           </div>
           <PhotoInputBar
             commentCount={comments.length + previousCommentCount}
-            onLockedTap={photo.isLocked ? () => showToast(LOCKED_MESSAGE) : undefined}
+            onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
             onComments={openComments}
             onSend={sendComment}
             onRaisedChange={setIsRaised}

@@ -29,13 +29,15 @@ interface GroupPhotoSlideProps {
   interaction: StickerInteraction;
   /** ⋯를 누르면 그 버튼과 함께 불립니다. 사진 메뉴가 버튼 아래에 뜹니다 (ROM-04r1, 04t). */
   onMore: (button: HTMLElement) => void;
+  /** 가려진 사진에 촬영하기 대신 지난 미션 안내를 보입니다. */
+  isPastMission: boolean;
   onShoot: () => void;
 }
 
 /**
  * @description 사진 상세의 사진 카드 안. 사진, 올린 사람, 이모티콘, 한마디를 겹쳐 그립니다.
  *
- * @remarks 가려진 사진(ROM-04i)은 사진과 이모티콘을 흐리게 덮고 반응 수와 촬영하기를 올립니다. 카드 크기와 둥글기는 `PhotoCarousel`이 정합니다.
+ * @remarks 가려진 사진(ROM-04i)은 사진과 이모티콘을 흐리게 덮고 잠긴 이유, 반응 수, 촬영하기를 올립니다. 지난 미션(ROM-04i1)은 촬영하기가 없습니다. 카드 크기와 둥글기는 `PhotoCarousel`이 정합니다.
  */
 export function GroupPhotoSlide({
   photo,
@@ -43,6 +45,7 @@ export function GroupPhotoSlide({
   attached,
   interaction,
   onMore,
+  isPastMission,
   onShoot,
 }: GroupPhotoSlideProps) {
   const { isLocked } = photo;
@@ -88,17 +91,14 @@ export function GroupPhotoSlide({
           </div>
         ) : null}
       </div>
-      {isLocked ? (
-        <LockedOverlay photo={photo} onShoot={onShoot} />
-      ) : (
-        <div className="absolute top-5 left-5">
-          <PhotoAuthor
-            name={photo.authorName}
-            avatarUrl={photo.authorAvatarUrl}
-            timeText={photo.timeText}
-          />
-        </div>
-      )}
+      {isLocked ? <LockedOverlay photo={photo} onShoot={isPastMission ? null : onShoot} /> : null}
+      <div className="absolute top-5 left-5">
+        <PhotoAuthor
+          name={photo.authorName}
+          avatarUrl={photo.authorAvatarUrl}
+          timeText={photo.timeText}
+        />
+      </div>
       <button
         type="button"
         aria-label="사진 메뉴"
@@ -193,43 +193,50 @@ function TouchMark({ point }: { point: PhotoPoint }) {
 
 interface LockedOverlayProps {
   photo: GroupPhoto;
-  onShoot: () => void;
+  /** `null`이면 지난 미션이라 올릴 수 없다는 안내를 보이고 촬영하기를 그리지 않습니다. */
+  onShoot: (() => void) | null;
 }
 
-/** 가려진 사진의 덮개. 반응 수, 자물쇠, 안내, 촬영하기를 올립니다. */
+/** 가려진 사진의 덮개. 자물쇠, 잠긴 이유, 반응 수를 가운데에, 촬영하기를 아래에 올립니다. */
 function LockedOverlay({ photo, onShoot }: LockedOverlayProps) {
   return (
     <div className="absolute inset-0 bg-grey-opacity-300">
-      <p className="absolute top-5 left-1/2 flex h-9 -translate-x-1/2 items-center gap-3 rounded-full bg-grey-opacity-700 px-4 text-body-s-semibold text-white inset-ring inset-ring-white-opacity-100 backdrop-blur-400">
-        <span className="flex items-center gap-1">
-          <EmojiIcon />
-          <span className="sr-only">이모티콘</span>
-          {photo.stickers.length}
-        </span>
-        <span className="flex items-center gap-1">
-          <CommentIcon className="size-4" />
-          <span className="sr-only">댓글</span>
-          {photo.commentCount}
-        </span>
-      </p>
-      <div className="absolute inset-x-0 top-38 flex flex-col items-center gap-6">
+      <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center gap-6">
         <span className="flex size-16 items-center justify-center rounded-full bg-white-opacity-100 text-white inset-ring inset-ring-white-opacity-100 backdrop-blur-400">
           <LockIcon />
         </span>
         <div className="flex flex-col items-center gap-1 text-center">
-          <p className="text-title-name text-white">내 사진을 올리면 열려요</p>
+          <p className="text-title-name text-white">
+            {onShoot ? '내 사진을 올리면 열려요' : '지난 미션은 사진을 올릴 수 없어요'}
+          </p>
           <p className="text-body-s-medium text-grey-300">
-            오늘 한 장만 올리면 사진과 반응을 볼 수 있어요
+            {onShoot
+              ? '오늘의 키워드로 한 장 올리면 친구들 사진을 볼 수 있어요'
+              : '미션 시간이 끝나 친구들 사진은 잠겨 있어요'}
           </p>
         </div>
+        <p className="flex h-9 items-center gap-3 rounded-full bg-grey-opacity-700 px-4 text-body-s-semibold text-white inset-ring inset-ring-white-opacity-100 backdrop-blur-400">
+          <span className="flex items-center gap-1">
+            <EmojiIcon />
+            <span className="sr-only">이모티콘</span>
+            {photo.stickers.length}
+          </span>
+          <span className="flex items-center gap-1">
+            <CommentIcon className="size-4" />
+            <span className="sr-only">댓글</span>
+            {photo.commentCount}
+          </span>
+        </p>
+      </div>
+      {onShoot ? (
         <button
           type="button"
           onClick={onShoot}
-          className="h-12 w-37.5 rounded-full border border-grey-200 bg-white text-body-m-semibold text-grey-900"
+          className="absolute bottom-6 left-1/2 h-12 w-37.5 -translate-x-1/2 rounded-full border border-grey-200 bg-white text-body-m-semibold text-grey-900"
         >
           촬영하기
         </button>
-      </div>
+      ) : null}
     </div>
   );
 }
