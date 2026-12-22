@@ -1,5 +1,5 @@
 import type { RoomPhotoResponse } from '@/services/photos/photo-types';
-import type { RoomMemberResponse, RoomMissionResponse } from '@/services/rooms/rooms-types';
+import type { RoomMemberResponse } from '@/services/rooms/rooms-types';
 
 import type { GroupMember } from './group-list';
 
@@ -24,21 +24,10 @@ export type PhotoSlot =
   | { kind: 'photo'; id: string; name: string; photo: string; isLocked: boolean }
   | { kind: 'waiting'; id: string; name: string };
 
-/** `2026-11-25`를 날짜 탭의 `11/25`로 바꿉니다. */
-function toTabDate(date: string) {
+/** `2026-11-25`를 키워드 아래의 `11.25`로 바꿉니다. */
+export function formatMissionDate(date: string) {
   const [, month, day] = date.split('-');
-  return `${month}/${day}`;
-}
-
-/** 날짜 탭 아래 줄. 오늘이면 날짜 대신 `오늘`이라고 씁니다. */
-export function describeTab(mission: RoomMissionResponse) {
-  return `${mission.isToday ? '오늘' : toTabDate(mission.missionDate)} · ${mission.participantCount}명`;
-}
-
-/** 단어 아래 줄. `11. 25 미션 · 2명 참여` */
-export function describeWord(mission: RoomMissionResponse) {
-  const [, month, day] = mission.missionDate.split('-');
-  return `${month}. ${day} 미션 · ${mission.participantCount}명 참여`;
+  return `${month}.${day}`;
 }
 
 interface DaySlotsInput {
