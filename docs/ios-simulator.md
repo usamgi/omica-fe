@@ -6,14 +6,14 @@
 
 레포 루트에서 실행한다. 앱이 한 번 설치된 뒤로는 네이티브 쪽이 바뀌지 않는 한 `pnpm mobile`만 켜고 개발한다.
 
-| 스크립트                     | 하는 일                                                                                   | 쓰는 때                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `pnpm mobile`                | Metro만 켠다(`expo start`). 빌드하지 않고, 이미 설치된 앱을 연다. 터미널에서 `i`를 누른다 | 평소 개발. 앱이 이미 설치되어 있을 때                        |
-| `pnpm mobile:ios`            | 내 Mac에서 앱을 빌드해 시뮬레이터에 설치하고 Metro까지 켠다(`expo run:ios`)               | 처음 세팅, 아래 "다시 빌드해야 할 때"                        |
-| `pnpm mobile:ios:device`     | `mobile:ios`와 같지만 USB로 연결한 실제 iPhone에 설치한다(`expo run:ios --device`)        | 카메라처럼 시뮬레이터에서 안 되는 기능 확인. Apple 서명 필요 |
-| `pnpm mobile:android`        | Android 에뮬레이터에 빌드·설치·실행한다(`expo run:android`)                               | Android 확인                                                 |
-| `pnpm web`                   | 앱이 WebView로 띄우는 웹 개발 서버(`http://localhost:5173`)                               | 앱을 실행할 때 항상 함께 켠다                                |
-| `pnpm --filter mobile clean` | `ios/`, `android/`를 지우고 `app.json` 기준으로 다시 생성한다(`expo prebuild --clean`)    | 네이티브 설정이 꼬였을 때. 그 뒤 `pnpm mobile:ios`           |
+| 스크립트                 | 하는 일                                                                                                                         | 쓰는 때                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `pnpm mobile`            | Metro만 켠다(`expo start`). 빌드하지 않고, 이미 설치된 앱을 연다. 터미널에서 `i`를 누른다                                       | 평소 개발. 앱이 이미 설치되어 있을 때                        |
+| `pnpm mobile:ios`        | 내 Mac에서 앱을 빌드해 시뮬레이터에 설치하고 Metro까지 켠다(`expo run:ios`)                                                     | 처음 세팅, 아래 "다시 빌드해야 할 때"                        |
+| `pnpm mobile:ios:device` | `mobile:ios`와 같지만 USB로 연결한 실제 iPhone에 설치한다(`expo run:ios --device`)                                              | 카메라처럼 시뮬레이터에서 안 되는 기능 확인. Apple 서명 필요 |
+| `pnpm mobile:android`    | Android 에뮬레이터에 빌드·설치·실행한다(`expo run:android`)                                                                     | Android 확인                                                 |
+| `pnpm web`               | 앱이 WebView로 띄우는 웹 개발 서버(`http://localhost:5173`)                                                                     | 앱을 실행할 때 항상 함께 켠다                                |
+| `pnpm mobile:reset:ios`  | `ios/`를 지우고 `app.json` 기준으로 다시 생성한 뒤 빌드·설치·실행한다. Android는 `mobile:reset:android`, 둘 다는 `mobile:reset` | 네이티브 설정이 바뀌거나 꼬였을 때                           |
 
 ## 처음 한 번
 
@@ -94,7 +94,7 @@ pnpm mobile
 
 ## 다시 빌드해야 할 때
 
-아래가 바뀌었을 때만 `pnpm mobile:ios`를 다시 실행한다. 네이티브 설정이 꼬였으면 `pnpm --filter mobile clean`으로 `ios/`, `android/`를 지우고 다시 생성한 뒤 실행한다. EAS 빌드를 받아 쓰는 팀원이 있으면 바꾼 사람이 EAS에 새 빌드를 올리고 알린다.
+아래가 바뀌었을 때만 `pnpm mobile:reset:ios`를 실행한다. `pnpm mobile:ios`는 이미 있는 `ios/`를 그대로 써서 `app.json`에서 바꾼 권한이나 plugins가 들어가지 않는다. EAS 빌드를 받아 쓰는 팀원이 있으면 바꾼 사람이 EAS에 새 빌드를 올리고 알린다.
 
 - 네이티브 코드가 있는 패키지 추가·업데이트 (`expo install`로 설치한 것)
 - `apps/mobile/app.json`의 네이티브 설정 (번들 ID, 권한, plugins, 아이콘·스플래시)
