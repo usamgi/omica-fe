@@ -21,13 +21,25 @@ pnpm install
 ```
 
 ```bash
-pnpm mobile            # Expo 개발 서버
-pnpm web               # http://localhost:5173
-pnpm typecheck         # 전체 타입체크
-pnpm lint              # 전체 ESLint
-pnpm test              # 전체 Vitest
-pnpm format            # Prettier 일괄 적용
-pnpm pr                # 현재 브랜치를 push 하고 PR 열기 (docs/pr-guide.md)
+pnpm mobile                # Expo 개발 서버 (Metro만 켜기)
+pnpm mobile:ios            # iOS 시뮬레이터에 빌드·설치·실행
+pnpm mobile:ios:device     # USB로 연결한 iPhone에 빌드·설치·실행
+pnpm mobile:android        # Android 에뮬레이터에 빌드·설치·실행
+pnpm mobile:reset          # 네이티브 설정이 바뀌었을 때 ios/, android/를 새로 만들어 둘 다 실행
+pnpm mobile:reset:ios      # iOS만 새로 만들어 실행
+pnpm mobile:reset:android  # Android만 새로 만들어 실행
+pnpm mobile:install        # 앱에 네이티브 라이브러리 설치. 뒤에 패키지 이름을 붙인다
+pnpm mobile:testflight     # iOS staging 빌드를 TestFlight에 올리기 (docs/ios-release.md)
+pnpm mobile:apk            # 팀 테스트용 Android APK 빌드
+pnpm mobile:eas            # 그 밖의 EAS 명령. 뒤에 명령을 붙인다 (예: build:list -p ios)
+pnpm web                   # 웹 개발 서버 (http://localhost:5173)
+pnpm web:build             # 웹 배포용 빌드
+pnpm typecheck             # 전체 타입체크
+pnpm lint                  # 전체 ESLint
+pnpm format                # Prettier 일괄 적용
+pnpm format:check          # Prettier 검사만 하기
+pnpm pr                    # 현재 브랜치를 push 하고 PR 열기 (docs/pr-guide.md)
+pnpm test                  # 전체 Vitest
 ```
 
 ## 커밋
@@ -75,7 +87,7 @@ EOF
 
 - 앱 이름: 오늘의 미션 카메라 / 딥링크 스킴: `omica://`
 - 번들 ID: `com.omica.app` (iOS · Android)
-- 네이티브 라이브러리 추가 시 `pnpm --filter mobile exec expo install <패키지>` 로 SDK 호환 버전을 설치한다.
+- 네이티브 라이브러리 추가 시 `pnpm mobile:install <패키지>`로 SDK 호환 버전을 설치한다.
 - iOS 시뮬레이터 개발 환경은 `docs/ios-simulator.md`
 - 앱에서 웹 변경을 확인하는 방법(Android 포함)은 `docs/device-testing.md`
 - iOS 배포는 `docs/ios-release.md`

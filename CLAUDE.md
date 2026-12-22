@@ -17,6 +17,7 @@ pnpm 12 workspace, Node 22, TypeScript 6, Tailwind CSS 4, Vitest.
 ```bash
 pnpm mobile       # Expo 개발 서버
 pnpm web          # http://localhost:5173
+pnpm mobile:testflight  # iOS staging 빌드를 TestFlight에 올린다. 나머지 EAS 명령은 pnpm mobile:eas <명령>
 pnpm typecheck    # 전체 타입체크
 pnpm lint         # 전체 ESLint. 경고도 실패
 pnpm test         # 전체 Vitest
@@ -24,7 +25,7 @@ pnpm format       # Prettier
 pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .pr-body.md만 만든다
 ```
 
-네이티브 라이브러리는 `pnpm --filter mobile exec expo install <패키지>`로 설치한다. 작업을 마치기 전에 `pnpm typecheck`, `pnpm lint`, `pnpm test`를 돌린다.
+네이티브 라이브러리는 `pnpm mobile:install <패키지>`로 설치한다. 작업을 마치기 전에 `pnpm typecheck`, `pnpm lint`, `pnpm test`를 돌린다.
 
 ## 작업 원칙
 

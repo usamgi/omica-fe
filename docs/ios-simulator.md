@@ -35,8 +35,8 @@ EAS 빌드를 받거나 올릴 때만 필요하다. `pnpm mobile:ios`로 내 Mac
 3. 로그인한다
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest whoami   # Accounts에 usamgis-team이 보이면 된다
+pnpm mobile:eas login
+pnpm mobile:eas whoami   # Accounts에 usamgis-team이 보이면 된다
 ```
 
 ### 3. 환경변수
@@ -64,15 +64,13 @@ USB로 연결한 실제 iPhone에 설치하려면 `pnpm mobile:ios:device`를 �
 팀이 EAS에 올려 둔 최신 시뮬레이터 빌드를 받아 설치한다. 위 "2. Expo 팀 합류"가 되어 있어야 한다. 받는 것은 빌드 한도를 쓰지 않는다.
 
 ```bash
-cd apps/mobile
-npx eas-cli@latest build:run -p ios --profile development-simulator --latest
+pnpm mobile:eas build:run -p ios --profile development-simulator --latest
 ```
 
 EAS에 새 빌드를 올리는 명령은 아래와 같다. 무료 플랜은 iOS 빌드가 월 15회라 네이티브 쪽이 바뀌었을 때만 올린다.
 
 ```bash
-cd apps/mobile
-npx eas-cli@latest build -p ios --profile development-simulator
+pnpm mobile:eas build -p ios --profile development-simulator
 ```
 
 ## 매일 개발할 때
@@ -96,7 +94,7 @@ pnpm mobile
 
 아래가 바뀌었을 때만 `pnpm mobile:reset:ios`를 실행한다. `pnpm mobile:ios`는 이미 있는 `ios/`를 그대로 써서 `app.json`에서 바꾼 권한이나 plugins가 들어가지 않는다. EAS 빌드를 받아 쓰는 팀원이 있으면 바꾼 사람이 EAS에 새 빌드를 올리고 알린다.
 
-- 네이티브 코드가 있는 패키지 추가·업데이트 (`expo install`로 설치한 것)
+- 네이티브 코드가 있는 패키지 추가·업데이트 (`pnpm mobile:install`로 설치한 것)
 - `apps/mobile/app.json`의 네이티브 설정 (번들 ID, 권한, plugins, 아이콘·스플래시)
 - Expo SDK 업그레이드
 
@@ -108,4 +106,4 @@ pnpm mobile
 - **`build:run`이 빌드를 못 찾음:** `whoami`의 Accounts에 `usamgis-team`이 있는지 본다. 없으면 초대를 아직 수락하지 않았다
 - **`'오늘의 미션 카메라'에서 열겠습니까?` 창:** 열기를 누른다
 - **`pod install` 실패, `Unicode Normalization not appropriate for ASCII-8BIT`:** 터미널 언어 설정이 UTF-8이 아니다. `~/.zshrc`에 `export LANG=en_US.UTF-8`을 넣고 터미널을 다시 연 뒤 `pnpm mobile:ios`를 다시 실행한다
-- **고친 코드가 반영되지 않거나 모듈을 못 찾는다는 에러:** Metro 캐시를 지우고 다시 켠다. `pnpm --filter mobile start --clear`. Watchman을 설치해 썼다면 `watchman watch-del-all`도 한다
+- **고친 코드가 반영되지 않거나 모듈을 못 찾는다는 에러:** Metro 캐시를 지우고 다시 켠다. `pnpm mobile --clear`. Watchman을 설치해 썼다면 `watchman watch-del-all`도 한다
