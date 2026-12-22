@@ -7,7 +7,15 @@ import { centerCropRect } from '@/lib/camera-zoom';
 const MAX_LONG_EDGE = 1600;
 const JPEG_QUALITY = 0.9;
 
-/** 한 장 찍어, 미리보기를 확대한 비율(`crop`)만큼 가운데를 잘라 내고 긴 변 1600px 이하의 JPEG로 줄이고 base64로 돌려줍니다. 찍거나 줄이지 못하면 던집니다. */
+/**
+ * @description 한 장 찍어 화면에 보이던 부분만 담은 JPEG를 만듭니다.
+ *
+ * @param camera 준비를 마친 카메라
+ * @param crop 미리보기를 확대한 비율. 1이면 자르지 않습니다.
+ * @returns 앞에 `data:`가 붙지 않은 base64
+ * @throws 찍거나 줄이지 못하면 라이브러리의 에러를 그대로 던집니다.
+ * @internal
+ */
 export async function takePhoto(camera: CameraView, crop: number) {
   const picture = await camera.takePictureAsync({ quality: 1 });
 

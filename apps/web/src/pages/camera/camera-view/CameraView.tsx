@@ -102,6 +102,7 @@ function toFacing(flipCount: number): Facing {
 
 interface CameraLayoutProps extends ViewfinderProps, ControllerProps {}
 
+/** 웹 카메라와 앱 카메라가 함께 쓰는 배치입니다. 영상은 `children`으로 받습니다. */
 function CameraLayout({ status, onRetry, children, ...controller }: CameraLayoutProps) {
   return (
     <>
