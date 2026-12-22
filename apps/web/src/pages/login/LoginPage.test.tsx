@@ -64,7 +64,21 @@ describe('LoginPage', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('그냥 들어오면 완료 팝업을 띄우지 않는다', () => {
+  it('이메일을 받지 못해 돌아오면 동의를 안내하는 팝업을 띄우고, 확인을 누르면 닫는다', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { isEmailRequired: true } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('alertdialog', { name: '이메일 동의가 필요해요' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '확인' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('그냥 들어오면 팝업을 띄우지 않는다', () => {
     renderWithRouter(<LoginPage />);
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
