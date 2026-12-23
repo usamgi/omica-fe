@@ -4,7 +4,15 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY": "e99e80d00b8e52be166167172bf4eee1",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "523164893964-ue3gq7f662rqukm7ekcfvmv4i70fc54p.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "523164893964-4udjsa61aqqrudm4rt25le22ltk93pgj.apps.googleusercontent.com"
+      }
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal"
     },
@@ -15,6 +23,7 @@
       }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -30,6 +39,7 @@
       }
     },
     "production": {
+      "extends": "base",
       "android": {
         "buildType": "app-bundle"
       },
