@@ -1,13 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { boardRange } from './board-layout';
 import { BoardViewport } from './BoardViewport';
+
+const RANGE = boardRange(6);
 
 function renderWithCard() {
   const onOpen = vi.fn();
   render(
-    <BoardViewport>
+    <BoardViewport range={RANGE}>
       <button type="button" onClick={onOpen}>
         친구 사진
       </button>
@@ -21,6 +24,12 @@ function renderWithCard() {
 function stubPointerCapture() {
   HTMLElement.prototype.setPointerCapture ??= () => undefined;
   vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => undefined);
+}
+
+/** jsdom은 크기를 0으로 주므로 시안 화면 크기로 채웁니다. 이동 한계가 화면 크기에서 나옵니다. */
+function stubScreenSize() {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(402);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(874);
 }
 
 describe('BoardViewport', () => {
@@ -126,25 +135,30 @@ describe('BoardViewport', () => {
   });
 
   it('다른 화면에 다녀오면 보던 자리에서 시작하고, 되돌리지 않으면 처음 자리에서 시작한다', async () => {
+    stubScreenSize();
     const boardOf = (container: HTMLElement) =>
       container.querySelector<HTMLElement>('[data-intro="board"] > div');
-    const first = render(<BoardViewport>칸</BoardViewport>);
+    const first = render(<BoardViewport range={RANGE}>칸</BoardViewport>);
     const homeTransform = boardOf(first.container)?.style.transform;
     const target = first.getByText('칸');
     await userEvent.pointer([
       { keys: '[TouchA>]', target, coords: { clientX: 0, clientY: 0 } },
-      { pointerName: 'TouchA', target, coords: { clientX: 200, clientY: 150 } },
-      { keys: '[/TouchA]', target, coords: { clientX: 200, clientY: 150 } },
+      { pointerName: 'TouchA', target, coords: { clientX: 40, clientY: 30 } },
+      { keys: '[/TouchA]', target, coords: { clientX: 40, clientY: 30 } },
     ]);
     const movedTransform = boardOf(first.container)?.style.transform;
     expect(movedTransform).not.toBe(homeTransform);
     first.unmount();
 
-    const restored = render(<BoardViewport canRestoreView>칸</BoardViewport>);
+    const restored = render(
+      <BoardViewport range={RANGE} canRestoreView>
+        칸
+      </BoardViewport>,
+    );
     expect(boardOf(restored.container)?.style.transform).toBe(movedTransform);
     restored.unmount();
 
-    const fresh = render(<BoardViewport>칸</BoardViewport>);
+    const fresh = render(<BoardViewport range={RANGE}>칸</BoardViewport>);
     expect(boardOf(fresh.container)?.style.transform).toBe(homeTransform);
   });
 });
@@ -200,5 +214,118 @@ describe('BoardViewport 끄는 중 표시 (하단 탭 바가 보고 숨는다)',
     ]);
 
     expect(draggingMark()).toBeNull();
+  });
+});
+
+describe('BoardViewport 새 고리', () => {
+  const zoomOf = (container: HTMLElement) => {
+    const board = container.querySelector<HTMLElement>('[data-intro="board"] > div');
+
+    return Number(/scale\((.+)\)/.exec(board?.style.transform ?? '')?.[1]);
+  };
+
+  beforeEach(() => {
+    stubPointerCapture();
+    stubScreenSize();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('고리가 늘면 한눈에 들어오게 줄이고, 같은 고리에 사진만 늘면 그대로 둔다', () => {
+    const { container, rerender } = render(<BoardViewport range={boardRange(5)}>칸</BoardViewport>);
+    rerender(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+    expect(zoomOf(container)).toBe(1);
+
+    rerender(<BoardViewport range={boardRange(7)}>칸</BoardViewport>);
+
+    expect(zoomOf(container)).toBeCloseTo(0.448, 3);
+  });
+
+  it('손가락이 닿아 있는 동안에는 고리가 늘어도 보던 배율을 지킨다', async () => {
+    const { container, rerender } = render(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+    await userEvent.pointer({ keys: '[TouchA>]', target: screen.getByText('칸') });
+
+    rerender(<BoardViewport range={boardRange(7)}>칸</BoardViewport>);
+
+    expect(zoomOf(container)).toBe(1);
+  });
+
+  it.each([
+    ['같은 고리의 사진이', 5, 6],
+    ['첫 친구 사진이', 0, 1],
+  ])('줄이는 중에 %s 와도 목표 배율까지 간다', (_label, before, after) => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    vi.stubGlobal('cancelAnimationFrame', () => {
+      frames.length = 0;
+    });
+    const { container, rerender } = render(
+      <BoardViewport range={boardRange(before)}>칸</BoardViewport>,
+    );
+    fireEvent.wheel(screen.getByText('칸'), { deltaY: 1000 });
+    frames.shift()?.(0);
+
+    rerender(<BoardViewport range={boardRange(after)}>칸</BoardViewport>);
+    while (frames.length > 0) frames.shift()?.(0);
+
+    expect(zoomOf(container)).toBe(0.75);
+  });
+
+  it('고리가 줄어 가장 작은 배율이 커지면 그 배율로 올린다', () => {
+    const { container, rerender } = render(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+    rerender(<BoardViewport range={boardRange(7)}>칸</BoardViewport>);
+
+    rerender(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+
+    expect(zoomOf(container)).toBe(0.75);
+  });
+
+  describe('손가락이 닿아 있는 동안 고리가 줄면', () => {
+    /** 둘째 고리가 열려 0.45배로 줄어드는 전환까지 끝난 판입니다. */
+    function renderShrunkBoard() {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      const view = render(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+      view.rerender(<BoardViewport range={boardRange(7)}>칸</BoardViewport>);
+      now.mockReturnValue(1000);
+
+      return {
+        container: view.container,
+        shrinkRing: () => view.rerender(<BoardViewport range={boardRange(6)}>칸</BoardViewport>),
+      };
+    }
+
+    it('짧게 눌렀다 떼도 새 가장 작은 배율로 맞춘다', async () => {
+      const user = userEvent.setup();
+      const { container, shrinkRing } = renderShrunkBoard();
+      const target = screen.getByText('칸');
+
+      await user.pointer({ keys: '[TouchA>]', target });
+      shrinkRing();
+      expect(zoomOf(container)).toBeCloseTo(0.448, 3);
+      await user.pointer({ keys: '[/TouchA]', target });
+
+      expect(zoomOf(container)).toBe(0.75);
+    });
+
+    it('두 손가락 중 하나만 남아 있었어도 마저 떼면 새 가장 작은 배율로 맞춘다', () => {
+      const { container, shrinkRing } = renderShrunkBoard();
+      const target = screen.getByText('칸');
+      const first = { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 100 };
+      const second = { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 200 };
+
+      fireEvent.pointerDown(target, first);
+      fireEvent.pointerDown(target, second);
+      fireEvent.pointerUp(target, first);
+      shrinkRing();
+      expect(zoomOf(container)).toBeCloseTo(0.448, 3);
+      fireEvent.pointerUp(target, second);
+
+      expect(zoomOf(container)).toBe(0.75);
+    });
   });
 });

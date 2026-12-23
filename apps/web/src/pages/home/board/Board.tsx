@@ -7,6 +7,7 @@ import {
   BOARD_HEIGHT,
   BOARD_SLOTS,
   BOARD_WIDTH,
+  boardRange,
   type BoardSlot,
   INVITE_SLOT,
   placeFriendPhotos,
@@ -27,6 +28,59 @@ function revealDelay(slot: BoardSlot) {
   const distance = Math.hypot(slot.x - MY_SLOT.x, slot.y - MY_SLOT.y);
 
   return REVEAL_START_MS + (distance / REVEAL_SPREAD_DISTANCE_PX) * REVEAL_SPREAD_MS;
+}
+
+/** 새 고리의 칸은 이만큼 기다린 뒤, 오른쪽부터 왼쪽으로 각도(라디안)마다 이만큼씩 늦게 나타납니다. */
+const RING_CELL_START_MS = 100;
+const RING_CELL_SPREAD_MS = 45;
+/** 새 고리의 칸이 가운데 쪽으로 이만큼 당겨진 자리에서 밀려 나옵니다. */
+const RING_CELL_PULL_RATIO = 0.09;
+
+/** 새로 열린 고리의 칸이 언제 어디서 밀려 나올지를 `ring-cell` 모션에 넘깁니다. */
+function ringCellStyle(slot: BoardSlot) {
+  const dx = slot.x - MY_SLOT.x;
+  const dy = slot.y - MY_SLOT.y;
+
+  return {
+    '--ring-cell-from': `${-dx * RING_CELL_PULL_RATIO}px ${-dy * RING_CELL_PULL_RATIO}px`,
+    animationDelay: `${RING_CELL_START_MS + Math.abs(Math.atan2(dy, dx)) * RING_CELL_SPREAD_MS}ms`,
+  } as CSSProperties;
+}
+
+/** 새 고리가 열리기 전의 고리를 돌려줍니다. 이보다 바깥에 있는 것만 나타나는 모션을 틉니다. 처음 그릴 때와 고리가 줄 때는 지금 고리와 같거나 커서 모션이 없습니다. */
+function useSettledRadius(radius: number) {
+  const [shown, setShown] = useState({ radius, settled: radius });
+  if (radius !== shown.radius) setShown({ radius, settled: shown.radius });
+
+  return shown.settled;
+}
+
+interface EmptySlotsProps {
+  radius: number;
+  settledRadius: number;
+  hasInvite: boolean;
+}
+
+/** 그리는 고리 안의 빈 칸들. 사진이 놓인 자리에도 깔려 있습니다. */
+function EmptySlots({ radius, settledRadius, hasInvite }: EmptySlotsProps) {
+  const slots = BOARD_SLOTS.slice(1).filter(
+    (slot) => slot.ring <= radius && (!hasInvite || slot !== INVITE_SLOT),
+  );
+
+  return slots.map((slot) => {
+    const isOpening = slot.ring > settledRadius;
+
+    return (
+      <FixedSlot key={slot.index} slot={slot}>
+        <div
+          className={isOpening ? 'motion-safe:animate-ring-cell' : ''}
+          style={isOpening ? ringCellStyle(slot) : undefined}
+        >
+          <EmptyCard />
+        </div>
+      </FixedSlot>
+    );
+  });
 }
 
 interface FixedSlotProps {
@@ -221,7 +275,7 @@ interface BoardProps {
  * @description 오늘의 키워드로 찍은 사진이 벌집 모양으로 모이는 프레임 보드
  *
  * @remarks
- * 내 칸이 가운데이고 친구 사진은 최근 순으로 가까운 고리부터 채웁니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다. 친구 사진에 달린 반응은 그 위로 하나씩 뿅 떠오르고, 누르면 그 사진을 누른 것과 같습니다.
+ * 친구 사진은 최근 순으로 가까운 고리부터 채우고, 빈 칸과 격자선은 마지막 사진이 있는 고리까지만 그립니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다. 친구 사진에 달린 반응은 그 위로 하나씩 뿅 떠오르고, 누르면 그 사진을 누른 것과 같습니다.
  * @internal
  * @name Board
  */
@@ -235,16 +289,13 @@ export function Board({
 }: BoardProps) {
   const { friendSlots, hasInvite } = placeFriendPhotos(board.friendPhotos.length);
   const [initialIds] = useState(() => new Set(board.friendPhotos.map(({ id }) => id)));
-  const emptySlots = BOARD_SLOTS.slice(1).filter((slot) => !hasInvite || slot !== INVITE_SLOT);
+  const { radius } = boardRange(board.friendPhotos.length);
+  const settledRadius = useSettledRadius(radius);
 
   return (
     <div className="relative" style={BOARD_SIZE}>
-      <BoardGrid />
-      {emptySlots.map((slot) => (
-        <FixedSlot key={slot.index} slot={slot}>
-          <EmptyCard />
-        </FixedSlot>
-      ))}
+      <BoardGrid radius={radius} settledRadius={settledRadius} />
+      <EmptySlots radius={radius} settledRadius={settledRadius} hasInvite={hasInvite} />
       <FixedSlot slot={INVITE_SLOT} isIntroCell={hasInvite}>
         <InviteMotion isShown={hasInvite}>
           <InviteCard onInvite={onInvite} />

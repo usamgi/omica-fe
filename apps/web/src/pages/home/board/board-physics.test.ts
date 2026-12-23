@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import { boardRange, CARD_HEIGHT, CARD_WIDTH, CENTER_X, CENTER_Y } from './board-layout';
 import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  CARD_HEIGHT,
-  CARD_WIDTH,
-  CENTER_X,
-  CENTER_Y,
-} from './board-layout';
-import {
+  type BoardBounds,
   MAX_ZOOM,
   MIN_ZOOM,
   clampToBounds,
   getBounds,
   glideStep,
   homeView,
+  minZoomOf,
   nextDoubleTapZoom,
+  openedRingView,
   releaseVelocity,
   rubberBand,
   zoomAt,
@@ -33,28 +29,90 @@ describe('homeView', () => {
   });
 });
 
-describe('getBounds', () => {
-  it('화면 가운데가 프레임 보드의 왼쪽 위 끝과 오른쪽 아래 끝 사이에 머문다', () => {
-    const bounds = getBounds(SCREEN, 0.5);
+/** 고리마다 그 고리를 채우는 친구 수입니다. */
+const FRIENDS = { one: 6, two: 18, three: 29 };
 
-    expect(bounds.maxX).toBe(SCREEN.x / 2);
-    expect(bounds.maxY).toBe(SCREEN.y / 2);
-    expect(bounds.minX).toBe(SCREEN.x / 2 - BOARD_WIDTH * 0.5);
-    expect(bounds.minY).toBe(SCREEN.y / 2 - BOARD_HEIGHT * 0.5);
+describe('getBounds', () => {
+  const reachOf = (friends: number) => getBounds(SCREEN, 1, boardRange(friends)).reach;
+
+  it('1배에서 시안 표의 거리만큼 움직인다', () => {
+    expect(reachOf(FRIENDS.one)).toEqual({ x: 80, y: 112 });
+    expect(reachOf(FRIENDS.two)).toEqual({ x: 240, y: 320 });
+    expect(reachOf(FRIENDS.three)).toEqual({ x: 400, y: 528 });
   });
 
-  it('처음 위치는 범위 안이다', () => {
-    const view = homeView(SCREEN);
+  it('좌우 끝에서는 육각형 모서리만큼 상하로 덜 움직인다', () => {
+    const cornerReach = (friends: number) => {
+      const bounds = getBounds(SCREEN, 1, boardRange(friends));
+      const { center } = bounds;
+      const corner = clampToBounds({ x: center.x + 9999, y: center.y + 9999, zoom: 1 }, bounds);
 
-    expect(clampToBounds(view, getBounds(SCREEN, 1))).toEqual(view);
+      return Math.round(corner.y - center.y);
+    };
+
+    expect([FRIENDS.one, FRIENDS.two, FRIENDS.three].map(cornerReach)).toEqual([111, 212, 313]);
+  });
+
+  it('초대 칸만 있으면 좌우로 움직이지 않는다', () => {
+    expect(reachOf(0)).toEqual({ x: 0, y: 112 });
+  });
+
+  it('처음 위치는 움직일 수 있는 범위의 가운데다', () => {
+    const view = homeView(SCREEN);
+    const bounds = getBounds(SCREEN, 1, boardRange(FRIENDS.one));
+
+    expect(bounds.center).toEqual({ x: view.x, y: view.y });
+    expect(clampToBounds(view, bounds)).toEqual(view);
+  });
+});
+
+describe('minZoomOf', () => {
+  const minZoom = (friends: number, screen = SCREEN) => minZoomOf(screen, boardRange(friends));
+
+  it('그리는 고리가 단어 카드와 탭 바 사이에 다 들어오는 배율이다', () => {
+    expect(minZoom(FRIENDS.one)).toBe(0.75);
+    expect(minZoom(FRIENDS.two)).toBeCloseTo(0.448, 3);
+  });
+
+  it('고리가 많거나 화면이 작아도 0.4배보다, 화면이 커도 1배보다 벗어나지 않는다', () => {
+    expect(minZoom(60)).toBe(MIN_ZOOM);
+    expect(minZoom(FRIENDS.one, { x: 320, y: 400 })).toBe(MIN_ZOOM);
+    expect(minZoom(FRIENDS.one, { x: 2000, y: 2000 })).toBe(1);
+  });
+});
+
+describe('openedRingView', () => {
+  it('새 고리가 한눈에 들어오게 줄이고 새 사진 쪽 끝을 보여 준다', () => {
+    const range = boardRange(19);
+    const view = openedRingView(SCREEN, range);
+    const { center, reach } = getBounds(SCREEN, view.zoom, range);
+
+    expect(view.zoom).toBe(minZoomOf(SCREEN, range));
+    expect(reach.x).toBeGreaterThan(0);
+    expect(view.x).toBe(center.x + reach.x);
+    expect(view.y).toBe(center.y);
   });
 });
 
 describe('rubberBand', () => {
-  it('범위 안이면 그대로, 밖이면 넘은 만큼의 0.35배만 간다', () => {
-    expect(rubberBand(50, 0, 100)).toBe(50);
-    expect(rubberBand(200, 0, 100)).toBe(135);
-    expect(rubberBand(-100, 0, 100)).toBe(-35);
+  const bounds = getBounds(SCREEN, 1, boardRange(FRIENDS.one));
+  const { center, reach } = bounds;
+
+  it('범위 안이면 손가락을 그대로 따라간다', () => {
+    const view = { x: center.x + 50, y: center.y - 40, zoom: 1 };
+
+    expect(rubberBand(view, bounds)).toEqual(view);
+  });
+
+  it('범위 밖이면 조금만 따라가고 아무리 끌어도 24px를 넘지 않는다', () => {
+    const excess = (distance: number) =>
+      rubberBand({ x: center.x + reach.x + distance, y: center.y, zoom: 1 }, bounds).x -
+      (center.x + reach.x);
+
+    expect(excess(10)).toBeGreaterThan(0);
+    expect(excess(10)).toBeLessThan(4);
+    expect(excess(60)).toBeGreaterThan(excess(10));
+    expect(excess(5000)).toBeLessThanOrEqual(24);
   });
 });
 
@@ -64,17 +122,17 @@ describe('zoomAt', () => {
     const anchor = { x: 120, y: 340 };
     const boardPoint = { x: (anchor.x - view.x) / view.zoom, y: (anchor.y - view.y) / view.zoom };
 
-    const zoomed = zoomAt(view, 1.5, anchor);
+    const zoomed = zoomAt(view, 1.5, anchor, MIN_ZOOM);
 
     expect(zoomed.x + boardPoint.x * zoomed.zoom).toBeCloseTo(anchor.x);
     expect(zoomed.y + boardPoint.y * zoomed.zoom).toBeCloseTo(anchor.y);
   });
 
-  it('배율을 0.4배에서 2배 사이로 자른다', () => {
+  it('배율을 가장 작은 배율과 2배 사이로 자른다', () => {
     const view = { x: 0, y: 0, zoom: 1 };
 
-    expect(zoomAt(view, 5, { x: 0, y: 0 }).zoom).toBe(MAX_ZOOM);
-    expect(zoomAt(view, 0.1, { x: 0, y: 0 }).zoom).toBe(MIN_ZOOM);
+    expect(zoomAt(view, 5, { x: 0, y: 0 }, 0.75).zoom).toBe(MAX_ZOOM);
+    expect(zoomAt(view, 0.1, { x: 0, y: 0 }, 0.75).zoom).toBe(0.75);
   });
 });
 
@@ -104,7 +162,11 @@ describe('releaseVelocity', () => {
 });
 
 describe('glideStep', () => {
-  const bounds = { minX: -1000, maxX: 1000, minY: -1000, maxY: 1000 };
+  const bounds: BoardBounds = {
+    center: { x: 0, y: 0 },
+    reach: { x: 1000, y: 1000 },
+    cornerStart: 1000,
+  };
 
   it('속도만큼 움직이고 점점 느려지다 멈춘다', () => {
     let step = glideStep({ x: 0, y: 0, zoom: 1 }, { x: 1, y: 0 }, bounds, 16);
@@ -121,8 +183,8 @@ describe('glideStep', () => {
   });
 
   it('범위 밖에서는 안보다 훨씬 빨리 멈춘다', () => {
-    const outside = { minX: 1000, maxX: 2000, minY: -1000, maxY: 1000 };
-    const framesToStop = (range: typeof bounds) => {
+    const outside = { ...bounds, center: { x: 1500, y: 0 }, reach: { x: 500, y: 1000 } };
+    const framesToStop = (range: BoardBounds) => {
       let step = glideStep({ x: 0, y: 0, zoom: 1 }, { x: 1, y: 0 }, range, 16);
       let frames = 1;
       while (!step.isStopped) {
@@ -138,9 +200,14 @@ describe('glideStep', () => {
 
 describe('nextDoubleTapZoom', () => {
   it('0.75배보다 크면 0.5배로 줄이고, 아니면 1배로 돌아온다', () => {
-    expect(nextDoubleTapZoom(1)).toBe(0.5);
-    expect(nextDoubleTapZoom(2)).toBe(0.5);
-    expect(nextDoubleTapZoom(0.75)).toBe(1);
-    expect(nextDoubleTapZoom(0.4)).toBe(1);
+    expect(nextDoubleTapZoom(1, MIN_ZOOM)).toBe(0.5);
+    expect(nextDoubleTapZoom(2, MIN_ZOOM)).toBe(0.5);
+    expect(nextDoubleTapZoom(0.75, MIN_ZOOM)).toBe(1);
+    expect(nextDoubleTapZoom(0.4, MIN_ZOOM)).toBe(1);
+  });
+
+  it('가장 작은 배율이 0.5배보다 크면 그 배율과 1배를 오간다', () => {
+    expect(nextDoubleTapZoom(1, 0.8)).toBe(0.8);
+    expect(nextDoubleTapZoom(0.8, 0.8)).toBe(1);
   });
 });

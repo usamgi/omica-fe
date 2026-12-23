@@ -9,6 +9,7 @@ import { useGroupCreateStore } from '@/pages/group-create/group-create-store';
 import { HomeScreen } from './HomeScreen';
 
 vi.mock('./board', () => ({
+  boardRange: () => ({ radius: 1, isInviteOnly: true, lastSide: 'right' }),
   BoardViewport: ({ children }: { children: ReactNode }) => children,
   Board: ({ onInvite }: { onInvite: () => void }) => (
     <button type="button" onClick={onInvite}>
