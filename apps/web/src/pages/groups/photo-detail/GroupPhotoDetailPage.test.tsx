@@ -93,19 +93,25 @@ function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
-/** 그룹 상세에서 사진을 눌러 들어온 것처럼 그린다. `isDirect`면 주소로 바로 들어온 것이다. */
+/**
+ * 그룹 상세에서 사진을 눌러 들어온 것처럼 그린다. `isDirect`면 주소로 바로 들어온 것이다.
+ * 돌려주는 `refetch`는 서버에서 다시 읽은 것처럼 `dataState`로 다시 그린다.
+ */
 function renderPhoto(path: string, { isDirect = false } = {}) {
   const entries = isDirect ? [path] : ['/previous', path];
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const tree = () => (
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Routes>
           <Route path="/groups/:groupId/photos/:date/:photoId" element={<GroupPhotoDetailPage />} />
           <Route path="*" element={<CurrentPath />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(tree());
+  return { refetch: () => rerender(tree()) };
 }
 
 /** 사진 카드 위에서 손가락을 `from`에서 `to`까지 가로로 밀었다 뗍니다. */
@@ -988,6 +994,33 @@ describe('GroupPhotoDetailPage', () => {
       '지난 미션이라 반응과 댓글을 남길 수 없어요',
     );
     expect(currentSlide()).not.toHaveTextContent('🔥');
+  });
+
+  it('보던 마지막 사진이 서버에서 빠지면 남은 앞 사진을 보인다', async () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const last = data.photos.at(-1)!;
+    const before = data.photos.at(-2)!;
+    const { refetch } = renderPhoto(`/groups/company/photos/2026-11-26/${last.id}`);
+    expect(currentSlide()).toHaveTextContent(last.authorName);
+
+    dataState.override = {
+      data: { ...data, photos: data.photos.slice(0, -1) },
+      isPending: false,
+      error: null,
+    };
+    refetch();
+
+    expect(currentSlide()).toHaveTextContent(before.authorName);
+  });
+
+  it('연 뒤에 서버에서 사진이 모두 빠지면 에러 안내를 보인다', () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const { refetch } = renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    dataState.override = { data: { ...data, photos: [] }, isPending: false, error: null };
+    refetch();
+
+    expect(screen.getByRole('heading', { name: '앗, 문제가 생겼어요' })).toBeInTheDocument();
   });
 
   it('사진을 찾지 못하면 에러 안내를 보이고, 주소로 바로 들어왔으면 뒤로 가기가 그룹 상세로 간다', async () => {

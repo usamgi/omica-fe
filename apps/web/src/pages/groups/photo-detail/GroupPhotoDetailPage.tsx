@@ -117,7 +117,8 @@ export function GroupPhotoDetailPage() {
     );
   }
 
-  if (!data || (startIndex < 0 && !hasOpened)) {
+  // 연 뒤에 서버에서 사진이 모두 빠졌으면 볼 것이 없으므로 에러 안내로 바꾼다
+  if (!data || data.photos.length === 0 || (startIndex < 0 && !hasOpened)) {
     return (
       <main className={SCREEN}>
         <TopBar mode="dark" onBack={goBack} />
@@ -235,7 +236,9 @@ function PhotoDetail({
     },
     [],
   );
-  const photo = photos[index];
+  // 보던 사진이 서버에서 빠져 목록이 짧아지면 남은 마지막(앞) 사진을 보인다
+  const currentIndex = Math.min(index, photos.length - 1);
+  const photo = photos[currentIndex];
   const comments = commentsOf(photo.id);
   const previousCommentCount = previousCountOf(photo.id);
 
@@ -334,7 +337,7 @@ function PhotoDetail({
 
   // 빠진 사진 자리에는 다음 사진이, 마지막이었으면 이전 사진이 온다 (ROM-04t3)
   const showRemaining = (remaining: number, message: string) => {
-    setIndex(Math.min(index, remaining - 1));
+    setIndex(Math.min(currentIndex, remaining - 1));
     showToast(message);
   };
 
@@ -374,7 +377,9 @@ function PhotoDetail({
         // 보던 사진이 빠졌으면 그 사진의 댓글 시트도 닫는다
         if (photo.authorId === memberId) closeComments();
         // 앞쪽 사진이 빠져도 보던 사진에 머문다
-        const keptBefore = photos.slice(0, index).filter((item) => item.authorId !== memberId);
+        const keptBefore = photos
+          .slice(0, currentIndex)
+          .filter((item) => item.authorId !== memberId);
         setIndex(Math.min(keptBefore.length, kept.length - 1));
         showToast(message);
       },
@@ -476,7 +481,7 @@ function PhotoDetail({
         <PhotoCarousel
           items={photos}
           getKey={({ id }) => id}
-          index={index}
+          index={currentIndex}
           onIndexChange={setIndex}
           renderSlide={(item) => (
             <GroupPhotoSlide
@@ -499,7 +504,7 @@ function PhotoDetail({
       </div>
       {/* 남는 높이를 채워 이모티콘 줄과 입력 줄을 화면 아래로 붙인다 */}
       <div className="flex-1">
-        <PageIndicator count={photos.length} current={index} />
+        <PageIndicator count={photos.length} current={currentIndex} />
       </div>
       {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. 댓글 시트가 열리면 사라진다 (ROM-04d) */}
       <div
