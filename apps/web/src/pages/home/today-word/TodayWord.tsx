@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { type ReactNode, type Ref, type RefObject, useImperativeHandle } from 'react';
 
 import type { TodayMission } from '@/pages/home/home-types';
 import { ChevronDownIcon } from '@/shared/icons';
@@ -10,7 +10,15 @@ import { useFold } from './use-fold';
 /** 접기 버튼은 16px 꺾쇠뿐이라 손가락으로 누르기 어렵습니다. 모양은 그대로 두고 보이지 않는 누름 영역만 사방 8px씩 넓혀 32×32로 만듭니다. */
 const FOLD_TOUCH_AREA = "after:absolute after:-inset-2 after:content-['']";
 
+/** 카드 밖에서 단어 카드를 다루는 손잡이 */
+export interface TodayWordHandle {
+  /** 카드를 칩으로 접습니다. 이미 접혔거나 접고 펴는 중이면 아무 일도 하지 않습니다. */
+  fold: () => void;
+}
+
 interface TodayWordProps {
+  /** 판을 끌기 시작할 때 카드를 접으려고 화면이 붙입니다. */
+  ref?: Ref<TodayWordHandle>;
   /** 오늘의 키워드. 아직 없으면 `null`이고 안내 문구를 보여 줍니다. */
   mission: TodayMission | null;
   /**
@@ -26,14 +34,20 @@ interface TodayWordProps {
  * @description 오늘의 키워드와 자정까지 남은 시간을 보여 주는 카드
  *
  * @remarks
- * 카드 아래에 내 그룹/커뮤니티 전환 버튼이 붙고, 접으면 단어 칩과 작은 전환 버튼으로 바뀝니다. 단어 칩을 누르면 다시 펼쳐집니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다.
+ * 접으면 단어 칩과 작은 전환 버튼으로 바뀌고, 칩을 누르면 다시 펼쳐집니다. 판을 끌기 시작하면 화면이 `ref`의 `fold`로 접습니다. 접은 상태는 기억하지 않아 화면을 열 때마다 `isInitiallyFolded`대로 시작합니다.
  * @internal
  * @name TodayWord
  */
-export function TodayWord({ mission, isInitiallyFolded = false, onCommunity }: TodayWordProps) {
+export function TodayWord({
+  ref,
+  mission,
+  isInitiallyFolded = false,
+  onCommunity,
+}: TodayWordProps) {
   const {
     isFolded,
     fold,
+    foldQuietly,
     unfold,
     cardRef,
     contentRef,
@@ -42,15 +56,10 @@ export function TodayWord({ mission, isInitiallyFolded = false, onCommunity }: T
     wideSwitchRef,
     foldButtonRef,
   } = useFold(isInitiallyFolded);
+  useImperativeHandle(ref, () => ({ fold: () => void foldQuietly() }));
   const timeText = `${useCountdown()} 남음`;
 
-  if (!mission) {
-    return (
-      <p className="rounded-3xl bg-white p-4 text-body-s-medium text-grey-500 shadow-400">
-        오늘의 키워드가 아직 없어요
-      </p>
-    );
-  }
+  if (!mission) return <MissingWord />;
 
   return (
     <div className="relative">
@@ -79,6 +88,14 @@ export function TodayWord({ mission, isInitiallyFolded = false, onCommunity }: T
         />
       </ExpandedStack>
     </div>
+  );
+}
+
+function MissingWord() {
+  return (
+    <p className="rounded-3xl bg-white p-4 text-body-s-medium text-grey-500 shadow-400">
+      오늘의 키워드가 아직 없어요
+    </p>
   );
 }
 

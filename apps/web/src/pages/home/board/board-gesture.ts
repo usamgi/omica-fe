@@ -56,6 +56,7 @@ interface GestureState {
   screen: HTMLElement;
   /** 지금 그리는 고리. 이동 한계와 가장 작은 배율이 여기서 나옵니다. */
   range: BoardRange;
+  onDragStart: () => void;
   /** 화면 px을 시안 px로 바꾸는 비율. 계산은 모두 시안 px로 하고 그릴 때만 곱합니다. */
   fitScale: number;
   board: HTMLElement;
@@ -252,6 +253,7 @@ function markMoved(state: GestureState, event: PointerEvent) {
   press.isMoved = true;
   state.screen.setPointerCapture(event.pointerId);
   state.screen.toggleAttribute('data-dragging', true);
+  state.onDragStart();
 }
 
 function onPointerMove(state: GestureState, event: PointerEvent) {
@@ -465,6 +467,8 @@ interface BoardGestureOptions {
   canRestoreView: boolean;
   /** 처음 그리는 고리. 바뀌면 돌려받은 `changeRange`로 알립니다. */
   range: BoardRange;
+  /** 손가락이 6px 넘게 움직여 끌기가 시작될 때마다 한 번 불립니다. 두 손가락 확대에는 불리지 않습니다. */
+  onDragStart: () => void;
 }
 
 /**
@@ -486,6 +490,7 @@ export function attachBoardGesture(
   const state: GestureState = {
     screen,
     range: options.range,
+    onDragStart: options.onDragStart,
     fitScale,
     board,
     view: startView(screen, fitScale, options),

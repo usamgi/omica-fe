@@ -9,15 +9,16 @@ const RANGE = boardRange(6);
 
 function renderWithCard() {
   const onOpen = vi.fn();
+  const onDragStart = vi.fn();
   render(
-    <BoardViewport range={RANGE}>
+    <BoardViewport range={RANGE} onDragStart={onDragStart}>
       <button type="button" onClick={onOpen}>
         친구 사진
       </button>
     </BoardViewport>,
   );
 
-  return { onOpen, card: screen.getByRole('button', { name: '친구 사진' }) };
+  return { onOpen, onDragStart, card: screen.getByRole('button', { name: '친구 사진' }) };
 }
 
 /** jsdom에는 포인터 캡처가 없어, 끌기가 시작될 때 부르는 `setPointerCapture`를 빈 함수로 채웁니다. */
@@ -214,6 +215,41 @@ describe('BoardViewport 끄는 중 표시 (하단 탭 바가 보고 숨는다)',
     ]);
 
     expect(draggingMark()).toBeNull();
+  });
+});
+
+describe('BoardViewport 끌기 시작 알림 (홈이 단어 카드를 접는다)', () => {
+  beforeEach(() => {
+    stubPointerCapture();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('끄는 동안 여러 번 움직여도 한 번만 알린다', async () => {
+    const { card, onDragStart } = renderWithCard();
+
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 130, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 180, clientY: 100 } },
+      { keys: '[/TouchA]', target: card, coords: { clientX: 180, clientY: 100 } },
+    ]);
+
+    expect(onDragStart).toHaveBeenCalledOnce();
+  });
+
+  it('조금 흔들린 탭에는 알리지 않는다', async () => {
+    const { card, onDragStart } = renderWithCard();
+
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 103, clientY: 102 } },
+      { keys: '[/TouchA]', target: card, coords: { clientX: 103, clientY: 102 } },
+    ]);
+
+    expect(onDragStart).not.toHaveBeenCalled();
   });
 });
 

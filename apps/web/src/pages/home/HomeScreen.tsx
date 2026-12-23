@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type Dispatch,
+  type Ref,
   type RefObject,
   lazy,
   type SetStateAction,
@@ -22,7 +23,7 @@ import type { BoardPhoto, HomeBoard, TodayMission } from './home-types';
 import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
 import { photoDetailPath } from './photo-detail-path';
-import { TodayWord } from './today-word';
+import { TodayWord, type TodayWordHandle } from './today-word';
 import { useDayChangeCount } from './use-day-change-count';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
@@ -41,6 +42,8 @@ function useNotReadyToast() {
 }
 
 interface HomeHeaderProps {
+  /** 판을 끌기 시작할 때 단어 카드를 접는 손잡이 */
+  ref: Ref<TodayWordHandle>;
   mission: TodayMission | null;
   hasNewNotification: boolean;
   /** 친구가 없으면 단어 카드를 접은 채로 시작합니다. 다만 인트로는 늘 카드가 3:4로 펼쳐지는 장면부터 보여야 해서, 인트로를 트는 진입이면 친구가 없어도 펼친 채 시작합니다. */
@@ -50,7 +53,7 @@ interface HomeHeaderProps {
 }
 
 /** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
-function HomeHeader({ mission, hasNewNotification, hasNoFriends, intro }: HomeHeaderProps) {
+function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: HomeHeaderProps) {
   const { isEntry, dayChangeCount } = intro;
   const showNotReady = useNotReadyToast();
 
@@ -59,6 +62,7 @@ function HomeHeader({ mission, hasNewNotification, hasNoFriends, intro }: HomeHe
       <HomeTopBar hasNewNotification={hasNewNotification} />
       <div className="px-4">
         <TodayWord
+          ref={ref}
           key={`${hasNoFriends ? 'no-friends' : 'friends'}-${dayChangeCount}`}
           mission={mission}
           isInitiallyFolded={hasNoFriends && !isEntry && dayChangeCount === 0}
@@ -72,6 +76,8 @@ function HomeHeader({ mission, hasNewNotification, hasNoFriends, intro }: HomeHe
 interface BoardAreaProps {
   /** 그릴 보드와, 보낸 사진이 이번에 내려앉는지. 내려앉을 때는 보던 자리가 아니라 처음 자리에서 시작합니다. */
   landing: ReturnType<typeof useSentShotLanding>;
+  /** 끌기가 시작될 때마다 한 번 불립니다. */
+  onDragStart: () => void;
   /** 열린 사진이든 가려진 사진이든 누르면 그 사진으로 불립니다. */
   onOpenPhoto: (photo: BoardPhoto) => void;
   /** 친구 초대 칸을 누르면 불립니다. */
@@ -79,12 +85,16 @@ interface BoardAreaProps {
 }
 
 /** 끌고 확대하는 화면과 그 안의 프레임 보드. 이동 한계는 친구 사진 수를 따릅니다. */
-function BoardArea({ landing, onOpenPhoto, onInvite }: BoardAreaProps) {
+function BoardArea({ landing, onDragStart, onOpenPhoto, onInvite }: BoardAreaProps) {
   const navigate = useTransitionNavigate();
   const { shownBoard, landingCount, isLanding } = landing;
 
   return (
-    <BoardViewport canRestoreView={!isLanding} range={boardRange(shownBoard.friendPhotos.length)}>
+    <BoardViewport
+      canRestoreView={!isLanding}
+      range={boardRange(shownBoard.friendPhotos.length)}
+      onDragStart={onDragStart}
+    >
       <Board
         board={shownBoard}
         shotCount={landingCount}
@@ -216,12 +226,19 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
   const startCreateRoom = useStartCreateRoom();
   const addRoom = useAddRoomSheet();
   const mainRef = useRef<HTMLElement>(null);
+  const wordRef = useRef<TodayWordHandle>(null);
   const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding, keyword);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
-      <BoardArea landing={landing} onOpenPhoto={openPhoto} onInvite={addRoom.open} />
+      <BoardArea
+        landing={landing}
+        onDragStart={() => wordRef.current?.fold()}
+        onOpenPhoto={openPhoto}
+        onInvite={addRoom.open}
+      />
       <HomeHeader
+        ref={wordRef}
         mission={mission}
         hasNewNotification={hasNewNotification}
         hasNoFriends={shownBoard.friendCount === 0}
