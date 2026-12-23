@@ -25,6 +25,7 @@ import { useIntro, willPlayIntro } from './intro';
 import { photoDetailPath } from './photo-detail-path';
 import { TodayWord, type TodayWordHandle } from './today-word';
 import { useDayChangeCount } from './use-day-change-count';
+import { useDepartingPhotos } from './use-departing-photos';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
 /** 가짜 데이터처럼 들어갈 사진 상세가 없을 때와 아직 없는 커뮤니티 판을 고를 때, 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
@@ -87,16 +88,18 @@ interface BoardAreaProps {
 /** 끌고 확대하는 화면과 그 안의 프레임 보드. 이동 한계는 친구 사진 수를 따릅니다. */
 function BoardArea({ landing, onDragStart, onOpenPhoto, onInvite }: BoardAreaProps) {
   const navigate = useTransitionNavigate();
-  const { shownBoard, landingCount, isLanding } = landing;
+  const { landingCount, isLanding } = landing;
+  const { board, departingIds } = useDepartingPhotos(landing.shownBoard);
 
   return (
     <BoardViewport
       canRestoreView={!isLanding}
-      range={boardRange(shownBoard.friendPhotos.length)}
+      range={boardRange(board.friendPhotos.length)}
       onDragStart={onDragStart}
     >
       <Board
-        board={shownBoard}
+        board={board}
+        departingIds={departingIds}
         shotCount={landingCount}
         onShoot={() => navigate('/camera')}
         onOpenPhoto={onOpenPhoto}

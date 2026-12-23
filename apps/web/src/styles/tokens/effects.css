@@ -20,6 +20,8 @@
   --ease-screen: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-card-arrive: card-arrive 550ms var(--ease-pop) both;
+  /* 홈에서 친구가 지운 사진이 사라질 때 */
+  --animate-card-leave: card-leave 260ms ease-in forwards;
   --animate-shoot-pulse: shoot-pulse 1.6s ease-in-out infinite;
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   --animate-shot-flash: shot-flash 450ms ease-out;
@@ -246,6 +248,13 @@
       opacity: 1;
     }
     100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes card-leave {
+    to {
+      transform: scale(0.4);
       opacity: 0;
     }
   }

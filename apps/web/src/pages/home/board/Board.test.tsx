@@ -20,10 +20,15 @@ const photo = (id: number): BoardPhoto => ({
 const photosUntil = (last: number) =>
   Array.from({ length: last }, (_, index) => photo(last - index));
 
-function boardWith(friendPhotos: BoardPhoto[], myPhoto: BoardPhoto | null = null) {
+function boardWith(
+  friendPhotos: BoardPhoto[],
+  departingIds = new Set<string>(),
+  myPhoto: BoardPhoto | null = null,
+) {
   return (
     <Board
       board={{ myPhoto, friendPhotos, friendCount: friendPhotos.length }}
+      departingIds={departingIds}
       onShoot={vi.fn()}
       onOpenPhoto={vi.fn()}
       onOpenLockedPhoto={vi.fn()}
@@ -70,6 +75,16 @@ describe('Board 친구 사진 자리', () => {
     expect(placeOf(5)).toEqual(fourth);
   });
 
+  it('사라지는 중인 사진은 누를 수 없고 나머지 자리는 그대로다', () => {
+    const { rerender } = render(boardWith(photosUntil(4)));
+    const before = [1, 2, 4].map(placeOf);
+
+    rerender(boardWith(photosUntil(4), new Set(['p3'])));
+
+    expect(screen.getByRole('button', { name: /친구3/ }).closest('[inert]')).not.toBeNull();
+    expect([1, 2, 4].map(placeOf)).toEqual(before);
+  });
+
   it('60장이 넘으면 가장 오래된 사진이 빠지고 나머지가 당겨진다', () => {
     const { rerender } = render(boardWith(photosUntil(MAX_FRIEND_PHOTOS)));
     expect(placeOf(1)).toEqual([-158, 104]);
@@ -82,11 +97,11 @@ describe('Board 친구 사진 자리', () => {
 });
 
 describe('Board가 반응 층에 넘기는 카드', () => {
-  it('친구 사진은 최근 순이고 내 사진은 맨 뒤다', () => {
-    render(boardWith(photosUntil(3), { ...photo(0), id: 'me' }));
+  it('친구 사진은 최근 순이고, 내 사진은 맨 뒤이고, 사라지는 중인 사진은 빠진다', () => {
+    render(boardWith(photosUntil(4), new Set(['p3']), { ...photo(0), id: 'me' }));
 
     const cards = vi.mocked(ReactionLayer).mock.lastCall?.[0].cards;
 
-    expect(cards?.map((card) => card.photo.id)).toEqual(['p3', 'p2', 'p1', 'me']);
+    expect(cards?.map((card) => card.photo.id)).toEqual(['p4', 'p2', 'p1', 'me']);
   });
 });

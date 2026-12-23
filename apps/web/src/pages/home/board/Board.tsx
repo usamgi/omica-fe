@@ -177,10 +177,13 @@ interface PhotoSlotProps {
   slot: BoardSlot;
   /** 처음 그린 뒤에 새로 들어온 사진 */
   isNew: boolean;
+  /** 친구가 지워 작아지며 사라지는 중인지. 그동안은 누를 수 없습니다. */
+  isDeparting: boolean;
   children: ReactNode;
 }
 
-function PhotoSlot({ slot, isNew, children }: PhotoSlotProps) {
+function PhotoSlot({ slot, isNew, isDeparting, children }: PhotoSlotProps) {
+  const arriveMotion = isNew ? 'motion-safe:animate-card-arrive' : '';
   const style: CSSProperties = {
     transform: `translate(${slot.x}px, ${slot.y}px)`,
     transitionDelay: `${slot.ring * PUSH_DELAY_PER_RING_MS}ms`,
@@ -190,9 +193,10 @@ function PhotoSlot({ slot, isNew, children }: PhotoSlotProps) {
     <div
       className="absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none"
       style={style}
+      inert={isDeparting}
     >
       <div
-        className={isNew ? 'motion-safe:animate-card-arrive' : ''}
+        className={isDeparting ? 'motion-safe:animate-card-leave' : arriveMotion}
         {...introCellAttributes(slot)}
       >
         {children}
@@ -207,6 +211,7 @@ interface FriendPhotoSlotsProps {
   slots: BoardSlot[];
   /** 처음 그릴 때 있던 사진 id. 그 뒤에 들어온 사진만 커지며 나타납니다. */
   initialIds: ReadonlySet<string>;
+  departingIds: ReadonlySet<string>;
   onOpenPhoto: (photo: BoardPhoto) => void;
   onOpenLockedPhoto: (photo: BoardPhoto) => void;
 }
@@ -216,6 +221,7 @@ function FriendPhotoSlots({
   photos,
   slots,
   initialIds,
+  departingIds,
   onOpenPhoto,
   onOpenLockedPhoto,
 }: FriendPhotoSlotsProps) {
@@ -224,7 +230,7 @@ function FriendPhotoSlots({
     const isNew = !initialIds.has(photo.id);
 
     return (
-      <PhotoSlot key={photo.id} slot={slot} isNew={isNew}>
+      <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isDeparting={departingIds.has(photo.id)}>
         <FriendPhotoCard
           photo={photo}
           onOpen={onOpenPhoto}
@@ -240,7 +246,7 @@ function FriendPhotoSlots({
  * @description 반응 층에 넘길 카드와 보이는 카드 수를 셀 사진 칸
  *
  * @remarks
- * 촬영 후(내 사진이 있으면)에는 내 칸도 뿅을 띄우고 셉니다. 반응 층이 맨 앞 카드로 새 친구 사진을 알아보므로, 친구 카드는 최근 순으로 되돌리고 내 칸은 맨 뒤에 둡니다.
+ * 촬영 후(내 사진이 있으면)에는 내 칸도 뿅을 띄우고 셉니다. 반응 층이 맨 앞 카드로 새 친구 사진을 알아보므로, 친구 카드는 최근 순으로 되돌리고 내 칸은 맨 뒤에 둡니다. 사라지는 중인 사진에는 띄우지 않습니다.
  */
 function reactionTargets(
   { myPhoto }: HomeBoard,
@@ -259,6 +265,8 @@ function reactionTargets(
 
 interface BoardProps {
   board: HomeBoard;
+  /** 친구가 지워 사라지는 중인 사진 id. 다 사라지면 호출부가 `board`에서 뺍니다. */
+  departingIds: ReadonlySet<string>;
   /** 촬영하기 칸을 누르면 불립니다. */
   onShoot: () => void;
   /** 열린 사진을 누르면 그 사진으로 불립니다. */
@@ -281,6 +289,7 @@ interface BoardProps {
  */
 export function Board({
   board,
+  departingIds,
   onShoot,
   onOpenPhoto,
   onOpenLockedPhoto,
@@ -289,7 +298,9 @@ export function Board({
 }: BoardProps) {
   const { friendSlots, hasInvite } = placeFriendPhotos(board.friendPhotos.length);
   const photos = board.friendPhotos.slice(0, friendSlots.length).reverse();
-  const friendCards = photos.map((photo, index) => ({ photo, slot: friendSlots[index] }));
+  const stayingCards = photos
+    .map((photo, index) => ({ photo, slot: friendSlots[index] }))
+    .filter(({ photo }) => !departingIds.has(photo.id));
   const [initialIds] = useState(() => new Set(board.friendPhotos.map(({ id }) => id)));
   const { radius } = boardRange(board.friendPhotos.length);
   const settledRadius = useSettledRadius(radius);
@@ -307,6 +318,7 @@ export function Board({
         photos={photos}
         slots={friendSlots}
         initialIds={initialIds}
+        departingIds={departingIds}
         onOpenPhoto={onOpenPhoto}
         onOpenLockedPhoto={onOpenLockedPhoto}
       />
@@ -317,7 +329,7 @@ export function Board({
         onOpenPhoto={onOpenPhoto}
       />
       <ReactionLayer
-        {...reactionTargets(board, friendCards, shotCount)}
+        {...reactionTargets(board, stayingCards, shotCount)}
         onOpen={(photo) => (photo.isOpen ? onOpenPhoto(photo) : onOpenLockedPhoto(photo))}
       />
     </div>
