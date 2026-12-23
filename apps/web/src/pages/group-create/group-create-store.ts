@@ -12,6 +12,8 @@ interface GroupCreateState {
   selectEmoji: (emoji: string) => void;
   setNickname: (nickname: string) => void;
   setCreatedRoom: (room: RoomCreateResponse) => void;
+  /** 이름, 이모지, 닉네임을 비웁니다. 닉네임 화면은 이름이 비면 처음으로 돌려보내므로, 그 화면을 떠난 뒤에 부릅니다. */
+  clearInputs: () => void;
 }
 
 /** 그룹 만들기는 이름, 대표 이모지, 닉네임 화면을 차례로 지나므로 입력을 화면 밖에 둡니다. */
@@ -24,4 +26,5 @@ export const useGroupCreateStore = create<GroupCreateState>()((set) => ({
   selectEmoji: (emoji) => set({ emoji }),
   setNickname: (nickname) => set({ nickname }),
   setCreatedRoom: (createdRoom) => set({ createdRoom }),
+  clearInputs: () => set({ name: '', emoji: null, nickname: '' }),
 }));
