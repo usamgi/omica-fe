@@ -28,7 +28,7 @@ const NOT_FOUND_STATUS = 404;
  *
  * @remarks
  * 홈 상단의 종으로 들어옵니다. 알림(`GET /notifications`)을 오늘, 어제, 이전으로 묶어 최근 것부터 보여 줍니다. 그날 내가 사진을 안 올렸으면 친구 사진 썸네일을 흐리게 가립니다.
- * 알림을 처음 받으면 모두 읽음(`PATCH /notifications/read-all`)으로 바꾸고 홈 종의 점을 다시 읽습니다. 이번에 보는 동안에는 들어올 때 안 읽었던 알림에 점을 남깁니다.
+ * 들어온 뒤 알림을 새로 받으면 모두 읽음(`PATCH /notifications/read-all`)으로 바꾸고 홈 종의 점을 다시 읽습니다. 이번에 보는 동안에는 들어올 때 안 읽었던 알림에 점을 남깁니다.
  * 사진 알림을 누르면 사진 상세를 읽어 올린 날짜로 그룹 사진 상세에 가고, 새 멤버와 그룹 이름 변경은 그 그룹으로 갑니다. 볼 수 없는 알림은 이동 없이 토스트로 알립니다(NOT-01e).
  * @internal
  * @name NotificationsPage
@@ -40,12 +40,12 @@ export function NotificationsPage() {
   const notifications = useQuery(notificationQueries.list());
   const readAll = useReadAllNotifications();
   const [now] = useState(() => new Date());
-  // 처음 받은 목록에서 안 읽은 알림을 붙잡아 둔다. 모두 읽음 뒤에 다시 읽어도 이번에는 점이 보인다.
+  // 새로 받은 목록에서 안 읽은 알림을 붙잡아 둔다. 모두 읽음 뒤에 다시 읽어도 이번에는 점이 보인다.
   const [unreadIdsAtEntry, setUnreadIdsAtEntry] = useState<ReadonlySet<number> | null>(null);
   const goBack = useGoBack('/home');
 
-  // 처음 받은 목록을 그리는 렌더에서 한 번만 붙잡는다
-  if (unreadIdsAtEntry === null && notifications.data) {
+  // 캐시에 남은 지난번 목록은 읽음 상태가 옛것이라, 들어온 뒤 새로 받은 목록에서 한 번만 붙잡는다
+  if (unreadIdsAtEntry === null && notifications.isSuccess && notifications.isFetchedAfterMount) {
     const unread = notifications.data.content.filter((item) => !item.isRead);
     setUnreadIdsAtEntry(new Set(unread.map((item) => item.notificationId)));
   }

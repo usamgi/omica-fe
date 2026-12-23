@@ -47,25 +47,25 @@ function notification(overrides: Partial<NotificationResponse>): NotificationRes
   };
 }
 
+function page(content: NotificationResponse[]) {
+  return { content, page: 0, size: 100, totalElements: content.length, totalPages: 1 };
+}
+
 function serveNotifications(content: NotificationResponse[]) {
-  vi.mocked(servFetchNotifications).mockResolvedValue({
-    content,
-    page: 0,
-    size: 100,
-    totalElements: content.length,
-    totalPages: 1,
-  });
+  vi.mocked(servFetchNotifications).mockResolvedValue(page(content));
 }
 
 function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
-function renderNotifications() {
+/** @param lastVisit 지난번에 들어왔을 때 받아 캐시에 남은 알림 */
+function renderNotifications(lastVisit?: NotificationResponse[]) {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  if (lastVisit) queryClient.setQueryData(notificationQueries.list().queryKey, page(lastVisit));
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/home', '/notifications']} initialIndex={1}>
@@ -177,6 +177,32 @@ describe('NotificationsPage', () => {
     await findRow('지수님이 오늘의 사진을 올렸어요');
 
     expect(servReadAllNotifications).not.toHaveBeenCalled();
+  });
+
+  it('지난번에 읽은 알림에는 다시 들어왔을 때 점이 없다', async () => {
+    serveNotifications([
+      notification({ notificationId: 2, type: 'COMMENT', isRead: true }),
+      notification({ notificationId: 1, isRead: true }),
+    ]);
+    renderNotifications([notification({ notificationId: 1, isRead: false })]);
+
+    await findRow('지수님이 댓글을 남겼어요');
+
+    expect(screen.queryByText('새 알림')).not.toBeInTheDocument();
+    expect(servReadAllNotifications).not.toHaveBeenCalled();
+  });
+
+  it('다시 들어온 사이에 온 알림에는 점을 붙이고 모두 읽음으로 바꾼다', async () => {
+    serveNotifications([
+      notification({ notificationId: 2, type: 'COMMENT', isRead: false }),
+      notification({ notificationId: 1, isRead: true }),
+    ]);
+    renderNotifications([notification({ notificationId: 1, isRead: true })]);
+
+    expect(
+      within(await findRow('지수님이 댓글을 남겼어요')).getByText('새 알림'),
+    ).toBeInTheDocument();
+    await vi.waitFor(() => expect(servReadAllNotifications).toHaveBeenCalledTimes(1));
   });
 
   it('알림이 없으면 빈 상태 안내를 보여 준다', async () => {
