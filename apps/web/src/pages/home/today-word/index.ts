@@ -1,1 +1,1 @@
-export { TodayWord } from './TodayWord';
+export { TodayWord, type TodayWordHandle } from './TodayWord';

@@ -1,13 +1,14 @@
 import {
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
+  type BoardRange,
   CARD_HEIGHT,
   CARD_WIDTH,
   CENTER_X,
   CENTER_Y,
+  COLUMN_STEP,
+  ROW_STEP,
 } from './board-layout';
 
-/** 가장 작게 줄인 배율. 폰 폭에 칸이 여섯 열쯤 보입니다. */
+/** 고리가 많아도 이보다 작게 줄이지 않는 배율. 폰 폭에 칸이 여섯 열쯤 보입니다. */
 export const MIN_ZOOM = 0.4;
 /** 가장 크게 키운 배율입니다. */
 export const MAX_ZOOM = 2;
@@ -16,8 +17,21 @@ export const ZOOMED_OUT_BELOW = 0.6;
 
 /** 처음 열면 내 칸의 가운데가 화면 가운데보다 이만큼 아래에 옵니다. 위에 단어 카드가 있어서입니다. */
 const MY_CARD_BELOW_CENTER_PX = 30;
-/** 한계 밖으로 끌 때 손가락을 따라오는 비율입니다. */
+/** 한계 밖으로 끌 때 손가락을 따라오는 비율과, 아무리 끌어도 넘지 않는 거리입니다. */
 const RUBBER_BAND_RATIO = 0.35;
+const RUBBER_BAND_MAX_PX = 24;
+/** 양옆 여백을 더한 폭입니다. */
+const SIDE_SPACE_PX = 32;
+/** 위의 단어 카드와 아래 탭 바가 덮는 높이입니다. */
+const COVERED_HEIGHT_PX = 412;
+/** 1배에서 맨 끝 칸이 화면 가장자리에 더 가까이 올 수 있게 한계를 넓혀 주는 거리입니다. */
+const EDGE_ALLOWANCE = { x: 32, y: 36 } as const;
+/** 시안 표의 이동 한계가 이 단위로 반올림한 값입니다. 반올림하지 않으면 표와 1~4px씩 어긋납니다. */
+const BOUND_STEP_PX = 8;
+/** 가장 작은 배율과 1배가 거의 같을 때 0으로 나누지 않게 하는 값입니다. */
+const MIN_ZOOM_SPAN = 0.01;
+/** 가장 작은 배율에 있는지 볼 때 허용하는 오차입니다. */
+const ZOOM_TOLERANCE = 0.001;
 /** 관성이 줄어드는 시간 상수. iOS 스크롤과 비슷한 느낌입니다. */
 const GLIDE_TIME_CONSTANT_MS = 325;
 /** 한계 밖으로 미끄러질 때의 시간 상수. 짧아서 금방 멈춥니다. */
@@ -34,7 +48,7 @@ const STALE_RELEASE_MS = 80;
 const MIN_VELOCITY_SPAN_MS = 16;
 /** 두 번 탭할 때 이보다 크면 줄이고, 아니면 1배로 돌아옵니다. */
 const DOUBLE_TAP_SHRINK_ABOVE = 0.75;
-/** 두 번 탭으로 줄일 때의 배율. 한눈에 보기 단계에 들어갑니다. */
+/** 두 번 탭으로 줄일 때의 배율. 가장 작은 배율이 이보다 크면 거기까지만 줄입니다. */
 const DOUBLE_TAP_SHRUNK_ZOOM = 0.5;
 
 /** 프레임 보드의 이동과 배율. `x`, `y`는 화면 왼쪽 위에서 프레임 보드 왼쪽 위까지의 거리입니다. */
@@ -50,12 +64,14 @@ export interface Point {
   y: number;
 }
 
-/** 프레임 보드가 움직일 수 있는 범위. 화면 가운데가 프레임 보드 안에 머뭅니다. */
+/** 프레임 보드가 움직일 수 있는 범위. 벌집이 육각형이라 좌우로 갈수록 상하로 갈 수 있는 거리가 줄어듭니다. */
 export interface BoardBounds {
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
+  /** 내 칸이 처음 자리에 오는 이동 */
+  center: Point;
+  /** 가운데에서 좌우, 상하로 갈 수 있는 거리 */
+  reach: Point;
+  /** 가운데에서 좌우로 이만큼 간 뒤부터 상하 거리가 줄어듭니다. */
+  cornerStart: number;
 }
 
 /** 손가락이 지나간 자리와 시각입니다. */
@@ -65,6 +81,14 @@ export interface MoveSample extends Point {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/** 내 칸이 처음 자리(화면 가운데에서 조금 아래)에 오는 이동입니다. */
+function centerAt(screen: Point, zoom: number): Point {
+  return {
+    x: screen.x / 2 - (CENTER_X + CARD_WIDTH / 2) * zoom,
+    y: screen.y / 2 - (CENTER_Y + CARD_HEIGHT / 2) * zoom + MY_CARD_BELOW_CENTER_PX,
+  };
+}
+
 /**
  * @description 처음 열 때의 이동과 배율. 1배이고 내 칸이 화면 가운데에서 조금 아래에 옵니다.
  *
@@ -72,47 +96,110 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
  * @internal
  */
 export function homeView(screen: Point): BoardView {
+  return { ...centerAt(screen, 1), zoom: 1 };
+}
+
+/** 그리는 고리가 단어 카드와 탭 바 사이에 다 들어오는 배율입니다. */
+function fitZoom(screen: Point, radius: number) {
+  return Math.min(
+    (screen.x - SIDE_SPACE_PX) / (2 * radius * COLUMN_STEP + CARD_WIDTH),
+    (screen.y - COVERED_HEIGHT_PX) / (2 * radius * ROW_STEP + CARD_HEIGHT),
+  );
+}
+
+/** 이 범위에서 가장 작게 줄일 수 있는 배율. 그리는 고리가 한눈에 다 들어오면 더 줄이지 않습니다. */
+export function minZoomOf(screen: Point, { radius }: BoardRange) {
+  return clamp(fitZoom(screen, radius), MIN_ZOOM, 1);
+}
+
+const roundToStep = (value: number) =>
+  Math.max(0, Math.round(value / BOUND_STEP_PX) * BOUND_STEP_PX);
+
+/**
+ * @description 배율과 그리는 고리 수에 맞는 이동 범위를 돌려줍니다.
+ *
+ * @remarks
+ * 고리가 하나 늘 때마다 좌우와 상하로 한 칸씩 더 갈 수 있고, 가장 작은 배율에서는 거의 움직이지 않습니다. 초대 칸만 있으면 좌우로 움직이지 않습니다.
+ * @internal
+ */
+export function getBounds(screen: Point, zoom: number, range: BoardRange): BoardBounds {
+  const fit = Math.min(1, fitZoom(screen, range.radius));
+  const progress = clamp((zoom - fit) / Math.max(MIN_ZOOM_SPAN, 1 - fit), 0, 1);
+  const inset = {
+    x: (screen.x - SIDE_SPACE_PX - CARD_WIDTH * zoom) / 2 - EDGE_ALLOWANCE.x * progress * zoom,
+    y: (screen.y - COVERED_HEIGHT_PX - CARD_HEIGHT * zoom) / 2 - EDGE_ALLOWANCE.y * progress * zoom,
+  };
+  const farthestX = range.radius * COLUMN_STEP * zoom;
+  const farthestY = range.radius * ROW_STEP * zoom;
+  const reach = {
+    x: range.isInviteOnly ? 0 : roundToStep(farthestX - Math.max(0, inset.x)),
+    y: roundToStep(farthestY - Math.max(0, inset.y)),
+  };
+
   return {
-    x: screen.x / 2 - (CENTER_X + CARD_WIDTH / 2),
-    y: screen.y / 2 - (CENTER_Y + CARD_HEIGHT / 2) + MY_CARD_BELOW_CENTER_PX,
-    zoom: 1,
+    center: centerAt(screen, zoom),
+    reach,
+    cornerStart: Math.max(0, farthestX - reach.x),
   };
 }
 
-/** 배율에 맞는 이동 범위를 돌려줍니다. 화면 가운데가 프레임 보드 밖으로 나가지 않습니다. */
-export function getBounds(screen: Point, zoom: number): BoardBounds {
-  return {
-    minX: screen.x / 2 - BOARD_WIDTH * zoom,
-    maxX: screen.x / 2,
-    minY: screen.y / 2 - BOARD_HEIGHT * zoom,
-    maxY: screen.y / 2,
-  };
-}
+/** 좌우로 `x`만큼 간 자리에서 상하로 갈 수 있는 거리입니다. 육각형 모서리를 따라 줄어듭니다. */
+function verticalReach({ center, reach, cornerStart }: BoardBounds, x: number) {
+  const beyondCorner = Math.max(0, Math.abs(x - center.x) - cornerStart);
 
-/** 범위 밖의 값은 넘은 만큼의 일부만 따라가게 줄입니다. */
-export function rubberBand(value: number, min: number, max: number) {
-  if (value < min) return min - (min - value) * RUBBER_BAND_RATIO;
-  if (value > max) return max + (value - max) * RUBBER_BAND_RATIO;
-
-  return value;
+  return Math.max(0, reach.y - (beyondCorner * ROW_STEP) / (2 * COLUMN_STEP));
 }
 
 /** 이동을 범위 안으로 자릅니다. */
 export function clampToBounds(view: BoardView, bounds: BoardBounds): BoardView {
+  const { center, reach } = bounds;
+  const x = clamp(view.x, center.x - reach.x, center.x + reach.x);
+  const reachY = verticalReach(bounds, x);
+
+  return { ...view, x, y: clamp(view.y, center.y - reachY, center.y + reachY) };
+}
+
+const stretch = (excess: number) =>
+  RUBBER_BAND_MAX_PX * Math.tanh((excess * RUBBER_BAND_RATIO) / RUBBER_BAND_MAX_PX);
+
+/** 끄는 동안 범위 밖으로 나간 만큼을 줄여, 끝에서 고무줄처럼 조금만 따라가게 합니다. */
+export function rubberBand(view: BoardView, bounds: BoardBounds): BoardView {
+  const inside = clampToBounds(view, bounds);
+
   return {
     ...view,
-    x: clamp(view.x, bounds.minX, bounds.maxX),
-    y: clamp(view.y, bounds.minY, bounds.maxY),
+    x: inside.x + stretch(view.x - inside.x),
+    y: inside.y + stretch(view.y - inside.y),
   };
 }
 
-/** 화면의 한 점을 기준으로 배율을 바꿉니다. 그 점 아래의 칸은 제자리에 남습니다. 배율은 한계 안으로 자릅니다. */
-export function zoomAt(view: BoardView, nextZoom: number, anchor: Point): BoardView {
-  const zoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+/** 화면의 한 점을 기준으로 배율을 바꿉니다. 그 점 아래의 칸은 제자리에 남습니다. 배율은 `minZoom`과 가장 큰 배율 사이로 자릅니다. */
+export function zoomAt(
+  view: BoardView,
+  nextZoom: number,
+  anchor: Point,
+  minZoom: number,
+): BoardView {
+  const zoom = clamp(nextZoom, minZoom, MAX_ZOOM);
   const boardX = (anchor.x - view.x) / view.zoom;
   const boardY = (anchor.y - view.y) / view.zoom;
 
   return { x: anchor.x - boardX * zoom, y: anchor.y - boardY * zoom, zoom };
+}
+
+/**
+ * @description 새 고리가 열렸을 때의 이동과 배율. 넓어진 벌집이 한눈에 들어오게 줄이고 새 사진 쪽 끝으로 붙입니다.
+ * @internal
+ */
+export function openedRingView(screen: Point, range: BoardRange): BoardView {
+  const zoom = minZoomOf(screen, range);
+  const { center, reach } = getBounds(screen, zoom, range);
+
+  return {
+    x: range.lastSide === 'left' ? center.x + reach.x : center.x - reach.x,
+    y: center.y,
+    zoom,
+  };
 }
 
 /**
@@ -161,9 +248,10 @@ export function glideStep(
   elapsed: number,
 ): GlideStep {
   const next = { ...view, x: view.x + velocity.x * elapsed, y: view.y + velocity.y * elapsed };
+  const inside = clampToBounds(next, bounds);
   const nextVelocity = {
-    x: decay(velocity.x, next.x < bounds.minX || next.x > bounds.maxX, elapsed),
-    y: decay(velocity.y, next.y < bounds.minY || next.y > bounds.maxY, elapsed),
+    x: decay(velocity.x, next.x !== inside.x, elapsed),
+    y: decay(velocity.y, next.y !== inside.y, elapsed),
   };
 
   return {
@@ -173,7 +261,9 @@ export function glideStep(
   };
 }
 
-/** 두 번 탭했을 때 갈 배율. 충분히 크면 한눈에 보기로 줄이고, 아니면 1배로 돌아옵니다. */
-export function nextDoubleTapZoom(zoom: number) {
-  return zoom > DOUBLE_TAP_SHRINK_ABOVE ? DOUBLE_TAP_SHRUNK_ZOOM : 1;
+/** 두 번 탭했을 때 갈 배율. 더 줄일 수 있으면 한눈에 보기로 줄이고, 이미 작으면 1배로 돌아옵니다. */
+export function nextDoubleTapZoom(zoom: number, minZoom: number) {
+  const canShrink = zoom > Math.max(DOUBLE_TAP_SHRINK_ABOVE, minZoom + ZOOM_TOLERANCE);
+
+  return canShrink ? Math.max(DOUBLE_TAP_SHRUNK_ZOOM, minZoom) : 1;
 }

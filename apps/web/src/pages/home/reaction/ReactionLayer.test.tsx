@@ -146,4 +146,26 @@ describe('ReactionLayer', () => {
 
     expect(popButtons(container)).toHaveLength(0);
   });
+
+  it('카드 순서가 그대로여도 자리가 당겨지면 떠 있던 뿅을 내보낸다', () => {
+    stubLayout();
+    const { container, rerender } = renderLayer([{ photo, slot: { x: 260, y: 300 } }]);
+    act(() => void vi.advanceTimersByTime(300));
+    expect(popButtons(container)).toHaveLength(1);
+
+    const movedSlot = { x: 100, y: 300 };
+    rerender(
+      <div data-intro="board">
+        <ReactionLayer
+          cards={[{ photo, slot: movedSlot }]}
+          photoSlots={[movedSlot]}
+          isAfterShot={false}
+          onOpen={vi.fn()}
+        />
+      </div>,
+    );
+    act(() => void vi.advanceTimersByTime(320));
+
+    expect(popButtons(container)).toHaveLength(0);
+  });
 });

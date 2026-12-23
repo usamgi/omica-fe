@@ -19,6 +19,9 @@ const WINDOW_MASK_STYLE = {
   maskRepeat: 'no-repeat',
 } as const;
 
+/** iOS는 안쪽에 흐린 사진이 있으면 카드의 `overflow-hidden`이 둥근 모서리를 자르지 못합니다. 그래서 덮개를 카드와 같은 모양으로 직접 자릅니다. */
+const COVER_CLIP = '[clip-path:inset(0_round_var(--radius-3xl))]';
+
 /** 아직 사진이 없는 자리입니다. */
 export function EmptyCard() {
   return (
@@ -37,7 +40,6 @@ export function ShootCard({ onShoot }: ShootCardProps) {
   return (
     <button
       type="button"
-      data-no-drag
       onClick={onShoot}
       className={`${CARD} ${PRESSABLE} bg-salmon-600 text-white shadow-[0_8px_20px] shadow-salmon-600/35 motion-safe:animate-shoot-pulse`}
     >
@@ -117,7 +119,7 @@ export function FriendPhotoCard({
       />
       <span
         aria-hidden
-        className={`absolute inset-0 transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
+        className={`absolute inset-0 ${COVER_CLIP} transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
         style={{ transitionDelay: `${revealDelayMs}ms` }}
       >
         <img

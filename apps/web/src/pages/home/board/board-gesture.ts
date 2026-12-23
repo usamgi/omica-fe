@@ -1,16 +1,18 @@
+import type { BoardRange } from './board-layout';
 import {
   type BoardView,
   type MoveSample,
   type Point,
   MAX_ZOOM,
-  MIN_ZOOM,
   VELOCITY_WINDOW_MS,
   ZOOMED_OUT_BELOW,
   clampToBounds,
   getBounds,
   glideStep,
   homeView,
+  minZoomOf,
   nextDoubleTapZoom,
+  openedRingView,
   releaseVelocity,
   rubberBand,
   zoomAt,
@@ -52,6 +54,11 @@ interface Press {
 
 interface GestureState {
   screen: HTMLElement;
+  /** 이동 한계와 가장 작은 배율이 나오는 고리. 손가락이 닿아 있는 동안에는 바꾸지 않습니다. 바꾸면 끌던 판이 새 한계로 튑니다. */
+  range: BoardRange;
+  /** 지금 그리는 고리. 손가락을 다 떼면 `range`가 이 값이 됩니다. */
+  shownRange: BoardRange;
+  onDragStart: () => void;
   /** 화면 px을 시안 px로 바꾸는 비율. 계산은 모두 시안 px로 하고 그릴 때만 곱합니다. */
   fitScale: number;
   board: HTMLElement;
@@ -93,6 +100,17 @@ function render(state: GestureState, isSpringBack = false) {
   state.screen.toggleAttribute('data-zoomed-out', zoom < ZOOMED_OUT_BELOW);
 }
 
+const boundsAt = (state: GestureState, zoom: number) =>
+  getBounds(screenSize(state), zoom, state.range);
+
+const minZoom = (state: GestureState) => minZoomOf(screenSize(state), state.range);
+
+function screenCenter(state: GestureState): Point {
+  const size = screenSize(state);
+
+  return { x: size.x / 2, y: size.y / 2 };
+}
+
 function isMoving(state: GestureState) {
   return state.isAnimating || performance.now() < state.springUntil;
 }
@@ -120,8 +138,11 @@ function stopMotion(state: GestureState) {
 
 function springBack(state: GestureState) {
   state.isAnimating = false;
-  const next = clampToBounds(state.view, getBounds(screenSize(state), state.view.zoom));
-  if (next.x === state.view.x && next.y === state.view.y) return;
+  const floor = minZoom(state);
+  const view =
+    state.view.zoom < floor ? zoomAt(state.view, floor, screenCenter(state), floor) : state.view;
+  const next = clampToBounds(view, boundsAt(state, view.zoom));
+  if (next.x === state.view.x && next.y === state.view.y && next.zoom === state.view.zoom) return;
 
   state.view = next;
   state.springUntil = performance.now() + SPRING_BACK_MS;
@@ -133,7 +154,7 @@ function glide(state: GestureState, initialVelocity: Point) {
   let last = performance.now();
 
   const step = (now: number) => {
-    const bounds = getBounds(screenSize(state), state.view.zoom);
+    const bounds = boundsAt(state, state.view.zoom);
     const next = glideStep(state.view, velocity, bounds, Math.max(0, now - last));
     last = now;
     state.view = next.view;
@@ -148,7 +169,8 @@ function glide(state: GestureState, initialVelocity: Point) {
 }
 
 function animateZoom(state: GestureState, requested: number, anchor: Point) {
-  const target = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, requested));
+  const floor = minZoom(state);
+  const target = Math.min(MAX_ZOOM, Math.max(floor, requested));
   stopMotion(state);
   state.zoomTarget = target;
 
@@ -159,8 +181,9 @@ function animateZoom(state: GestureState, requested: number, anchor: Point) {
       state.view,
       Math.abs(target - eased) < ZOOM_ARRIVED ? target : eased,
       anchor,
+      floor,
     );
-    const inside = clampToBounds(zoomed, getBounds(screenSize(state), zoomed.zoom));
+    const inside = clampToBounds(zoomed, boundsAt(state, zoomed.zoom));
     state.view = {
       ...zoomed,
       x: zoomed.x + (inside.x - zoomed.x) * ZOOM_BOUNDS_EASE,
@@ -190,7 +213,6 @@ function startPinch(state: GestureState) {
 
 function onPointerDown(state: GestureState, event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  if (event.target instanceof Element && event.target.closest('[data-no-drag]')) return;
 
   const isStopping = isMoving(state);
   stopMotion(state);
@@ -217,7 +239,9 @@ function movePinch(state: GestureState) {
   const distance = Math.hypot(first.x - second.x, first.y - second.y);
   const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
 
-  state.view = zoomAt(state.view, (state.pinch.zoom * distance) / state.pinch.distance, center);
+  const nextZoom = (state.pinch.zoom * distance) / state.pinch.distance;
+
+  state.view = zoomAt(state.view, nextZoom, center, minZoom(state));
   render(state);
 }
 
@@ -230,6 +254,7 @@ function markMoved(state: GestureState, event: PointerEvent) {
   press.isMoved = true;
   state.screen.setPointerCapture(event.pointerId);
   state.screen.toggleAttribute('data-dragging', true);
+  state.onDragStart();
 }
 
 function onPointerMove(state: GestureState, event: PointerEvent) {
@@ -244,12 +269,12 @@ function onPointerMove(state: GestureState, event: PointerEvent) {
 
   markMoved(state, event);
   const { start, origin } = state.drag;
-  const bounds = getBounds(screenSize(state), origin.zoom);
-  state.view = {
+  const dragged = {
     ...origin,
-    x: rubberBand(origin.x + (event.clientX - start.x) / state.fitScale, bounds.minX, bounds.maxX),
-    y: rubberBand(origin.y + (event.clientY - start.y) / state.fitScale, bounds.minY, bounds.maxY),
+    x: origin.x + (event.clientX - start.x) / state.fitScale,
+    y: origin.y + (event.clientY - start.y) / state.fitScale,
   };
+  state.view = rubberBand(dragged, boundsAt(state, origin.zoom));
   render(state);
 
   const now = performance.now();
@@ -259,15 +284,24 @@ function onPointerMove(state: GestureState, event: PointerEvent) {
   }
 }
 
-function handleTouchTap(state: GestureState, event: PointerEvent) {
+function toggleZoom(state: GestureState, event: MouseEvent) {
+  const nextZoom = nextDoubleTapZoom(state.view.zoom, minZoom(state));
+
+  animateZoom(state, nextZoom, localPoint(state, event));
+}
+
+/** 두 번 탭이면 배율을 바꿉니다. 아니면 누르고 있던 사이 고리가 줄어 한계 밖에 남았을 판을 맞춥니다. */
+function handleTap(state: GestureState, event: PointerEvent) {
   const now = performance.now();
-  if (now - state.lastTapTime > DOUBLE_TAP_MS) {
-    state.lastTapTime = now;
+  const isTouch = event.pointerType === 'touch';
+  if (isTouch && now - state.lastTapTime <= DOUBLE_TAP_MS) {
+    state.lastTapTime = 0;
+    toggleZoom(state, event);
     return;
   }
 
-  state.lastTapTime = 0;
-  animateZoom(state, nextDoubleTapZoom(state.view.zoom), localPoint(state, event));
+  if (isTouch) state.lastTapTime = now;
+  springBack(state);
 }
 
 function liftPinchFinger(state: GestureState) {
@@ -285,12 +319,16 @@ function liftPinchFinger(state: GestureState) {
 
 function onPointerUp(state: GestureState, event: PointerEvent) {
   if (!state.pointers.delete(event.pointerId)) return;
+  if (state.pointers.size === 0) state.range = state.shownRange;
 
   if (state.pinch) {
     liftPinchFinger(state);
     return;
   }
-  if (!state.drag) return;
+  if (!state.drag) {
+    if (state.pointers.size === 0) springBack(state);
+    return;
+  }
 
   state.drag = null;
   state.screen.toggleAttribute('data-dragging', false);
@@ -298,7 +336,7 @@ function onPointerUp(state: GestureState, event: PointerEvent) {
   const { press } = state;
   const isTap = press !== null && !press.isMoved && now - press.time < TAP_MAX_MS;
   if (isTap && !press.isStopping) {
-    if (event.pointerType === 'touch') handleTouchTap(state, event);
+    handleTap(state, event);
     return;
   }
 
@@ -313,14 +351,11 @@ function onWheel(state: GestureState, event: WheelEvent) {
 
   const rate = event.ctrlKey ? PINCH_WHEEL_ZOOM_RATE : WHEEL_ZOOM_RATE;
   const base = state.zoomTarget ?? state.view.zoom;
-  const size = screenSize(state);
-  animateZoom(state, base * Math.exp(-event.deltaY * rate), { x: size.x / 2, y: size.y / 2 });
+  animateZoom(state, base * Math.exp(-event.deltaY * rate), screenCenter(state));
 }
 
 function onDoubleClick(state: GestureState, event: MouseEvent) {
-  if (state.lastPointerType !== 'mouse') return;
-
-  animateZoom(state, nextDoubleTapZoom(state.view.zoom), localPoint(state, event));
+  if (state.lastPointerType === 'mouse') toggleZoom(state, event);
 }
 
 /** 키보드로 화면 밖 칸에 포커스가 가면, 그 칸이 화면 가운데에 오도록 프레임 보드를 옮깁니다. 탭이나 시트를 닫으며 포커스를 돌려준 경우(포커스 링이 안 보임)는 옮기지 않습니다. */
@@ -347,7 +382,7 @@ function onFocusIn(state: GestureState, event: FocusEvent) {
       state.view.y +
       (screenRect.top + screenRect.height / 2 - (rect.top + rect.height / 2)) / state.fitScale,
   };
-  state.view = clampToBounds(shifted, getBounds(screenSize(state), shifted.zoom));
+  state.view = clampToBounds(shifted, boundsAt(state, shifted.zoom));
   state.springUntil = performance.now() + SPRING_BACK_MS;
   render(state, true);
 }
@@ -365,12 +400,43 @@ function onClickCapture(state: GestureState, event: MouseEvent) {
   event.stopPropagation();
 }
 
-/** 마지막으로 뗐을 때의 자리를 지금 화면의 이동 범위 안으로 맞춰 돌려줍니다. 되돌리지 않거나 뗀 적이 없으면 처음 자리입니다. */
-function startView(screen: HTMLElement, fitScale: number, canRestoreView: boolean) {
+/** 마지막으로 뗐을 때의 자리를 지금 화면과 고리의 한계 안으로 맞춰 돌려줍니다. 되돌리지 않거나 뗀 적이 없으면 처음 자리입니다. */
+function startView(screen: HTMLElement, fitScale: number, options: BoardGestureOptions) {
   const size = { x: screen.clientWidth / fitScale, y: screen.clientHeight / fitScale };
-  const restored = canRestoreView ? lastView : null;
+  if (!options.canRestoreView || !lastView) return homeView(size);
 
-  return restored ? clampToBounds(restored, getBounds(size, restored.zoom)) : homeView(size);
+  const center = { x: size.x / 2, y: size.y / 2 };
+  const restored = zoomAt(lastView, lastView.zoom, center, minZoomOf(size, options.range));
+
+  return clampToBounds(restored, getBounds(size, restored.zoom, options.range));
+}
+
+function isMotionReduced() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** 새 고리가 열리면 한눈에 보이게 줄이며 새 사진 쪽으로 옮깁니다. 손가락이 닿아 있으면 보던 자리를 빼앗지 않고, 한계가 그대로거나 넓어지기만 하면 돌던 확대나 관성을 끊지 않습니다. */
+function changeRange(state: GestureState, range: BoardRange) {
+  state.shownRange = range;
+  if (state.pointers.size > 0) return;
+
+  const previous = state.range;
+  const hasNewRing = range.radius > previous.radius;
+  const isLimitKept =
+    range.radius === previous.radius && (previous.isInviteOnly || !range.isInviteOnly);
+  state.range = range;
+  if (isLimitKept) return;
+
+  stopMotion(state);
+  if (!hasNewRing) {
+    springBack(state);
+    return;
+  }
+
+  const isAnimated = !isMotionReduced();
+  state.view = openedRingView(screenSize(state), range);
+  if (isAnimated) state.springUntil = performance.now() + SPRING_BACK_MS;
+  render(state, isAnimated);
 }
 
 /** 붙인 이벤트를 떼고, 다음 진입에서 이어 보도록 지금 자리와 배율을 남깁니다. */
@@ -380,45 +446,9 @@ function detachBoardGesture(state: GestureState, controller: AbortController) {
   lastView = state.view;
 }
 
-/**
- * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
- *
- * @remarks
- * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
- * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
- * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
- * @param canRestoreView `true`면 마지막으로 뗐을 때의 자리와 배율로 시작합니다. 뗀 적이 없으면 처음 자리입니다.
- * @returns 붙인 이벤트를 떼는 함수. 뗄 때 지금 자리와 배율을 남깁니다.
- * @internal
- */
-export function attachBoardGesture(
-  screen: HTMLElement,
-  board: HTMLElement,
-  canRestoreView: boolean,
-) {
-  const fitScale = screen.clientWidth > 0 ? Math.min(1, screen.clientWidth / DESIGN_WIDTH) : 1;
-  const state: GestureState = {
-    screen,
-    fitScale,
-    board,
-    view: startView(screen, fitScale, canRestoreView),
-    pointers: new Map(),
-    drag: null,
-    pinch: null,
-    press: null,
-    samples: [],
-    frame: 0,
-    isAnimating: false,
-    springUntil: 0,
-    zoomTarget: null,
-    lastTapTime: 0,
-    lastPointerType: '',
-    suppressClickUntil: 0,
-  };
-  render(state);
-
-  const controller = new AbortController();
-  const options = { signal: controller.signal };
+function listen(state: GestureState, signal: AbortSignal) {
+  const { screen } = state;
+  const options = { signal };
   screen.addEventListener('pointerdown', (event) => onPointerDown(state, event), options);
   screen.addEventListener('pointermove', (event) => onPointerMove(state, event), options);
   screen.addEventListener('pointerup', (event) => onPointerUp(state, event), options);
@@ -435,6 +465,61 @@ export function attachBoardGesture(
   screen.addEventListener('dragstart', (event) => event.preventDefault(), options);
   screen.addEventListener('focusin', (event) => onFocusIn(state, event), options);
   screen.addEventListener('scroll', () => resetScroll(state), options);
+}
 
-  return () => detachBoardGesture(state, controller);
+interface BoardGestureOptions {
+  /** `true`면 마지막으로 뗐을 때의 자리와 배율로 시작합니다. 뗀 적이 없으면 처음 자리입니다. */
+  canRestoreView: boolean;
+  /** 처음 그리는 고리. 바뀌면 돌려받은 `changeRange`로 알립니다. */
+  range: BoardRange;
+  /** 손가락이 6px 넘게 움직여 끌기가 시작될 때마다 한 번 불립니다. 두 손가락 확대에는 불리지 않습니다. */
+  onDragStart: () => void;
+}
+
+/**
+ * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
+ *
+ * @remarks
+ * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
+ * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
+ * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
+ * @returns 붙인 이벤트를 떼며 지금 자리와 배율을 남기는 `detach`, 그리는 고리가 바뀌면 부르는 `changeRange`
+ * @internal
+ */
+export function attachBoardGesture(
+  screen: HTMLElement,
+  board: HTMLElement,
+  options: BoardGestureOptions,
+) {
+  const fitScale = screen.clientWidth > 0 ? Math.min(1, screen.clientWidth / DESIGN_WIDTH) : 1;
+  const state: GestureState = {
+    screen,
+    range: options.range,
+    shownRange: options.range,
+    onDragStart: options.onDragStart,
+    fitScale,
+    board,
+    view: startView(screen, fitScale, options),
+    pointers: new Map(),
+    drag: null,
+    pinch: null,
+    press: null,
+    samples: [],
+    frame: 0,
+    isAnimating: false,
+    springUntil: 0,
+    zoomTarget: null,
+    lastTapTime: 0,
+    lastPointerType: '',
+    suppressClickUntil: 0,
+  };
+  render(state);
+
+  const controller = new AbortController();
+  listen(state, controller.signal);
+
+  return {
+    detach: () => detachBoardGesture(state, controller),
+    changeRange: (range: BoardRange) => changeRange(state, range),
+  };
 }

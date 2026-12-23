@@ -47,6 +47,16 @@ function shoot(board: HomeBoard, isPartial: boolean): HomeBoard {
   };
 }
 
+/** 지울 사진의 순서. 셋째로 올린 사진을 지워야 앞의 둘은 그대로고 뒤의 사진만 당겨지는 것이 보입니다. */
+const DELETED_ORDER = 3;
+
+function deleteFriendPhoto(board: HomeBoard): HomeBoard {
+  const { friendPhotos } = board;
+  const deleted = friendPhotos.at(-DELETED_ORDER) ?? friendPhotos.at(-1);
+
+  return { ...board, friendPhotos: friendPhotos.filter((photo) => photo !== deleted) };
+}
+
 interface DevButtonProps {
   onClick: () => void;
   children: ReactNode;
@@ -65,7 +75,7 @@ function DevButton({ onClick, children }: DevButtonProps) {
 }
 
 function afterWithFriends(count: number): HomeBoard {
-  const friendPhotos = FRIEND_POOL.slice(0, count);
+  const friendPhotos = FRIEND_POOL.slice(FRIEND_POOL.length - count);
 
   return { ...MOCK_BOARDS.after, friendPhotos, friendCount: friendPhotos.length };
 }
@@ -146,6 +156,7 @@ export function DevPanel({ board, onChange, onShot, onReplayIntro }: DevPanelPro
         <div className="flex w-64 flex-wrap gap-1.5 rounded-2xl bg-white/80 p-3 shadow-500 backdrop-blur-200">
           <DevButton onClick={() => onChange(MOCK_BOARDS.before)}>처음부터(촬영 전)</DevButton>
           <DevButton onClick={arrive}>친구 사진 업로드</DevButton>
+          <DevButton onClick={() => onChange(deleteFriendPhoto)}>친구 사진 삭제</DevButton>
           <DevButton onClick={toggleAutoArrival}>
             {isAutoArrival ? '자동 도착 끄기' : '자동 도착 켜기'}
           </DevButton>

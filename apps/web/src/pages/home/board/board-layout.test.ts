@@ -4,6 +4,7 @@ import {
   BOARD_HEIGHT,
   BOARD_SLOTS,
   BOARD_WIDTH,
+  boardRange,
   CARD_HEIGHT,
   CARD_WIDTH,
   CENTER_X,
@@ -43,10 +44,11 @@ describe('BOARD_SLOTS', () => {
     }
   });
 
-  it('번호 순서대로 이어진 칸은 늘 옆 칸이다', () => {
+  it('같은 고리에서 번호 순서대로 이어진 칸은 늘 옆 칸이다', () => {
     for (let index = 2; index < BOARD_SLOTS.length; index += 1) {
       const previous = BOARD_SLOTS[index - 1];
       const current = BOARD_SLOTS[index];
+      if (previous.ring !== current.ring) continue;
 
       expect(Math.hypot(current.x - previous.x, current.y - previous.y)).toBeLessThanOrEqual(
         NEIGHBOR_DISTANCE,
@@ -70,7 +72,11 @@ describe('BOARD_SLOTS', () => {
     ]);
   });
 
-  it('프로토타입과 같이 바깥 고리는 앞 고리의 마지막 칸 옆에서 시작한다', () => {
+  it('번호는 순서와 같다', () => {
+    expect(BOARD_SLOTS.map(({ index }) => index)).toEqual(BOARD_SLOTS.map((_, order) => order));
+  });
+
+  it('프로토타입과 같이 둘째 고리는 내 칸 오른쪽 바깥 칸에서, 더 바깥 고리는 왼쪽에서 시작한다', () => {
     const firstOf = (ring: number) => BOARD_SLOTS.find((slot) => slot.ring === ring);
     const starts = [2, 3, 4].map((ring) => {
       const slot = firstOf(ring);
@@ -78,7 +84,7 @@ describe('BOARD_SLOTS', () => {
     });
 
     expect(starts).toEqual([
-      [-316, -208],
+      [316, 0],
       [-474, -104],
       [-632, 0],
     ]);
@@ -112,5 +118,27 @@ describe('placeFriendPhotos', () => {
 
   it('사진이 없으면 자리도 없고 초대 칸이 보인다', () => {
     expect(placeFriendPhotos(0)).toEqual({ friendSlots: [], hasInvite: true });
+  });
+});
+
+describe('boardRange', () => {
+  it('마지막 친구 사진이 있는 고리까지만 그린다', () => {
+    const radii = [0, 1, 6, 7, 18, 19, 36, 37, 60].map((count) => boardRange(count).radius);
+
+    expect(radii).toEqual([1, 1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+
+  it('60장을 넘어도 마지막 고리까지다', () => {
+    expect(boardRange(75).radius).toBe(4);
+  });
+
+  it('친구 사진이 없을 때만 초대 칸만 있는 것으로 본다', () => {
+    expect(boardRange(0).isInviteOnly).toBe(true);
+    expect(boardRange(1).isInviteOnly).toBe(false);
+  });
+
+  it('둘째 고리를 여는 사진은 오른쪽, 셋째 고리를 여는 사진은 왼쪽에 있다', () => {
+    expect(boardRange(7).lastSide).toBe('right');
+    expect(boardRange(19).lastSide).toBe('left');
   });
 });

@@ -1,6 +1,7 @@
 import {
   type ComponentProps,
   type Dispatch,
+  type Ref,
   type RefObject,
   lazy,
   type SetStateAction,
@@ -17,13 +18,14 @@ import { useToast } from '@/shared/ui/toast';
 
 import { isAfterSignup } from './after-signup';
 import { AddRoomSheet } from './AddRoomSheet';
-import { Board, BoardViewport } from './board';
+import { Board, boardRange, BoardViewport } from './board';
 import type { BoardPhoto, HomeBoard, TodayMission } from './home-types';
 import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
 import { photoDetailPath } from './photo-detail-path';
-import { TodayWord } from './today-word';
+import { TodayWord, type TodayWordHandle } from './today-word';
 import { useDayChangeCount } from './use-day-change-count';
+import { useDepartingPhotos } from './use-departing-photos';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
 /** 가짜 데이터처럼 들어갈 사진 상세가 없을 때와 아직 없는 커뮤니티 판을 고를 때, 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
@@ -34,40 +36,77 @@ const DevPanel = import.meta.env.DEV
   ? lazy(() => import('./dev/DevPanel').then((module) => ({ default: module.DevPanel })))
   : null;
 
+function useNotReadyToast() {
+  const showToast = useToast();
+
+  return () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
+}
+
 interface HomeHeaderProps {
+  /** 판을 끌기 시작할 때 단어 카드를 접는 손잡이 */
+  ref: Ref<TodayWordHandle>;
   mission: TodayMission | null;
   hasNewNotification: boolean;
   /** 친구가 없으면 단어 카드를 접은 채로 시작합니다. 다만 인트로는 늘 카드가 3:4로 펼쳐지는 장면부터 보여야 해서, 인트로를 트는 진입이면 친구가 없어도 펼친 채 시작합니다. */
   hasNoFriends: boolean;
-  /** 이번 진입에서 인트로를 트는지 */
-  isIntroEntry: boolean;
-  /** 켜 둔 채 날짜가 바뀐 횟수. 바뀌면 단어 카드를 펼친 채 다시 그려 인트로가 3:4 장면부터 돌게 합니다. */
-  dayChangeCount: number;
-  /** 단어 카드의 전환 버튼에서 "커뮤니티"를 누르면 불립니다. */
-  onCommunity: () => void;
+  /** 이번 진입에서 인트로를 트는지(`isEntry`)와 켜 둔 채 날짜가 바뀐 횟수(`dayChangeCount`). 날짜가 바뀌면 단어 카드를 펼친 채 다시 그려 인트로가 3:4 장면부터 돌게 합니다. */
+  intro: Pick<ReturnType<typeof useHomeIntro>, 'isEntry' | 'dayChangeCount'>;
 }
 
 /** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
-function HomeHeader({
-  mission,
-  hasNewNotification,
-  hasNoFriends,
-  isIntroEntry,
-  dayChangeCount,
-  onCommunity,
-}: HomeHeaderProps) {
+function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: HomeHeaderProps) {
+  const { isEntry, dayChangeCount } = intro;
+  const showNotReady = useNotReadyToast();
+
   return (
     <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
       <HomeTopBar hasNewNotification={hasNewNotification} />
       <div className="px-4">
         <TodayWord
+          ref={ref}
           key={`${hasNoFriends ? 'no-friends' : 'friends'}-${dayChangeCount}`}
           mission={mission}
-          isInitiallyFolded={hasNoFriends && !isIntroEntry && dayChangeCount === 0}
-          onCommunity={onCommunity}
+          isInitiallyFolded={hasNoFriends && !isEntry && dayChangeCount === 0}
+          onCommunity={showNotReady}
         />
       </div>
     </div>
+  );
+}
+
+interface BoardAreaProps {
+  /** 그릴 보드와, 보낸 사진이 이번에 내려앉는지. 내려앉을 때는 보던 자리가 아니라 처음 자리에서 시작합니다. */
+  landing: ReturnType<typeof useSentShotLanding>;
+  /** 끌기가 시작될 때마다 한 번 불립니다. */
+  onDragStart: () => void;
+  /** 열린 사진이든 가려진 사진이든 누르면 그 사진으로 불립니다. */
+  onOpenPhoto: (photo: BoardPhoto) => void;
+  /** 친구 초대 칸을 누르면 불립니다. */
+  onInvite: () => void;
+}
+
+/** 끌고 확대하는 화면과 그 안의 프레임 보드. 이동 한계는 친구 사진 수를 따릅니다. */
+function BoardArea({ landing, onDragStart, onOpenPhoto, onInvite }: BoardAreaProps) {
+  const navigate = useTransitionNavigate();
+  const { landingCount, isLanding } = landing;
+  const { board, departingIds } = useDepartingPhotos(landing.shownBoard);
+
+  return (
+    <BoardViewport
+      canRestoreView={!isLanding}
+      range={boardRange(board.friendPhotos.length)}
+      onDragStart={onDragStart}
+    >
+      <Board
+        board={board}
+        departingIds={departingIds}
+        shotCount={landingCount}
+        onShoot={() => navigate('/camera')}
+        onOpenPhoto={onOpenPhoto}
+        onOpenLockedPhoto={onOpenPhoto}
+        onInvite={onInvite}
+      />
+    </BoardViewport>
   );
 }
 
@@ -141,6 +180,30 @@ function useHomeIntro(
   return { isEntry, dayChangeCount, replayIntro: () => setReplayCount((count) => count + 1) };
 }
 
+/** 사진을 누르면 그 상세로 들어가는 함수를 돌려줍니다. 가짜 보드처럼 들어갈 상세가 없으면 준비 중이라고 알립니다. */
+function useOpenPhoto(board: HomeBoard) {
+  const navigate = useTransitionNavigate();
+  const showNotReady = useNotReadyToast();
+
+  return (photo: BoardPhoto) => {
+    const path = photoDetailPath(board, photo);
+
+    if (path) navigate(path, 'rise');
+    else showNotReady();
+  };
+}
+
+/** 그룹 만들기로 들어가는 함수를 돌려줍니다. 만들다 만 입력이 남지 않게 비우고 갑니다. */
+function useStartCreateRoom() {
+  const navigate = useTransitionNavigate();
+  const clearInputs = useGroupCreateStore((state) => state.clearInputs);
+
+  return () => {
+    clearInputs();
+    navigate('/groups/new');
+  };
+}
+
 interface HomeScreenProps {
   board: HomeBoard;
   mission: TodayMission | null;
@@ -159,52 +222,36 @@ interface HomeScreenProps {
  */
 export function HomeScreen({ board, mission, hasNewNotification, keyword }: HomeScreenProps) {
   const navigate = useTransitionNavigate();
-  const showToast = useToast();
   const { shownBoard, changeBoard } = useDevBoard(board);
   const [shotCount, setShotCount] = useState(0);
   const landing = useSentShotLanding(shownBoard, shotCount);
-  const openPhoto = (photo: BoardPhoto) => {
-    const path = photoDetailPath(shownBoard, photo);
-
-    if (path) navigate(path, 'rise');
-    else showToast(NOT_READY_MESSAGE, { hasCheck: false });
-  };
-
-  const clearGroupInputs = useGroupCreateStore((state) => state.clearInputs);
-  const createRoom = () => {
-    clearGroupInputs();
-    navigate('/groups/new');
-  };
-
+  const openPhoto = useOpenPhoto(shownBoard);
+  const startCreateRoom = useStartCreateRoom();
   const addRoom = useAddRoomSheet();
   const mainRef = useRef<HTMLElement>(null);
+  const wordRef = useRef<TodayWordHandle>(null);
   const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding, keyword);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
-      <BoardViewport canRestoreView={!landing.isLanding}>
-        <Board
-          board={landing.shownBoard}
-          onShoot={() => navigate('/camera')}
-          onOpenPhoto={openPhoto}
-          onOpenLockedPhoto={openPhoto}
-          onInvite={addRoom.open}
-          shotCount={landing.landingCount}
-        />
-      </BoardViewport>
+      <BoardArea
+        landing={landing}
+        onDragStart={() => wordRef.current?.fold()}
+        onOpenPhoto={openPhoto}
+        onInvite={addRoom.open}
+      />
       <HomeHeader
+        ref={wordRef}
         mission={mission}
         hasNewNotification={hasNewNotification}
         hasNoFriends={shownBoard.friendCount === 0}
-        isIntroEntry={intro.isEntry}
-        dayChangeCount={intro.dayChangeCount}
-        onCommunity={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
+        intro={intro}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
       <AddRoomSheet
         isOpen={addRoom.isOpen}
         onClose={addRoom.close}
-        onCreateRoom={createRoom}
+        onCreateRoom={startCreateRoom}
         onJoinWithLink={() => navigate('/groups/join')}
       />
       <HomeDevTools

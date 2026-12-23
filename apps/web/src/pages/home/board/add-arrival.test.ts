@@ -13,7 +13,7 @@ const photo = (id: string): BoardPhoto => ({
 });
 
 describe('addArrival', () => {
-  it('새 사진을 맨 앞에 넣고 나머지는 한 칸씩 뒤로 민다', () => {
+  it('최근 순을 지키도록 새 사진을 맨 앞에 넣는다', () => {
     const board: HomeBoard = {
       myPhoto: null,
       friendPhotos: [photo('a'), photo('b')],

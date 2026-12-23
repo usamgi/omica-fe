@@ -20,10 +20,15 @@
   --ease-screen: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-card-arrive: card-arrive 550ms var(--ease-pop) both;
+  /* 홈에서 친구가 지운 사진이 사라질 때 */
+  --animate-card-leave: card-leave 260ms ease-in forwards;
   --animate-shoot-pulse: shoot-pulse 1.6s ease-in-out infinite;
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   --animate-shot-flash: shot-flash 450ms ease-out;
   --animate-invite-pop: invite-pop 420ms var(--ease-pop);
+  /* 홈 벌집에 새 고리가 열릴 때의 칸과 격자선. 칸이 밀려 나오는 자리(--ring-cell-from)와 지연은 칸마다 달라 화면에서 준다 */
+  --animate-ring-cell: ring-cell 360ms cubic-bezier(0.2, 0.85, 0.3, 1.15) backwards;
+  --animate-ring-line: ring-line 260ms ease 160ms backwards;
   /** 사진 상세 이모티콘 붙기(ROM-04b). 작게 투명 → 115% → 제자리 */
   --animate-sticker-attach: sticker-attach 420ms var(--ease-pop) both;
   /** 방금 붙은 이모티콘 둘레의 흰 원이 퍼지며 사라진다 */
@@ -196,6 +201,20 @@
     }
   }
 
+  @keyframes ring-cell {
+    from {
+      translate: var(--ring-cell-from, 0 0);
+      scale: 0.78;
+      opacity: 0;
+    }
+  }
+
+  @keyframes ring-line {
+    from {
+      opacity: 0;
+    }
+  }
+
   @keyframes shoot-pulse {
     0%,
     100% {
@@ -229,6 +248,13 @@
       opacity: 1;
     }
     100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes card-leave {
+    to {
+      transform: scale(0.4);
       opacity: 0;
     }
   }
