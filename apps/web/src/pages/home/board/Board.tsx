@@ -17,7 +17,7 @@ import { BoardGrid } from './BoardGrid';
 
 const BOARD_SIZE = { width: BOARD_WIDTH, height: BOARD_HEIGHT } as const;
 const MY_SLOT = BOARD_SLOTS[0];
-/** 새 사진이 오면 바깥 고리일수록 이만큼씩 늦게 밀려, 안에서 바깥으로 물결치듯 움직입니다. */
+/** 앞의 사진이 빠져 한 칸씩 당겨질 때, 바깥 고리일수록 이만큼씩 늦어 안에서 바깥으로 물결치듯 움직입니다. */
 const PUSH_DELAY_PER_RING_MS = 40;
 /** 덮개가 걷히기 시작하는 시각과, 가운데에서 먼 칸일수록 더 늦어지는 정도입니다. 시작은 내 사진이 내려앉기 시작하는 180ms(`--animate-card-land`의 지연) 뒤 500ms라, 그 지연을 바꾸면 함께 바꿉니다. */
 const REVEAL_START_MS = 680;
@@ -177,12 +177,10 @@ interface PhotoSlotProps {
   slot: BoardSlot;
   /** 처음 그린 뒤에 새로 들어온 사진 */
   isNew: boolean;
-  /** 가장 최근에 들어온 새 사진. 커지는 동안 밀려나는 카드에 가려지지 않게 위로 올립니다. 그리는 순서를 뒤집어 맞추면 Tab 순서가 바깥 칸부터 시작합니다. */
-  isLatest: boolean;
   children: ReactNode;
 }
 
-function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
+function PhotoSlot({ slot, isNew, children }: PhotoSlotProps) {
   const style: CSSProperties = {
     transform: `translate(${slot.x}px, ${slot.y}px)`,
     transitionDelay: `${slot.ring * PUSH_DELAY_PER_RING_MS}ms`,
@@ -190,7 +188,7 @@ function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
 
   return (
     <div
-      className={`absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none ${isLatest ? 'z-10' : ''}`}
+      className="absolute top-0 left-0 transition-transform duration-550 ease-push motion-reduce:transition-none"
       style={style}
     >
       <div
@@ -204,7 +202,7 @@ function PhotoSlot({ slot, isNew, isLatest, children }: PhotoSlotProps) {
 }
 
 interface FriendPhotoSlotsProps {
-  /** 친구 사진. `slots`와 같은 순서입니다. */
+  /** 친구 사진. `slots`와 같은 순서(먼저 올린 순)입니다. */
   photos: BoardPhoto[];
   slots: BoardSlot[];
   /** 처음 그릴 때 있던 사진 id. 그 뒤에 들어온 사진만 커지며 나타납니다. */
@@ -213,7 +211,7 @@ interface FriendPhotoSlotsProps {
   onOpenLockedPhoto: (photo: BoardPhoto) => void;
 }
 
-/** 친구 사진 칸들. 사진 id로 그려서 새 사진이 오면 같은 카드가 새 자리로 미끄러집니다. */
+/** 친구 사진 칸들. 사진 id로 그려서 앞의 사진이 빠지면 같은 카드가 새 자리로 미끄러집니다. */
 function FriendPhotoSlots({
   photos,
   slots,
@@ -226,7 +224,7 @@ function FriendPhotoSlots({
     const isNew = !initialIds.has(photo.id);
 
     return (
-      <PhotoSlot key={photo.id} slot={slot} isNew={isNew} isLatest={isNew && index === 0}>
+      <PhotoSlot key={photo.id} slot={slot} isNew={isNew}>
         <FriendPhotoCard
           photo={photo}
           onOpen={onOpenPhoto}
@@ -242,17 +240,19 @@ function FriendPhotoSlots({
  * @description 반응 층에 넘길 카드와 보이는 카드 수를 셀 사진 칸
  *
  * @remarks
- * 촬영 후(내 사진이 있으면)에는 내 칸도 뿅을 띄우고 셉니다. 내 칸은 맨 뒤에 둡니다. 반응 층은 맨 앞 카드로 새 친구 사진을 알아봅니다.
+ * 촬영 후(내 사진이 있으면)에는 내 칸도 뿅을 띄우고 셉니다. 반응 층이 맨 앞 카드로 새 친구 사진을 알아보므로, 친구 카드는 최근 순으로 되돌리고 내 칸은 맨 뒤에 둡니다.
  */
-function reactionTargets(board: HomeBoard, friendSlots: BoardSlot[], shotCount: number) {
-  const friendCards = friendSlots.map((slot, index) => ({
-    photo: board.friendPhotos[index],
-    slot,
-  }));
+function reactionTargets(
+  { myPhoto }: HomeBoard,
+  friendCards: { photo: BoardPhoto; slot: BoardSlot }[],
+  shotCount: number,
+) {
+  const friendSlots = friendCards.map(({ slot }) => slot);
+  const newestFirst = [...friendCards].reverse();
 
   return {
-    cards: board.myPhoto ? [...friendCards, { photo: board.myPhoto, slot: MY_SLOT }] : friendCards,
-    photoSlots: board.myPhoto ? [MY_SLOT, ...friendSlots] : friendSlots,
+    cards: myPhoto ? [...newestFirst, { photo: myPhoto, slot: MY_SLOT }] : newestFirst,
+    photoSlots: myPhoto ? [MY_SLOT, ...friendSlots] : friendSlots,
     isAfterShot: shotCount > 0,
   };
 }
@@ -275,7 +275,7 @@ interface BoardProps {
  * @description 오늘의 키워드로 찍은 사진이 벌집 모양으로 모이는 프레임 보드
  *
  * @remarks
- * 친구 사진은 최근 순으로 가까운 고리부터 채우고, 빈 칸과 격자선은 마지막 사진이 있는 고리까지만 그립니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다. 친구 사진에 달린 반응은 그 위로 하나씩 뿅 떠오르고, 누르면 그 사진을 누른 것과 같습니다.
+ * 친구 사진은 먼저 올린 순으로 가까운 고리부터 채워, 새 사진이 와도 있던 사진은 움직이지 않습니다. 친구 사진은 `isOpen`이 아니면 가려지고, 열리면 가운데에서 바깥 순서로 덮개가 걷힙니다. 친구 사진에 달린 반응은 그 위로 하나씩 뿅 떠오르고, 누르면 그 사진을 누른 것과 같습니다.
  * @internal
  * @name Board
  */
@@ -288,6 +288,8 @@ export function Board({
   shotCount,
 }: BoardProps) {
   const { friendSlots, hasInvite } = placeFriendPhotos(board.friendPhotos.length);
+  const photos = board.friendPhotos.slice(0, friendSlots.length).reverse();
+  const friendCards = photos.map((photo, index) => ({ photo, slot: friendSlots[index] }));
   const [initialIds] = useState(() => new Set(board.friendPhotos.map(({ id }) => id)));
   const { radius } = boardRange(board.friendPhotos.length);
   const settledRadius = useSettledRadius(radius);
@@ -302,7 +304,7 @@ export function Board({
         </InviteMotion>
       </FixedSlot>
       <FriendPhotoSlots
-        photos={board.friendPhotos}
+        photos={photos}
         slots={friendSlots}
         initialIds={initialIds}
         onOpenPhoto={onOpenPhoto}
@@ -315,7 +317,7 @@ export function Board({
         onOpenPhoto={onOpenPhoto}
       />
       <ReactionLayer
-        {...reactionTargets(board, friendSlots, shotCount)}
+        {...reactionTargets(board, friendCards, shotCount)}
         onOpen={(photo) => (photo.isOpen ? onOpenPhoto(photo) : onOpenLockedPhoto(photo))}
       />
     </div>

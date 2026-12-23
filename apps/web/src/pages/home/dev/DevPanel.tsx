@@ -65,7 +65,7 @@ function DevButton({ onClick, children }: DevButtonProps) {
 }
 
 function afterWithFriends(count: number): HomeBoard {
-  const friendPhotos = FRIEND_POOL.slice(0, count);
+  const friendPhotos = FRIEND_POOL.slice(FRIEND_POOL.length - count);
 
   return { ...MOCK_BOARDS.after, friendPhotos, friendCount: friendPhotos.length };
 }
