@@ -1,6 +1,6 @@
 # iOS 배포 가이드
 
-EAS로 iOS 앱을 빌드해서 TestFlight에 올리고 App Store에 배포한다. 명령어는 `apps/mobile`에서 실행한다. `eas`가 없으면 `npx eas-cli@latest`로 바꿔 쓴다.
+EAS로 iOS 앱을 빌드해서 TestFlight에 올리고 App Store에 배포한다. 명령어는 레포 루트에서 실행한다. `pnpm mobile:eas` 뒤에 `eas` 명령을 그대로 붙이면 된다. 지금 체크아웃한 브랜치의 코드로 빌드하므로, 먼저 최신 `develop`인지 확인한다.
 
 ## 빌드마다 띄우는 웹
 
@@ -44,27 +44,21 @@ EAS로 iOS 앱을 빌드해서 TestFlight에 올리고 App Store에 배포한다
 4. 빌드 번호 시작값을 정한다. `cli.appVersionSource`가 `remote`라 빌드 번호는 EAS 서버가 관리하고 `production` 빌드마다 자동으로 1씩 올린다.
 
 ```bash
-eas build:version:set -p ios
+pnpm mobile:eas build:version:set -p ios
 ```
 
 ## TestFlight에 올리기
 
-팀 테스트는 `staging`으로 빌드한다. 처음에는 Apple 로그인 후 배포 인증서와 프로비저닝 프로필을 EAS가 만들어 준다.
+팀 테스트는 `staging`으로 빌드한다. 처음에는 Apple 로그인 후 배포 인증서와 프로비저닝 프로필을 EAS가 만들어 준다. 빌드한 뒤 App Store Connect에 올리는 것까지 한 번에 한다. `staging` 제출 설정은 `production`을 그대로 쓴다.
 
 ```bash
-eas build -p ios --profile staging
+pnpm mobile:testflight
 ```
 
-방금 만든 빌드를 App Store Connect에 올린다. `staging` 제출 설정은 `production`을 그대로 쓴다.
+빌드는 끝났는데 업로드만 실패했으면 마지막 빌드를 다시 올린다.
 
 ```bash
-eas submit -p ios --profile staging --latest
-```
-
-빌드와 업로드를 한 번에 하려면:
-
-```bash
-eas build -p ios --profile staging --auto-submit
+pnpm mobile:eas submit -p ios --profile staging --latest
 ```
 
 업로드 후 Apple 처리에 10~30분쯤 걸린다. 끝나면 App Store Connect → 앱 → **TestFlight**에서 테스터를 추가한다.
@@ -79,11 +73,11 @@ eas build -p ios --profile staging --auto-submit
 출시할 빌드는 `production`으로 따로 만든다. `staging` 빌드는 develop 웹을 띄우므로 심사에 내지 않는다.
 
 ```bash
-eas build -p ios --profile production --auto-submit
+pnpm mobile:eas build -p ios --profile production --auto-submit
 ```
 
 1. App Store Connect → 앱 → **배포** 탭에서 새 버전을 만들고 스크린샷, 설명, 개인정보처리방침 URL을 채운다.
-2. **빌드** 항목에서 방금 올린 `production` 빌드를 고른다. 빌드 번호는 `eas build:list -p ios`의 프로필로 구분한다.
+2. **빌드** 항목에서 방금 올린 `production` 빌드를 고른다. 빌드 번호는 `pnpm mobile:eas build:list -p ios`의 프로필로 구분한다.
 3. **심사에 추가** → **심사를 위해 제출**. 승인되면 수동 또는 자동으로 출시된다.
 
 `eas submit`은 빌드를 올리기만 하고 심사 제출은 하지 않는다. 심사는 App Store Connect에서 직접 낸다.
@@ -96,13 +90,13 @@ eas build -p ios --profile production --auto-submit
 
 ## 상황별
 
-| 상황                                 | 명령어                                                          |
-| ------------------------------------ | --------------------------------------------------------------- |
-| 실기기 테스트용 빌드에 기기 등록     | `eas device:create` 후 `eas build -p ios --profile development` |
-| Mac 시뮬레이터용 빌드                | `eas build -p ios --profile development-simulator`              |
-| 인증서·프로비저닝 프로필 확인/재발급 | `eas credentials -p ios`                                        |
-| 현재 빌드 번호 확인                  | `eas build:version:get -p ios`                                  |
-| 빌드 목록 보기                       | `eas build:list -p ios`                                         |
+| 상황                                 | 명령어                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
+| 실기기 테스트용 빌드에 기기 등록     | `pnpm mobile:eas device:create` 후 `pnpm mobile:eas build -p ios --profile development` |
+| Mac 시뮬레이터용 빌드                | `pnpm mobile:eas build -p ios --profile development-simulator`                          |
+| 인증서·프로비저닝 프로필 확인/재발급 | `pnpm mobile:eas credentials -p ios`                                                    |
+| 현재 빌드 번호 확인                  | `pnpm mobile:eas build:version:get -p ios`                                              |
+| 빌드 목록 보기                       | `pnpm mobile:eas build:list -p ios`                                                     |
 
 ## 막힐 때
 
