@@ -54,8 +54,10 @@ interface Press {
 
 interface GestureState {
   screen: HTMLElement;
-  /** 지금 그리는 고리. 이동 한계와 가장 작은 배율이 여기서 나옵니다. */
+  /** 이동 한계와 가장 작은 배율이 나오는 고리. 손가락이 닿아 있는 동안에는 바꾸지 않습니다. 바꾸면 끌던 판이 새 한계로 튑니다. */
   range: BoardRange;
+  /** 지금 그리는 고리. 손가락을 다 떼면 `range`가 이 값이 됩니다. */
+  shownRange: BoardRange;
   onDragStart: () => void;
   /** 화면 px을 시안 px로 바꾸는 비율. 계산은 모두 시안 px로 하고 그릴 때만 곱합니다. */
   fitScale: number;
@@ -317,6 +319,7 @@ function liftPinchFinger(state: GestureState) {
 
 function onPointerUp(state: GestureState, event: PointerEvent) {
   if (!state.pointers.delete(event.pointerId)) return;
+  if (state.pointers.size === 0) state.range = state.shownRange;
 
   if (state.pinch) {
     liftPinchFinger(state);
@@ -414,12 +417,15 @@ function isMotionReduced() {
 
 /** 새 고리가 열리면 한눈에 보이게 줄이며 새 사진 쪽으로 옮깁니다. 손가락이 닿아 있으면 보던 자리를 빼앗지 않고, 한계가 그대로거나 넓어지기만 하면 돌던 확대나 관성을 끊지 않습니다. */
 function changeRange(state: GestureState, range: BoardRange) {
+  state.shownRange = range;
+  if (state.pointers.size > 0) return;
+
   const previous = state.range;
   const hasNewRing = range.radius > previous.radius;
   const isLimitKept =
     range.radius === previous.radius && (previous.isInviteOnly || !range.isInviteOnly);
   state.range = range;
-  if (isLimitKept || state.pointers.size > 0) return;
+  if (isLimitKept) return;
 
   stopMotion(state);
   if (!hasNewRing) {
@@ -489,6 +495,7 @@ export function attachBoardGesture(
   const state: GestureState = {
     screen,
     range: options.range,
+    shownRange: options.range,
     onDragStart: options.onDragStart,
     fitScale,
     board,

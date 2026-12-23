@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { boardRange } from './board-layout';
+import { getBounds } from './board-physics';
 import { BoardViewport } from './BoardViewport';
 
 const RANGE = boardRange(6);
@@ -334,6 +335,47 @@ describe('BoardViewport 새 고리', () => {
         shrinkRing: () => view.rerender(<BoardViewport range={boardRange(6)}>칸</BoardViewport>),
       };
     }
+
+    it('끌던 판은 손가락만큼만 움직이고, 떼면 새 한계로 돌아온다', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      const { container, rerender } = render(
+        <BoardViewport range={boardRange(7)}>칸</BoardViewport>,
+      );
+      const target = screen.getByText('칸');
+      const xOf = () => {
+        const board = container.querySelector<HTMLElement>('[data-intro="board"] > div');
+
+        return Number(/translate\((.+?)px/.exec(board?.style.transform ?? '')?.[1]);
+      };
+      const finger = { pointerId: 1, pointerType: 'touch', clientX: 380, clientY: 400 };
+      const home = xOf();
+
+      fireEvent.pointerDown(target, finger);
+      fireEvent.pointerMove(target, { ...finger, clientX: 180 });
+      expect(xOf()).toBe(home - 200);
+      rerender(<BoardViewport range={boardRange(6)}>칸</BoardViewport>);
+      fireEvent.pointerMove(target, { ...finger, clientX: 178 });
+      expect(xOf()).toBe(home - 202);
+
+      now.mockReturnValue(1000);
+      fireEvent.pointerUp(target, { ...finger, clientX: 178 });
+      const { reach } = getBounds({ x: 402, y: 874 }, 1, boardRange(6));
+      expect(xOf()).toBe(home - reach.x);
+    });
+
+    it('두 손가락으로 확대하던 배율이 튀지 않는다', () => {
+      const { container, shrinkRing } = renderShrunkBoard();
+      const target = screen.getByText('칸');
+      const first = { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 400 };
+      const second = { pointerId: 2, pointerType: 'touch', clientX: 300, clientY: 400 };
+
+      fireEvent.pointerDown(target, first);
+      fireEvent.pointerDown(target, second);
+      shrinkRing();
+      fireEvent.pointerMove(target, { ...second, clientX: 302 });
+
+      expect(zoomOf(container)).toBeCloseTo(0.448 * 1.01, 2);
+    });
 
     it('짧게 눌렀다 떼도 새 가장 작은 배율로 맞춘다', async () => {
       const user = userEvent.setup();
