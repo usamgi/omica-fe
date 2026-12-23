@@ -23,12 +23,13 @@ vi.mock('@/services/photos/photo-services', () => ({
 }));
 
 const ROOM_ID = 'room-1';
-const ME: StickerAuthor = { name: '지우', avatarUrl: 'me.jpg' };
-const MINJI: StickerAuthor = { name: '민지', avatarUrl: 'minji.jpg' };
+const ME: StickerAuthor = { memberId: 'me', name: '지우', avatarUrl: 'me.jpg' };
+const MINJI: StickerAuthor = { memberId: 'minji', name: '민지', avatarUrl: 'minji.jpg' };
 
 function makePhoto(stickers: PhotoSticker[]): GroupPhoto {
   return {
     id: 'doyun',
+    authorId: 'doyun',
     authorName: '도윤',
     authorAvatarUrl: '',
     timeText: '2시간 전',

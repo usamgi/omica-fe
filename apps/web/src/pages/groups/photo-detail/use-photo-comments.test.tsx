@@ -22,8 +22,8 @@ vi.mock('@/services/photos/photo-services', () => ({
 }));
 
 const ROOM_ID = 'room-1';
-const ME: StickerAuthor = { name: '지우', avatarUrl: 'me.jpg' };
-const MINJI: StickerAuthor = { name: '민지', avatarUrl: 'minji.jpg' };
+const ME: StickerAuthor = { memberId: 'me', name: '지우', avatarUrl: 'me.jpg' };
+const MINJI: StickerAuthor = { memberId: 'minji', name: '민지', avatarUrl: 'minji.jpg' };
 /** 서버에서 읽은 민지의 댓글. id는 서버 번호 그대로입니다. */
 const OLD: PhotoComment = {
   id: '11',
@@ -256,7 +256,7 @@ describe('usePhotoComments', () => {
     const { result } = renderComments({ a: [OLD, MINE], b: [{ ...OLD, id: '13' }] });
 
     act(() => {
-      result.current.block(MINJI);
+      result.current.block('minji');
     });
 
     expect(result.current.commentsOf('a')).toEqual([MINE]);

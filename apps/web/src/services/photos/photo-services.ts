@@ -161,6 +161,15 @@ export function servMoveReaction(
 }
 
 /**
+ * @description 내 사진을 이 그룹에서만 내립니다. 이 그룹에 붙은 반응과 댓글도 함께 지워지고, 다른 그룹과 내 사진 기록은 그대로입니다.
+ * @throws {ApiError} `FORBIDDEN`은 내 사진이 아닐 때, `PHOTO_DELETED`는 이미 지운 사진일 때입니다.
+ * @public
+ */
+export function servDeleteRoomPhoto(roomId: string, photoId: string) {
+  return apiFetch<void>(`/api/v1/rooms/${roomId}/photos/${photoId}`, { method: 'DELETE' });
+}
+
+/**
  * @description 내가 붙인 이모티콘을 뗍니다.
  * @public
  */

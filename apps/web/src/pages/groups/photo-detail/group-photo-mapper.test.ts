@@ -81,10 +81,11 @@ describe('timeAgo', () => {
 
 describe('toGroupPhotoData', () => {
   it('열린 사진은 원본, 한마디, 붙은 이모티콘을 쓴다', () => {
-    const [shown] = toGroupPhotoData(day(), NOW, '').photos;
+    const [shown] = toGroupPhotoData(day(), NOW, { memberId: 'm-유녕', avatarUrl: '' }).photos;
 
     expect(shown).toMatchObject({
       id: 'p-1',
+      authorId: 'm-지우',
       authorName: '지우',
       authorAvatarUrl: 'https://img.test/jiu.jpg',
       timeText: '1시간 전',
@@ -96,7 +97,7 @@ describe('toGroupPhotoData', () => {
       {
         id: '7',
         emoji: '🔥',
-        author: { name: '경섭', avatarUrl: '' },
+        author: { memberId: 'm-경섭', name: '경섭', avatarUrl: '' },
         timeText: '10분 전',
         x: 0.3,
         y: 0.6,
@@ -108,7 +109,10 @@ describe('toGroupPhotoData', () => {
   it('잠긴 사진은 흐리게 그릴 썸네일을 쓰고 한마디와 이모티콘이 없다', () => {
     const locked = photo({ isOpen: false, originalUrl: null, caption: null });
 
-    const [shown] = toGroupPhotoData(day({ photos: [locked], reactions: {} }), NOW, '').photos;
+    const [shown] = toGroupPhotoData(day({ photos: [locked], reactions: {} }), NOW, {
+      memberId: 'm-유녕',
+      avatarUrl: '',
+    }).photos;
 
     expect(shown).toMatchObject({
       url: 'https://img.test/thumb.jpg',
@@ -119,18 +123,21 @@ describe('toGroupPhotoData', () => {
   });
 
   it('댓글과 아직 읽지 않은 이전 댓글 수를 사진 id마다 바꾸고, 그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {
-    const data = toGroupPhotoData(
-      day({ previousCommentCounts: { 'p-1': 120 } }),
-      NOW,
-      'https://cdn.test/me.jpg',
-    );
+    const data = toGroupPhotoData(day({ previousCommentCounts: { 'p-1': 120 } }), NOW, {
+      memberId: 'm-유녕',
+      avatarUrl: 'https://cdn.test/me.jpg',
+    });
 
     expect(data.groupName).toBe('대학 동기');
-    expect(data.me).toEqual({ name: '유녕', avatarUrl: 'https://cdn.test/me.jpg' });
+    expect(data.me).toEqual({
+      memberId: 'm-유녕',
+      name: '유녕',
+      avatarUrl: 'https://cdn.test/me.jpg',
+    });
     expect(data.comments['p-1']).toEqual([
       {
         id: '3',
-        author: { name: '유녕', avatarUrl: '' },
+        author: { memberId: 'm-유녕', name: '유녕', avatarUrl: '' },
         text: '대박',
         timeText: '방금',
         isMine: true,

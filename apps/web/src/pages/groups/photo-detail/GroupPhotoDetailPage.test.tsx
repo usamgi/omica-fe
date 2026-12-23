@@ -4,14 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { servCreateBlock } from '@/services/blocks/block-services';
 import {
   servCreateComment,
   servCreateReaction,
   servDeleteComment,
   servDeleteReaction,
+  servDeleteRoomPhoto,
   servFetchPhotoComments,
   servMoveReaction,
 } from '@/services/photos/photo-services';
+import { servCreateReport } from '@/services/reports/report-services';
 import { ApiError } from '@/shared/api/api-fetch';
 
 import { GroupPhotoDetailPage } from './GroupPhotoDetailPage';
@@ -36,7 +39,13 @@ vi.mock('@/services/photos/photo-services', () => ({
   servCreateComment: vi.fn(),
   servDeleteComment: vi.fn(),
   servFetchPhotoComments: vi.fn(),
+  servDeleteRoomPhoto: vi.fn(),
 }));
+
+vi.mock('@/services/blocks/block-services', () => ({ servCreateBlock: vi.fn() }));
+vi.mock('@/services/reports/report-services', () => ({ servCreateReport: vi.fn() }));
+
+const NETWORK_ERROR = new ApiError(0, '', { code: 'NETWORK_ERROR' });
 
 /** 가짜 사진의 날짜(2026-11-26)가 오늘인 한국 시간 낮 */
 const MISSION_DAY_NOON = new Date('2026-11-26T12:00:00+09:00');
@@ -70,6 +79,9 @@ beforeEach(() => {
     );
   vi.mocked(servDeleteComment).mockReset().mockResolvedValue(undefined);
   vi.mocked(servFetchPhotoComments).mockReset();
+  vi.mocked(servDeleteRoomPhoto).mockReset().mockResolvedValue(undefined);
+  vi.mocked(servCreateBlock).mockReset().mockResolvedValue(undefined);
+  vi.mocked(servCreateReport).mockReset().mockResolvedValue({ alreadyReported: false });
 });
 
 afterEach(() => {
@@ -81,19 +93,25 @@ function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
-/** 그룹 상세에서 사진을 눌러 들어온 것처럼 그린다. `isDirect`면 주소로 바로 들어온 것이다. */
+/**
+ * 그룹 상세에서 사진을 눌러 들어온 것처럼 그린다. `isDirect`면 주소로 바로 들어온 것이다.
+ * 돌려주는 `refetch`는 서버에서 다시 읽은 것처럼 `dataState`로 다시 그린다.
+ */
 function renderPhoto(path: string, { isDirect = false } = {}) {
   const entries = isDirect ? [path] : ['/previous', path];
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+  const client = new QueryClient();
+  const tree = () => (
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
         <Routes>
           <Route path="/groups/:groupId/photos/:date/:photoId" element={<GroupPhotoDetailPage />} />
           <Route path="*" element={<CurrentPath />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(tree());
+  return { refetch: () => rerender(tree()) };
 }
 
 /** 사진 카드 위에서 손가락을 `from`에서 `to`까지 가로로 밀었다 뗍니다. */
@@ -660,7 +678,41 @@ describe('GroupPhotoDetailPage', () => {
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
+    expect(servCreateReport).toHaveBeenCalledExactlyOnceWith(
+      {
+        targetType: 'COMMENT',
+        roomId: 'company',
+        targetId: 'c1',
+      },
+      expect.anything(),
+    );
     expect(screen.getByRole('dialog', { name: '댓글 1' })).toHaveTextContent('양말 너무 귀엽다');
+  });
+
+  it('이미 신고한 것을 다시 신고해도 접수됐다고 알린다', async () => {
+    vi.mocked(servCreateReport).mockResolvedValue({ alreadyReported: true });
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '신고하기' }));
+    await user.click(screen.getByRole('button', { name: '신고' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
+  });
+
+  it('신고를 서버에 보내지 못하면 사진 위에 실패를 알린다', async () => {
+    vi.mocked(servCreateReport).mockRejectedValue(NETWORK_ERROR);
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '신고하기' }));
+    await user.click(screen.getByRole('button', { name: '신고' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
+    );
   });
 
   it('신고나 차단을 취소하면 아무것도 하지 않고 댓글 시트는 열린 채로 둔다', async () => {
@@ -690,6 +742,7 @@ describe('GroupPhotoDetailPage', () => {
 
     const sheet = screen.getByRole('dialog', { name: '댓글 3' });
     expect(await screen.findByRole('status')).toHaveTextContent('민지님을 차단했어요');
+    expect(servCreateBlock).toHaveBeenCalledExactlyOnceWith('minji', expect.anything());
     await waitFor(() => expect(within(sheet).getAllByRole('listitem')).toHaveLength(3));
     expect(sheet).not.toHaveTextContent('민지');
 
@@ -697,6 +750,35 @@ describe('GroupPhotoDetailPage', () => {
     await swipe(300, 200);
 
     expect(screen.getByRole('button', { name: '댓글 0개' })).toBeInTheDocument();
+  });
+
+  it('사진 주인의 댓글에서 차단하면 그 사람 사진도 빠지고, 댓글 시트를 닫고 다음 사진을 보인다', async () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const doyun = { memberId: 'doyun', name: '도윤', avatarUrl: '' };
+    dataState.override = {
+      data: {
+        ...data,
+        comments: {
+          ...data.comments,
+          doyun: [{ id: 'c9', author: doyun, text: '고마워', timeText: '방금', isMine: false }],
+        },
+      },
+      isPending: false,
+      error: null,
+    };
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
+
+    await user.click(screen.getByRole('button', { name: '도윤 댓글 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+    await user.click(screen.getByRole('button', { name: '차단' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('도윤님을 차단했어요');
+    expect(servCreateBlock).toHaveBeenCalledExactlyOnceWith('doyun', expect.anything());
+    expect(currentSlide()).toHaveTextContent('가은');
+    expect(screen.queryByText('도윤')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /댓글/ })).not.toBeInTheDocument();
   });
 
   it('내 사진의 메뉴에는 사진 삭제만 있고, Esc를 누르면 아무것도 하지 않고 닫힌다', async () => {
@@ -741,6 +823,7 @@ describe('GroupPhotoDetailPage', () => {
 
     // 화면이 나갔다가 0.35초 뒤 다시 들어오며 알린다
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('사진을 지웠어요'));
+    expect(servDeleteRoomPhoto).toHaveBeenCalledExactlyOnceWith('company', 'me');
     expect(currentSlide()).toHaveTextContent('내 사진을 올리면 열려요');
     expect(screen.queryByText(/내 이모티콘/)).not.toBeInTheDocument();
   });
@@ -760,7 +843,30 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(within(confirm).getByRole('button', { name: '신고' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
+    expect(servCreateReport).toHaveBeenCalledExactlyOnceWith(
+      {
+        targetType: 'PHOTO',
+        roomId: 'company',
+        targetId: 'doyun',
+      },
+      expect.anything(),
+    );
     expect(currentSlide()).toHaveTextContent('도윤');
+  });
+
+  it('내 사진을 서버에서 지우지 못하면 사진을 그대로 두고 실패를 알린다', async () => {
+    vi.mocked(servDeleteRoomPhoto).mockRejectedValue(NETWORK_ERROR);
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/me');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '사진 삭제' }));
+    await user.click(screen.getByRole('button', { name: '삭제' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
+    );
+    expect(screen.getByRole('button', { name: '댓글 4개' })).toBeInTheDocument();
   });
 
   it('올린 사람을 차단하면 그 사진이 빠지고 다음 사진을 보이며, 그 사람 댓글도 빠진다', async () => {
@@ -774,8 +880,24 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(within(confirm).getByRole('button', { name: '차단' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('도윤님을 차단했어요');
+    expect(servCreateBlock).toHaveBeenCalledExactlyOnceWith('doyun', expect.anything());
     expect(currentSlide()).toHaveTextContent('가은');
     expect(screen.queryByText('도윤')).not.toBeInTheDocument();
+  });
+
+  it('차단을 서버에 보내지 못하면 사진을 그대로 두고 실패를 알린다', async () => {
+    vi.mocked(servCreateBlock).mockRejectedValue(NETWORK_ERROR);
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
+    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
+    await user.click(screen.getByRole('button', { name: '차단' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
+    );
+    expect(currentSlide()).toHaveTextContent('도윤');
   });
 
   it('볼 사진이 남지 않게 차단하면 들어왔던 화면으로 돌아간다', async () => {
@@ -872,6 +994,33 @@ describe('GroupPhotoDetailPage', () => {
       '지난 미션이라 반응과 댓글을 남길 수 없어요',
     );
     expect(currentSlide()).not.toHaveTextContent('🔥');
+  });
+
+  it('보던 마지막 사진이 서버에서 빠지면 남은 앞 사진을 보인다', async () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const last = data.photos.at(-1)!;
+    const before = data.photos.at(-2)!;
+    const { refetch } = renderPhoto(`/groups/company/photos/2026-11-26/${last.id}`);
+    expect(currentSlide()).toHaveTextContent(last.authorName);
+
+    dataState.override = {
+      data: { ...data, photos: data.photos.slice(0, -1) },
+      isPending: false,
+      error: null,
+    };
+    refetch();
+
+    expect(currentSlide()).toHaveTextContent(before.authorName);
+  });
+
+  it('연 뒤에 서버에서 사진이 모두 빠지면 에러 안내를 보인다', () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const { refetch } = renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    dataState.override = { data: { ...data, photos: [] }, isPending: false, error: null };
+    refetch();
+
+    expect(screen.getByRole('heading', { name: '앗, 문제가 생겼어요' })).toBeInTheDocument();
   });
 
   it('사진을 찾지 못하면 에러 안내를 보이고, 주소로 바로 들어왔으면 뒤로 가기가 그룹 상세로 간다', async () => {

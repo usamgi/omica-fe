@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+import { useBlockMember } from '@/services/blocks/use-block-member';
+import { useDeleteRoomPhoto } from '@/services/photos/use-delete-room-photo';
+import type { ReportTargetType } from '@/services/reports/report-types';
+import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack } from '@/shared/hooks/use-go-back';
@@ -90,7 +94,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼거나 댓글을 남기고 지우면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 사진을 지우거나 사람을 차단해도 아직 이 화면 안에서만 남습니다.
+ * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼거나 댓글을 남기고 지우면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 신고, 차단, 내 사진 지우기는 서버에 보내고, 성공하면 이 화면에서 바로 뺍니다. 실패하면 사진 위 토스트로 알립니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -98,6 +102,9 @@ export function GroupPhotoDetailPage() {
   const { groupId = '', date = '', photoId = '' } = useParams();
   const { data, isPending, error } = useGroupPhotoData(groupId, date);
   const startIndex = data?.photos.findIndex(({ id }) => id === photoId) ?? -1;
+  // 한 번 연 뒤에는 주소의 사진이 서버 목록에서 빠져도(차단, 내 사진 내리기) 에러 안내로 바꾸지 않는다
+  const [hasOpened, setHasOpened] = useState(false);
+  if (startIndex >= 0 && !hasOpened) setHasOpened(true);
   const goBack = useGoBack(`/groups/${groupId}`);
   useStatusBarStyle('light');
   const [today] = useState(() => toKstDayKey(Date.now()));
@@ -110,7 +117,8 @@ export function GroupPhotoDetailPage() {
     );
   }
 
-  if (!data || startIndex < 0) {
+  // 연 뒤에 서버에서 사진이 모두 빠졌으면 볼 것이 없으므로 에러 안내로 바꾼다
+  if (!data || data.photos.length === 0 || (startIndex < 0 && !hasOpened)) {
     return (
       <main className={SCREEN}>
         <TopBar mode="dark" onBack={goBack} />
@@ -127,7 +135,7 @@ export function GroupPhotoDetailPage() {
       comments={data.comments}
       previousCommentCounts={data.previousCommentCounts}
       me={data.me}
-      startIndex={startIndex}
+      startIndex={Math.max(startIndex, 0)}
       isPastMission={date < today}
       onBack={goBack}
       // 사진 상세를 닫고 카메라로 간다. 카메라에서 뒤로 가면 그룹 상세다
@@ -197,6 +205,9 @@ function PhotoDetail({
   } = usePhotoComments(roomId, initialComments, previousCommentCounts, me, showSyncError);
   // 이전 화면으로 돌아갈 때는 그 화면 아래쪽 토스트로 알린다
   const showScreenToast = useToast();
+  const { mutate: report } = useReport();
+  const { mutate: blockMember } = useBlockMember();
+  const { mutate: deleteRoomPhoto } = useDeleteRoomPhoto();
   const {
     photos: stickerPhotos,
     attach,
@@ -225,7 +236,9 @@ function PhotoDetail({
     },
     [],
   );
-  const photo = photos[index];
+  // 보던 사진이 서버에서 빠져 목록이 짧아지면 남은 마지막(앞) 사진을 보인다
+  const currentIndex = Math.min(index, photos.length - 1);
+  const photo = photos[currentIndex];
   const comments = commentsOf(photo.id);
   const previousCommentCount = previousCountOf(photo.id);
 
@@ -277,16 +290,23 @@ function PhotoDetail({
     const { author } = comment;
     openConfirm(
       action === 'report'
-        ? { ...REPORT_COMMENT_TEXT, onConfirm: () => showToast(REPORTED_MESSAGE) }
+        ? {
+            ...REPORT_COMMENT_TEXT,
+            onConfirm: () => sendReport('COMMENT', comment.id),
+          }
         : {
             ...blockText(author.name),
-            onConfirm: () => {
-              blockCommentAuthor(author);
-              showToast(`${author.name}님을 차단했어요`);
-            },
+            onConfirm: () => blockPerson(author.memberId, author.name),
           },
     );
   };
+
+  // 이미 신고한 것을 다시 신고해도 같은 안내를 보인다
+  const sendReport = (targetType: ReportTargetType, targetId: string) =>
+    report(
+      { targetType, roomId, targetId },
+      { onSuccess: () => showToast(REPORTED_MESSAGE), onError: showSyncError },
+    );
 
   const openConfirm = (content: ConfirmContent) => {
     setConfirm(content);
@@ -300,9 +320,12 @@ function PhotoDetail({
     if (action === 'delete') {
       openConfirm({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
     } else if (action === 'report') {
-      openConfirm({ ...REPORT_PHOTO_TEXT, onConfirm: () => showToast(REPORTED_MESSAGE) });
+      openConfirm({ ...REPORT_PHOTO_TEXT, onConfirm: () => sendReport('PHOTO', target.id) });
     } else {
-      openConfirm({ ...blockText(target.authorName), onConfirm: () => blockPhotoOwner(target) });
+      openConfirm({
+        ...blockText(target.authorName),
+        onConfirm: () => blockPerson(target.authorId, target.authorName),
+      });
     }
   };
 
@@ -314,12 +337,18 @@ function PhotoDetail({
 
   // 빠진 사진 자리에는 다음 사진이, 마지막이었으면 이전 사진이 온다 (ROM-04t3)
   const showRemaining = (remaining: number, message: string) => {
-    setIndex(Math.min(index, remaining - 1));
+    setIndex(Math.min(currentIndex, remaining - 1));
     showToast(message);
   };
 
   // 이 그룹에서만 지운다. 화면이 나가는 움직임으로 닫히고 잠긴 채로 다시 열린다 (ROM-04r2, 04r3)
-  const deleteMyPhoto = (photoId: string) => {
+  const deleteMyPhoto = (photoId: string) =>
+    deleteRoomPhoto(
+      { roomId, photoId },
+      { onSuccess: () => playDeleteMotion(photoId), onError: showSyncError },
+    );
+
+  const playDeleteMotion = (photoId: string) => {
     const remaining = photos.length - 1;
     setScreenMotion('exit');
     reopenTimerRef.current = setTimeout(() => {
@@ -333,18 +362,29 @@ function PhotoDetail({
     }, REOPEN_DELAY);
   };
 
-  // 그 사람의 사진, 이모티콘, 댓글을 이 화면에서 뺀다 (ROM-04t3)
-  const blockPhotoOwner = ({ authorName, authorAvatarUrl }: GroupPhoto) => {
-    const message = `${authorName}님을 차단했어요`;
-    const remaining = photos.filter((item) => item.authorName !== authorName).length;
-    if (remaining === 0) {
-      leaveWith(message);
-      return;
-    }
-    blockPhotoAuthor(authorName);
-    blockCommentAuthor({ name: authorName, avatarUrl: authorAvatarUrl });
-    showRemaining(remaining, message);
-  };
+  // 사진 메뉴에서든 댓글 메뉴에서든 그 사람의 사진, 이모티콘, 댓글을 모두 이 화면에서 뺀다 (ROM-04t3)
+  const blockPerson = (memberId: string, name: string) =>
+    blockMember(memberId, {
+      onSuccess: () => {
+        const message = `${name}님을 차단했어요`;
+        const kept = photos.filter((item) => item.authorId !== memberId);
+        if (kept.length === 0) {
+          leaveWith(message);
+          return;
+        }
+        blockPhotoAuthor(memberId);
+        blockCommentAuthor(memberId);
+        // 보던 사진이 빠졌으면 그 사진의 댓글 시트도 닫는다
+        if (photo.authorId === memberId) closeComments();
+        // 앞쪽 사진이 빠져도 보던 사진에 머문다
+        const keptBefore = photos
+          .slice(0, currentIndex)
+          .filter((item) => item.authorId !== memberId);
+        setIndex(Math.min(keptBefore.length, kept.length - 1));
+        showToast(message);
+      },
+      onError: showSyncError,
+    });
 
   /** 화면에 그려진 사진 카드의 자리 */
   const getCardRect = () => {
@@ -441,7 +481,7 @@ function PhotoDetail({
         <PhotoCarousel
           items={photos}
           getKey={({ id }) => id}
-          index={index}
+          index={currentIndex}
           onIndexChange={setIndex}
           renderSlide={(item) => (
             <GroupPhotoSlide
@@ -464,7 +504,7 @@ function PhotoDetail({
       </div>
       {/* 남는 높이를 채워 이모티콘 줄과 입력 줄을 화면 아래로 붙인다 */}
       <div className="flex-1">
-        <PageIndicator count={photos.length} current={index} />
+        <PageIndicator count={photos.length} current={currentIndex} />
       </div>
       {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. 댓글 시트가 열리면 사라진다 (ROM-04d) */}
       <div

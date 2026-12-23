@@ -24,7 +24,11 @@ export function timeAgo(iso: string, now: number) {
 
 /** 프로필 사진이 없으면 빈 주소를 넘겨, 대체 이미지 없이 비워 둡니다. */
 function toAuthor(member: MemberSummaryResponse): StickerAuthor {
-  return { name: member.nickname, avatarUrl: member.profileImageUrl ?? '' };
+  return {
+    memberId: member.memberId,
+    name: member.nickname,
+    avatarUrl: member.profileImageUrl ?? '',
+  };
 }
 
 function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
@@ -57,6 +61,7 @@ function toGroupPhoto(
 ): GroupPhoto {
   return {
     id: photo.photoId,
+    authorId: photo.author.memberId,
     authorName: photo.author.nickname,
     authorAvatarUrl: photo.author.profileImageUrl ?? '',
     timeText: timeAgo(photo.uploadedAt, now),
@@ -87,12 +92,12 @@ export interface GroupPhotoData {
  * @remarks
  * 내 이름은 이 그룹에서 쓰는 닉네임이고, 내 프로필 사진은 내 정보(`GET /api/v1/members/me`)에서 받습니다.
  * @param now 지금 시각(ms). "N분 전"을 만듭니다.
- * @param myAvatarUrl 내 프로필 사진. 없거나 아직 읽지 못했으면 빈 주소입니다.
+ * @param my 내 회원 id와 프로필 사진. 아직 읽지 못했으면 빈 값입니다.
  */
 export function toGroupPhotoData(
   day: RoomDayPhotos,
   now: number,
-  myAvatarUrl: string,
+  my: { memberId: string; avatarUrl: string },
 ): GroupPhotoData {
   return {
     groupName: day.room.name,
@@ -104,6 +109,6 @@ export function toGroupPhotoData(
       ]),
     ),
     previousCommentCounts: day.previousCommentCounts,
-    me: { name: day.room.myNickname, avatarUrl: myAvatarUrl },
+    me: { memberId: my.memberId, name: day.room.myNickname, avatarUrl: my.avatarUrl },
   };
 }

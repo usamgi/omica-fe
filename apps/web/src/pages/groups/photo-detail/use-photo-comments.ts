@@ -21,7 +21,7 @@ const NO_COMMENTS: PhotoComment[] = [];
  * @remarks
  * 남기기와 지우기는 화면에 바로 반영하고 서버에 보냅니다. 서버가 거절하면 화면을 되돌리고 `onSyncError`로 알립니다. 저장되면 댓글 캐시를 바로 고쳐 이 화면에 다시 들어와도 보입니다.
  * 방금 남겨 아직 서버 번호를 모르는 댓글을 지우면, 남기기가 끝나 번호를 받은 뒤에 보냅니다. 새 댓글의 화면 id는 `sent-N`이라 강조가 끊기지 않습니다.
- * 차단한 사람의 댓글은 지우지 않고 내 화면에서만 뺍니다. 사람마다 id가 없어서 이름으로 가립니다.
+ * 차단한 사람의 댓글은 서버에서 차단한 뒤 이 화면에서 회원 id로 뺍니다.
  * @param roomId 사진을 보는 그룹
  * @param initialComments 사진 id마다 오래된 순 댓글
  * @param initialPreviousCounts 사진 id마다 아직 읽지 않은 이전 댓글 수
@@ -38,21 +38,21 @@ export function usePhotoComments(
   const queryClient = useQueryClient();
   const [comments, setComments] = useState(initialComments);
   const [previousCounts, setPreviousCounts] = useState(initialPreviousCounts);
-  const [blockedNames, setBlockedNames] = useState<string[]>([]);
+  const [blockedIds, setBlockedIds] = useState<string[]>([]);
   const nextIdRef = useRef(0);
   // 방금 남긴 댓글의 화면 id마다 서버가 줄 번호. 남기지 못했으면 null로 끝난다
   const pendingIdsRef = useRef(new Map<string, Promise<number | null>>());
   const loadingIdsRef = useRef(new Set<string>());
 
   const visible = useMemo(() => {
-    if (blockedNames.length === 0) return comments;
+    if (blockedIds.length === 0) return comments;
     return Object.fromEntries(
       Object.entries(comments).map(([photoId, list]) => [
         photoId,
-        list.filter(({ author }) => !blockedNames.includes(author.name)),
+        list.filter(({ author }) => !blockedIds.includes(author.memberId)),
       ]),
     );
-  }, [comments, blockedNames]);
+  }, [comments, blockedIds]);
 
   const commentsOf = (photoId: string) => visible[photoId] ?? NO_COMMENTS;
   const previousCountOf = (photoId: string) => previousCounts[photoId] ?? 0;
@@ -144,8 +144,8 @@ export function usePhotoComments(
   };
 
   /** 그 사람의 댓글을 모든 사진에서 뺍니다. */
-  const block = (author: StickerAuthor) => {
-    setBlockedNames((prev) => (prev.includes(author.name) ? prev : [...prev, author.name]));
+  const block = (memberId: string) => {
+    setBlockedIds((prev) => (prev.includes(memberId) ? prev : [...prev, memberId]));
   };
 
   return { commentsOf, previousCountOf, send, remove, loadPrevious, block };
