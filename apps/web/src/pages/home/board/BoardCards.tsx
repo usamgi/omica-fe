@@ -57,6 +57,10 @@ export function ShootCard({ onShoot }: ShootCardProps) {
   );
 }
 
+/** 사진과 이름 칩 위에 덮는 테두리 층. 카드에 `border`를 주면 사진이 그만큼 작아집니다. */
+const MY_BORDER =
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:opacity-85 after:inset-ring-3 after:inset-ring-salmon-600 after:content-[''] motion-safe:after:animate-my-card";
+
 interface MyPhotoCardProps {
   photo: BoardPhoto;
   onOpen: (photo: BoardPhoto) => void;
@@ -71,7 +75,7 @@ export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
       type="button"
       aria-label="내 사진"
       onClick={() => onOpen(photo)}
-      className={`${CARD} ${PRESSABLE} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
+      className={`${CARD} ${PRESSABLE} ${MY_BORDER} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
     >
       <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
       <NameChip name={photo.authorName} />
