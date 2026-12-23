@@ -211,7 +211,6 @@ function startPinch(state: GestureState) {
 
 function onPointerDown(state: GestureState, event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  if (event.target instanceof Element && event.target.closest('[data-no-drag]')) return;
 
   const isStopping = isMoving(state);
   stopMotion(state);
@@ -475,7 +474,7 @@ interface BoardGestureOptions {
  * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
  *
  * @remarks
- * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 쓰고, `data-no-drag`가 붙은 요소에서 시작한 터치는 끌지 않습니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
+ * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
  * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
  * @returns 붙인 이벤트를 떼며 지금 자리와 배율을 남기는 `detach`, 그리는 고리가 바뀌면 부르는 `changeRange`

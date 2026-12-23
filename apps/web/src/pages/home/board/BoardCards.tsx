@@ -37,7 +37,6 @@ export function ShootCard({ onShoot }: ShootCardProps) {
   return (
     <button
       type="button"
-      data-no-drag
       onClick={onShoot}
       className={`${CARD} ${PRESSABLE} bg-salmon-600 text-white shadow-[0_8px_20px] shadow-salmon-600/35 motion-safe:animate-shoot-pulse`}
     >

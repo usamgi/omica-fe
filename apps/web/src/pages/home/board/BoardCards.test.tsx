@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BoardPhoto } from '@/pages/home/home-types';
 
-import { FriendPhotoCard } from './BoardCards';
+import { boardRange } from './board-layout';
+import { FriendPhotoCard, ShootCard } from './BoardCards';
+import { BoardViewport } from './BoardViewport';
 
 function renderCard(isOpen: boolean) {
   const photo: BoardPhoto = { id: 'jisu', authorName: '지수', photoUrl: 'jisu.jpg', isOpen };
@@ -31,5 +33,49 @@ describe('FriendPhotoCard', () => {
 
     expect(onOpenLocked).toHaveBeenCalledWith(photo);
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('프레임 보드 위의 ShootCard', () => {
+  beforeEach(() => {
+    HTMLElement.prototype.setPointerCapture ??= () => undefined;
+    vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function renderShootCard() {
+    const onShoot = vi.fn();
+    const onDragStart = vi.fn();
+    render(
+      <BoardViewport range={boardRange(6)} onDragStart={onDragStart}>
+        <ShootCard onShoot={onShoot} />
+      </BoardViewport>,
+    );
+
+    return { onShoot, onDragStart, card: screen.getByRole('button', { name: /촬영하기/ }) };
+  }
+
+  it('짧게 누르면 촬영으로 간다', async () => {
+    const { onShoot, card } = renderShootCard();
+
+    await userEvent.pointer({ keys: '[TouchA]', target: card });
+
+    expect(onShoot).toHaveBeenCalledOnce();
+  });
+
+  it('칸 위에서 끌면 판이 움직이고 촬영으로 가지 않는다', async () => {
+    const { onShoot, onDragStart, card } = renderShootCard();
+
+    await userEvent.pointer([
+      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
+      { pointerName: 'TouchA', target: card, coords: { clientX: 160, clientY: 100 } },
+      { keys: '[/TouchA]', target: card, coords: { clientX: 160, clientY: 100 } },
+    ]);
+
+    expect(onDragStart).toHaveBeenCalledOnce();
+    expect(onShoot).not.toHaveBeenCalled();
   });
 });
