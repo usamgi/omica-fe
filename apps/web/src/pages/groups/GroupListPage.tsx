@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useGroupCreateStore } from '@/pages/group-create/group-create-store';
 import { QueryFallback } from '@/shared/ui/query-fallback';
 import { roomsQueries } from '@/services/rooms/queries';
 import { useRoomRealtime } from '@/services/rooms/use-room-realtime';
@@ -27,8 +28,14 @@ export function GroupListPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<GroupFilter>('all');
   const rooms = useQuery(roomsQueries.list());
+  const clearGroupInputs = useGroupCreateStore((state) => state.clearInputs);
   useRoomRealtime();
   const groups = sortGroups((rooms.data ?? []).map(toGroupSummary));
+
+  const createGroup = () => {
+    clearGroupInputs();
+    void navigate('/groups/new');
+  };
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
@@ -38,7 +45,7 @@ export function GroupListPage() {
           <button
             type="button"
             aria-label="그룹 만들기"
-            onClick={() => navigate('/groups/new')}
+            onClick={createGroup}
             className="flex size-11 items-center justify-center rounded-full bg-grey-50 text-grey-1000"
           >
             <PlusIcon />

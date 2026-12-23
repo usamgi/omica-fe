@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { useGroupCreateStore } from '@/pages/group-create/group-create-store';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { useToast } from '@/shared/ui/toast';
 
@@ -169,6 +170,12 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
     else showToast(NOT_READY_MESSAGE, { hasCheck: false });
   };
 
+  const clearGroupInputs = useGroupCreateStore((state) => state.clearInputs);
+  const createRoom = () => {
+    clearGroupInputs();
+    navigate('/groups/new');
+  };
+
   const addRoom = useAddRoomSheet();
   const mainRef = useRef<HTMLElement>(null);
   const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding, keyword);
@@ -197,7 +204,7 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
       <AddRoomSheet
         isOpen={addRoom.isOpen}
         onClose={addRoom.close}
-        onCreateRoom={() => navigate('/groups/new')}
+        onCreateRoom={createRoom}
         onJoinWithLink={() => navigate('/groups/join')}
       />
       <HomeDevTools
