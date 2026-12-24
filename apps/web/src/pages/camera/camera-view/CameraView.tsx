@@ -28,8 +28,8 @@ interface ViewfinderProps {
 /** 3:4 뷰파인더입니다. 카메라를 켜지 못했으면 안에 안내를 띄웁니다. */
 function Viewfinder({ status, onRetry, children }: ViewfinderProps) {
   return (
-    <div className="[container-type:size] box-content aspect-3/4 min-h-0 px-4">
-      <div className={`${VIEWFINDER} mx-auto w-[min(100cqw,75cqh)]`}>
+    <div className="[container-type:size] box-content flex aspect-3/4 min-h-0 items-start justify-center px-4">
+      <div className={`${VIEWFINDER} w-[min(100cqw,75cqh)]`}>
         {children}
         {status === 'denied' || status === 'unavailable' ? (
           <CameraNotice status={status} onRetry={onRetry} />

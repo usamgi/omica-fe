@@ -42,55 +42,60 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionExpiredRedirect />
-      <div className="relative mx-auto h-dvh max-w-110 transform-gpu overflow-hidden">
-        <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
-          <Routes>
-            <Route path="/" element={<SplashPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/terms/:termId" element={<TermDetailPage />} />
-            <Route path="/profile-setup" element={<ProfileSetupPage />} />
-            <Route element={<TabLayout />}>
-              <Route path="/home" element={<HomePage />} />
-              <Route path="/groups" element={<GroupListPage />} />
-            </Route>
-            <Route path="/camera" element={<CameraPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/photo-camera" element={<ProfileCameraPage />} />
-            <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
-            <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
-            <Route path="/profile/notices" element={<NoticeListPage />} />
-            <Route path="/profile/notices/:noticeId" element={<NoticeDetailPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
-            <Route path="/settings/blocked" element={<BlockedListPage />} />
-            <Route path="/settings/withdraw" element={<WithdrawPage />} />
-            <Route path="/withdrawn" element={<WithdrawDonePage />} />
-            <Route path="/groups/new" element={<GroupNamePage />} />
-            <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
-            <Route path="/groups/:groupId" element={<GroupDetailPage />} />
-            <Route path="/groups/:groupId/share/:date" element={<GroupSharePage />} />
-            <Route
-              path="/groups/:groupId/photos/:date/:photoId"
-              element={<GroupPhotoDetailPage />}
-            />
-            <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
-            <Route path="/groups/new/invite" element={<GroupInvitePage />} />
-            <Route path="/invite/:code" element={<InviteEntryPage />} />
-            <Route path="/groups/join" element={<InviteCodePage />} />
-            <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
-            <Route path="/groups/join/nickname" element={<JoinNicknamePage />} />
-            <Route path="/groups/join/done" element={<JoinDonePage />} />
-            <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
-            <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
-            <Route path="/groups/:groupId/settings/nickname" element={<GroupNicknameEditPage />} />
-            <Route path="/groups/:groupId/settings/name" element={<GroupNameEditPage />} />
-            <Route path="/groups/:groupId/settings/emoji" element={<GroupEmojiEditPage />} />
-          </Routes>
+      <div className="flex justify-center">
+        <div className="relative h-dvh w-full max-w-110 transform-gpu overflow-hidden">
+          <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
+            <Routes>
+              <Route path="/" element={<SplashPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/terms/:termId" element={<TermDetailPage />} />
+              <Route path="/profile-setup" element={<ProfileSetupPage />} />
+              <Route element={<TabLayout />}>
+                <Route path="/home" element={<HomePage />} />
+                <Route path="/groups" element={<GroupListPage />} />
+              </Route>
+              <Route path="/camera" element={<CameraPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/photo-camera" element={<ProfileCameraPage />} />
+              <Route path="/profile/photo-crop" element={<PhotoCropPage />} />
+              <Route path="/profile/photos/:date" element={<PhotoDetailPage />} />
+              <Route path="/profile/notices" element={<NoticeListPage />} />
+              <Route path="/profile/notices/:noticeId" element={<NoticeDetailPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/terms/:termId" element={<TermDetailPage canAgree={false} />} />
+              <Route path="/settings/blocked" element={<BlockedListPage />} />
+              <Route path="/settings/withdraw" element={<WithdrawPage />} />
+              <Route path="/withdrawn" element={<WithdrawDonePage />} />
+              <Route path="/groups/new" element={<GroupNamePage />} />
+              <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
+              <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+              <Route path="/groups/:groupId/share/:date" element={<GroupSharePage />} />
+              <Route
+                path="/groups/:groupId/photos/:date/:photoId"
+                element={<GroupPhotoDetailPage />}
+              />
+              <Route path="/groups/new/nickname" element={<GroupNicknamePage />} />
+              <Route path="/groups/new/invite" element={<GroupInvitePage />} />
+              <Route path="/invite/:code" element={<InviteEntryPage />} />
+              <Route path="/groups/join" element={<InviteCodePage />} />
+              <Route path="/groups/join/confirm" element={<JoinGroupPage />} />
+              <Route path="/groups/join/nickname" element={<JoinNicknamePage />} />
+              <Route path="/groups/join/done" element={<JoinDonePage />} />
+              <Route path="/groups/:groupId/settings" element={<GroupSettingsPage />} />
+              <Route path="/groups/:groupId/settings/members" element={<GroupMembersPage />} />
+              <Route
+                path="/groups/:groupId/settings/nickname"
+                element={<GroupNicknameEditPage />}
+              />
+              <Route path="/groups/:groupId/settings/name" element={<GroupNameEditPage />} />
+              <Route path="/groups/:groupId/settings/emoji" element={<GroupEmojiEditPage />} />
+            </Routes>
+          </div>
+          <Toast />
         </div>
-        <Toast />
       </div>
     </BrowserRouter>
   );

@@ -52,7 +52,7 @@ export function CommentMenu({ comment, anchor, onClose, onSelect }: CommentMenuP
       <div
         aria-hidden
         style={{ top: cardTop }}
-        className="absolute inset-x-2 flex animate-comment-lift gap-3 rounded-2xl bg-grey-700 px-3 py-3.5 [&_p+p]:mt-0.5"
+        className="absolute inset-x-2 flex animate-comment-lift gap-3 rounded-2xl bg-grey-700 px-3 py-3.5 [&_p+p]:pt-0.5"
       >
         <CommentContent comment={comment} />
         <span className="relative size-6 shrink-0 text-grey-400">
