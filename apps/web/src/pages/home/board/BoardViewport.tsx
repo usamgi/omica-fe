@@ -9,8 +9,8 @@ interface BoardViewportProps {
   children: ReactNode;
   /** 지금 그리는 고리. 이동 한계와 가장 작은 배율이 따라가고, 고리가 늘면 새 사진 쪽을 보여 줍니다. */
   range: BoardRange;
-  /** 끌기가 시작될 때마다 한 번 불립니다. 탭과 두 손가락 확대에는 불리지 않습니다. */
-  onDragStart?: () => void;
+  /** 끌거나 두 손가락으로 확대하기 시작하면 `true`로, 손가락을 다 떼면 `false`로 불립니다. 짧게 끌어도 0.4초는 `true`로 둡니다. 탭과 휠 확대에는 불리지 않습니다. */
+  onPanningChange?: (isPanning: boolean) => void;
   /**
    * @description `true`면 이 화면을 마지막으로 떠날 때의 자리와 배율로 시작합니다. 처음 그릴 때만 읽습니다.
    * @default false
@@ -29,7 +29,7 @@ interface BoardViewportProps {
 export function BoardViewport({
   children,
   range,
-  onDragStart,
+  onPanningChange,
   canRestoreView = false,
 }: BoardViewportProps) {
   const screenRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export function BoardViewport({
   const [isRestoring] = useState(canRestoreView);
   const { radius, isInviteOnly, lastSide } = range;
   const readRange = useEffectEvent(() => range);
-  const notifyDragStart = useEffectEvent(() => onDragStart?.());
+  const notifyPanning = useEffectEvent((isPanning: boolean) => onPanningChange?.(isPanning));
 
   useLayoutEffect(() => {
     if (!screenRef.current || !boardRef.current) return;
@@ -46,7 +46,7 @@ export function BoardViewport({
     const gesture = attachBoardGesture(screenRef.current, boardRef.current, {
       canRestoreView: isRestoring,
       range: readRange(),
-      onDragStart: () => notifyDragStart(),
+      onPanningChange: (isPanning) => notifyPanning(isPanning),
     });
     gestureRef.current = gesture;
 

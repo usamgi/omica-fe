@@ -30,22 +30,28 @@ describe('TodayWord', () => {
     expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
   });
 
-  it('판을 끌어 접으면 칩으로 바뀌고, 카드를 쓰던 중이 아니면 포커스를 옮기지 않는다', () => {
+  it('판을 끄는 동안 카드와 칩이 숨고, 손을 떼면 접힌 칩으로 나온다', () => {
     const ref = createRef<TodayWordHandle>();
     render(<TodayWord ref={ref} mission={{ word: '하늘' }} />);
 
-    act(() => ref.current?.fold());
+    act(() => ref.current?.hide());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
+    act(() => ref.current?.showFolded());
     expect(screen.getByRole('button', { name: '오늘의 키워드 하늘' })).not.toHaveFocus();
     expect(screen.queryByRole('button', { name: '접기' })).not.toBeInTheDocument();
   });
 
-  it('카드 안에 포커스가 있을 때 판을 끌어 접으면 칩으로 포커스를 옮긴다', () => {
+  it.each([
+    ['펼친 카드', false, '접기'],
+    ['접힌 칩', true, '오늘의 키워드 하늘'],
+  ])('%s에 포커스가 있을 때 판을 끌면 나온 칩으로 포커스를 돌려준다', (_label, isFolded, name) => {
     const ref = createRef<TodayWordHandle>();
-    render(<TodayWord ref={ref} mission={{ word: '하늘' }} />);
-    screen.getByRole('button', { name: '접기' }).focus();
+    render(<TodayWord ref={ref} mission={{ word: '하늘' }} isInitiallyFolded={isFolded} />);
+    screen.getByRole('button', { name }).focus();
 
-    act(() => ref.current?.fold());
+    act(() => ref.current?.hide());
+    act(() => ref.current?.showFolded());
 
     expect(screen.getByRole('button', { name: '오늘의 키워드 하늘' })).toHaveFocus();
   });
