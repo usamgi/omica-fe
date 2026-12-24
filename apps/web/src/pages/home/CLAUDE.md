@@ -32,6 +32,7 @@ home/
 │   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개), 친구 초대
 │   ├── BoardGrid.tsx         # 칸 사이 옅은 격자선. 그리는 고리까지만, 바깥 끝은 흐려진다
 │   ├── NameChip.tsx          # 칸 왼쪽 아래 이름표
+│   ├── BoardEdgeFade.tsx     # 화면 네 가장자리에서 보드를 하얗게 흐리는 막
 │   ├── BoardViewport.tsx     # 끌기와 확대를 붙이는 화면 틀
 │   ├── board-gesture.ts      # 포인터, 휠, 더블클릭 이벤트와 관성, 고무줄, 확대 애니메이션
 │   ├── board-physics.ts      # 고리에 맞춘 이동 한계와 가장 작은 배율, 고무줄, 기준점 확대, 관성 감쇠 (순수 함수)
@@ -67,13 +68,14 @@ home/
 HomePage                                서버 보드를 기다리면 HomeLoading, 처음부터 실패하면 HomeError
 └── HomeScreen <main ref={mainRef}>     relative h-full overflow-hidden
     ├── BoardViewport                       absolute inset-0, 끌기와 확대를 받는다
-    │   └── (board div)                     transform: translate() scale()을 직접 쓴다
-    │       └── Board                       1414 × 1864 시안 px
-    │           ├── BoardGrid
-    │           ├── 빈 칸 (FixedSlot)        사진이 없는 자리마다
-    │           ├── 친구 초대 칸 (FixedSlot) 늘 그려 두고 보일 때만 나타난다
-    │           ├── 친구 사진 (PhotoSlot)    사진 id로 그린다. 자리가 바뀌면 미끄러진다
-    │           └── MySlot                  촬영하기 칸 또는 내 사진
+    │   ├── (board div)                     transform: translate() scale()을 직접 쓴다
+    │   │   └── Board                       1414 × 1864 시안 px
+    │   │       ├── BoardGrid
+    │   │       ├── 빈 칸 (FixedSlot)        사진이 없는 자리마다
+    │   │       ├── 친구 초대 칸 (FixedSlot) 늘 그려 두고 보일 때만 나타난다
+    │   │       ├── 친구 사진 (PhotoSlot)    사진 id로 그린다. 자리가 바뀌면 미끄러진다
+    │   │       └── MySlot                  촬영하기 칸 또는 내 사진
+    │   └── BoardEdgeFade                   가장자리 흐림. 끌고 확대해도 제자리에 있다
     ├── HomeHeader                          absolute top, z-10
     │   ├── HomeTopBar
     │   └── TodayWord
