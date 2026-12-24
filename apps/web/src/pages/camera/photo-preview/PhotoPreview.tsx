@@ -51,10 +51,13 @@ export function PhotoPreview({ photoUrl, caption, onCaptionChange, onDone }: Pho
   return (
     <div ref={rootRef} className="group/preview contents">
       <div aria-hidden className="h-9 min-h-4 shrink-[100]" />
-      <div ref={slotRef} className="[container-type:size] box-content aspect-3/4 min-h-0 px-4">
+      <div
+        ref={slotRef}
+        className="[container-type:size] box-content flex aspect-3/4 min-h-0 items-start justify-center px-4"
+      >
         <div
           ref={photoRef}
-          className={`${VIEWFINDER} mx-auto w-[min(100cqw,75cqh)] transition-[translate] duration-300 ease-out motion-reduce:transition-none`}
+          className={`${VIEWFINDER} w-[min(100cqw,75cqh)] transition-[translate] duration-300 ease-out motion-reduce:transition-none`}
         >
           <img src={photoUrl} alt="방금 찍은 사진" className="size-full object-cover" />
           <div className="absolute inset-x-4 bottom-4 flex justify-center">

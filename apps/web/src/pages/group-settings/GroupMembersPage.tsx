@@ -36,37 +36,39 @@ export function GroupMembersPage() {
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <TopBar onBack={goBack} title="그룹 멤버" />
-      <section className="mx-4 rounded-3xl border border-grey-100 bg-white">
-        <h2 className="px-4 pt-4 text-body-l-semibold text-grey-500">
-          전체 멤버 {members.data.length}명
-        </h2>
-        <ul>
-          {meFirst(members.data).map((member) => (
-            <li key={member.memberId} className="flex items-center gap-3 p-4">
-              {member.profileImageUrl ? (
-                <img
-                  src={member.profileImageUrl}
-                  alt=""
-                  className="size-10 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-salmon-200 text-body-s-semibold text-salmon-600"
-                >
-                  {Array.from(member.nickname)[0]}
+      <div className="px-4">
+        <section className="rounded-3xl border border-grey-100 bg-white">
+          <h2 className="px-4 pt-4 text-body-l-semibold text-grey-500">
+            전체 멤버 {members.data.length}명
+          </h2>
+          <ul>
+            {meFirst(members.data).map((member) => (
+              <li key={member.memberId} className="flex items-center gap-3 p-4">
+                {member.profileImageUrl ? (
+                  <img
+                    src={member.profileImageUrl}
+                    alt=""
+                    className="size-10 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-salmon-200 text-body-s-semibold text-salmon-600"
+                  >
+                    {Array.from(member.nickname)[0]}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 truncate text-body-s-semibold text-grey-900">
+                  {member.nickname}
                 </span>
-              )}
-              <span className="min-w-0 flex-1 truncate text-body-s-semibold text-grey-900">
-                {member.nickname}
-              </span>
-              {member.isMe ? (
-                <span className="text-body-s-semibold text-salmon-600">나</span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+                {member.isMe ? (
+                  <span className="text-body-s-semibold text-salmon-600">나</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </main>
   );
 }
