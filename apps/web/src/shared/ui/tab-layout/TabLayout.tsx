@@ -10,9 +10,14 @@ const TAB_PATHS: Record<Tab, string> = {
   groups: '/groups',
 };
 
-/** 홈의 프레임 보드를 손가락으로 끄는 동안(`data-dragging`) 탭 바를 바로 숨기고, 손을 떼면 바로 보입니다. */
-const HIDE_WHILE_DRAGGING =
-  '[body:has([data-dragging])_&]:invisible [body:has([data-dragging])_&]:pointer-events-none';
+/** 홈의 프레임 보드를 끌거나 확대하는 동안(`data-panning`) 탭 바를 화면 아래로 내리고, 손을 떼면 다시 올립니다. 키워드 카드(`TodayWord`)와 같은 시간과 곡선으로 움직입니다. */
+const HIDE_WHILE_PANNING = [
+  '[transition:translate_.42s_cubic-bezier(.34,1.32,.5,1)_.16s] motion-reduce:[transition:opacity_.15s]',
+  '[body:has([data-panning])_&]:invisible [body:has([data-panning])_&]:pointer-events-none',
+  'motion-safe:[body:has([data-panning])_&]:translate-y-[calc(7rem+env(safe-area-inset-bottom))]',
+  'motion-safe:[body:has([data-panning])_&]:[transition:translate_.34s_cubic-bezier(.6,0,.8,.3),visibility_0s_.34s]',
+  'motion-reduce:[body:has([data-panning])_&]:opacity-0 motion-reduce:[body:has([data-panning])_&]:[transition:opacity_.15s,visibility_0s_.15s]',
+].join(' ');
 
 /** 하단 탭이 붙는 화면들의 틀입니다. `App.tsx`에서 이 라우트 아래에 화면을 넣으면 탭이 함께 보입니다. */
 export function TabLayout() {
@@ -36,7 +41,7 @@ export function TabLayout() {
       <Outlet />
       <div
         data-intro="tab-bar"
-        className={`fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 ${HIDE_WHILE_DRAGGING}`}
+        className={`fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-10 ${HIDE_WHILE_PANNING}`}
       >
         <TabBar active={active} onSelect={selectTab} />
       </div>
