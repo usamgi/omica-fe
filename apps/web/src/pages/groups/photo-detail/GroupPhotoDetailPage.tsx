@@ -12,7 +12,7 @@ import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
-import { Dialog } from '@/shared/ui/dialog';
+import { Dialog, useConfirmDialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { useToast } from '@/shared/ui/toast';
@@ -79,14 +79,6 @@ interface TrashState extends TrashNearness {
 
 /** 끌기 전 휴지통 상태 */
 const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
-
-/** 확인 팝업의 글과 확인을 누르면 할 일 (ROM-04r2, 04t1, 04t3, 04u1, 04u3) */
-interface ConfirmContent {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-}
 
 /** 내 사진을 지우면 화면이 나가는 움직임으로 닫혔다가, 이만큼(ms) 뒤 잠긴 채로 다시 열립니다 (ROM-04r2). */
 const REOPEN_DELAY = 350;
@@ -190,9 +182,7 @@ function PhotoDetail({
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   // 댓글 시트에서 방금 남긴 댓글. 시트를 닫으면 지운다
   const [sentInSheetId, setSentInSheetId] = useState<string | null>(null);
-  // 닫히는 동안에도 글이 남도록 팝업 내용과 열림을 따로 둔다
-  const [confirm, setConfirm] = useState<ConfirmContent | null>(null);
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const confirm = useConfirmDialog();
   const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
@@ -298,7 +288,7 @@ function PhotoDetail({
       return;
     }
     const { author } = comment;
-    openConfirm(
+    confirm.open(
       action === 'report'
         ? {
             ...REPORT_COMMENT_TEXT,
@@ -318,21 +308,16 @@ function PhotoDetail({
       { onSuccess: () => showToast(REPORTED_MESSAGE), onError: showSyncError },
     );
 
-  const openConfirm = (content: ConfirmContent) => {
-    setConfirm(content);
-    setIsConfirmOpen(true);
-  };
-
   // 내 사진은 지우고, 남의 사진은 신고하거나 올린 사람을 차단한다. 모두 확인 팝업을 먼저 띄운다 (ROM-04r1, 04t)
   const selectPhotoMenu = (action: PhotoAction) => {
     setPhotoMenuAnchor(null);
     const target = photo;
     if (action === 'delete') {
-      openConfirm({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
+      confirm.open({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
     } else if (action === 'report') {
-      openConfirm({ ...REPORT_PHOTO_TEXT, onConfirm: () => sendReport('PHOTO', target.id) });
+      confirm.open({ ...REPORT_PHOTO_TEXT, onConfirm: () => sendReport('PHOTO', target.id) });
     } else {
-      openConfirm({
+      confirm.open({
         ...blockText(target.authorName),
         onConfirm: () => blockPerson(target.authorId, target.authorName),
       });
@@ -585,7 +570,7 @@ function PhotoDetail({
       <CommentSheet
         isOpen={isCommentsOpen}
         // 확인 팝업이 열려 있으면 Esc는 팝업만 닫는다
-        onClose={isConfirmOpen ? () => setIsConfirmOpen(false) : closeComments}
+        onClose={confirm.isOpen ? confirm.close : closeComments}
         comments={comments}
         previousCount={previousCommentCount}
         onLoadPrevious={() => loadPreviousComments(photo.id)}
@@ -595,18 +580,7 @@ function PhotoDetail({
       />
       {/* 댓글 시트보다 위에 막과 팝업을 띄운다 */}
       <div className="relative z-60">
-        <Dialog
-          isOpen={isConfirmOpen}
-          onClose={() => setIsConfirmOpen(false)}
-          title={confirm?.title ?? ''}
-          description={confirm?.description ?? ''}
-          confirmLabel={confirm?.confirmLabel ?? ''}
-          cancelLabel="취소"
-          onConfirm={() => {
-            setIsConfirmOpen(false);
-            confirm?.onConfirm();
-          }}
-        />
+        <Dialog {...confirm.dialogProps} />
       </div>
       <EmojiPickerSheet
         isOpen={isPickerOpen}
