@@ -1,8 +1,8 @@
 import type { BoardPhoto } from '@/pages/home/home-types';
 import { InvitePlusIcon } from '@/pages/home/icons/InvitePlusIcon';
 import { CloverIcon } from '@/shared/icons';
+import { LockedPhotoCover } from '@/shared/ui/locked-photo-cover';
 
-import { CLOVER_MASK } from './clover-mask';
 import { NameChip } from './NameChip';
 
 const CARD = 'relative h-50 w-37.5 overflow-hidden rounded-3xl';
@@ -12,12 +12,10 @@ const PRESSABLE = 'cursor-pointer group-data-dragging/board:cursor-grabbing';
 const DRAGGABLE = 'cursor-grab group-data-dragging/board:cursor-grabbing';
 
 /** 가려진 칸에서 사진이 비치는 클로버 창의 자리와 크기입니다. */
-const WINDOW_MASK_STYLE = {
-  maskImage: CLOVER_MASK,
+const CLOVER_WINDOW = {
   maskPosition: '43px 58px',
   maskSize: '64px 61.84px',
-  maskRepeat: 'no-repeat',
-} as const;
+};
 
 /** iOS는 안쪽에 흐린 사진이 있으면 카드의 `overflow-hidden`이 둥근 모서리를 자르지 못합니다. 그래서 덮개를 카드와 같은 모양으로 직접 자릅니다. */
 const COVER_CLIP = '[clip-path:inset(0_round_var(--radius-3xl))]';
@@ -128,16 +126,7 @@ export function FriendPhotoCard({
         className={`absolute inset-0 ${COVER_CLIP} transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${isOpen ? 'opacity-0' : 'opacity-100'}`}
         style={{ transitionDelay: `${revealDelayMs}ms` }}
       >
-        <img
-          src={photo.photoUrl}
-          alt=""
-          decoding="async"
-          className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
-        />
-        <span className="absolute inset-0" style={WINDOW_MASK_STYLE}>
-          <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
-          <span className="absolute inset-0 bg-grey-50 opacity-20" />
-        </span>
+        <LockedPhotoCover src={photo.photoUrl} window={CLOVER_WINDOW} />
       </span>
       <NameChip name={photo.authorName} />
     </button>
