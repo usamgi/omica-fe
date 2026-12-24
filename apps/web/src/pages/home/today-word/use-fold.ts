@@ -8,8 +8,7 @@ function useFoldRefs() {
     cardRef: useRef<HTMLDivElement>(null),
     contentRef: useRef<HTMLDivElement>(null),
     chipRef: useRef<HTMLButtonElement>(null),
-    compactSwitchRef: useRef<HTMLDivElement>(null),
-    wideSwitchRef: useRef<HTMLDivElement>(null),
+    timeChipRef: useRef<HTMLParagraphElement>(null),
     foldButtonRef: useRef<HTMLButtonElement>(null),
   };
 }
@@ -21,20 +20,19 @@ function readTargets(refs: FoldRefs) {
   const card = refs.cardRef.current;
   const content = refs.contentRef.current;
   const chip = refs.chipRef.current;
-  const compactSwitch = refs.compactSwitchRef.current;
-  const wideSwitch = refs.wideSwitchRef.current;
-  if (!card || !content || !chip || !compactSwitch || !wideSwitch) return null;
+  const timeChip = refs.timeChipRef.current;
+  if (!card || !content || !chip || !timeChip) return null;
 
-  return { card, content, chip, compactSwitch, wideSwitch };
+  return { card, content, chip, timeChip };
 }
 
 /**
  * @description 단어 카드의 접힘 상태와 접고 펼치는 모션을 맡습니다.
  *
  * @remarks
- * 돌려받은 ref 여섯을 카드, 카드 내용, 단어 칩, 작은 전환 버튼, 펼친 전환 버튼, 접기 버튼에 붙여야 모션이 돕니다. 모션이 도는 동안 다시 부르거나 이미 접힌 것을 접으면 무시합니다. 접으면 단어 칩으로, 펼치면 접기 버튼으로 포커스를 옮기는데, `foldQuietly`는 포커스가 카드 안에 있을 때만 옮깁니다.
+ * 돌려받은 ref 다섯을 카드, 카드 내용, 단어 칩, 시간 칩, 접기 버튼에 붙여야 모션이 돕니다. 모션이 도는 동안 다시 부르거나 이미 접힌 것을 접으면 무시합니다. 접으면 단어 칩으로, 펼치면 접기 버튼으로 포커스를 옮기는데, `foldQuietly`는 포커스가 카드 안에 있을 때만 옮깁니다.
  * @param isInitiallyFolded 처음 그릴 때 접힌 채로 시작할지. 처음 한 번만 읽습니다.
- * @returns 접힘 여부 `isFolded`, 접는 `fold`, 판을 끌 때처럼 카드를 누르지 않고 접는 `foldQuietly`, 펼치는 `unfold`, 요소에 붙일 ref 여섯
+ * @returns 접힘 여부 `isFolded`, 접는 `fold`, 판을 끌 때처럼 카드를 누르지 않고 접는 `foldQuietly`, 펼치는 `unfold`, 요소에 붙일 ref 다섯
  * @internal
  */
 export function useFold(isInitiallyFolded = false) {
@@ -57,7 +55,7 @@ export function useFold(isInitiallyFolded = false) {
     flushSync(() => setIsFolded(true));
     restoreCard();
     if (shouldFocusChip) targets.chip.focus();
-    await playChipPop(targets.chip, targets.compactSwitch);
+    await playChipPop(targets.chip, targets.timeChip);
     isMovingRef.current = false;
   };
 
