@@ -2,6 +2,7 @@ export { default as AppleIcon } from './AppleIcon';
 export { default as BellBadgeIcon } from './BellBadgeIcon';
 export { default as BellIcon } from './BellIcon';
 export { default as CameraIcon } from './CameraIcon';
+export { default as ChatIcon } from './ChatIcon';
 export { default as CheckIcon } from './CheckIcon';
 export { default as ChevronDownIcon } from './ChevronDownIcon';
 export { default as ChevronLeftIcon } from './ChevronLeftIcon';
