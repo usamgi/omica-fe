@@ -28,7 +28,7 @@ import { useDayChangeCount } from './use-day-change-count';
 import { useDepartingPhotos } from './use-departing-photos';
 import { useSentShotLanding } from './use-sent-shot-landing';
 
-/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때와 아직 없는 커뮤니티 판을 고를 때, 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
+/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
 const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
@@ -56,7 +56,6 @@ interface HomeHeaderProps {
 /** 홈 위쪽의 상단 막대와 오늘의 키워드 카드입니다. */
 function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: HomeHeaderProps) {
   const { isEntry, dayChangeCount } = intro;
-  const showNotReady = useNotReadyToast();
 
   return (
     <div className="absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 pt-[env(safe-area-inset-top)]">
@@ -67,7 +66,6 @@ function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: H
           key={`${hasNoFriends ? 'no-friends' : 'friends'}-${dayChangeCount}`}
           mission={mission}
           isInitiallyFolded={hasNoFriends && !isEntry && dayChangeCount === 0}
-          onCommunity={showNotReady}
         />
       </div>
     </div>

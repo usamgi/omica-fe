@@ -3,14 +3,13 @@ import type { ComponentType } from 'react';
 import {
   CameraFillIcon,
   CameraLineIcon,
-  CommunityTabIcon,
   GroupsFillIcon,
   GroupsLineIcon,
   HomeFillIcon,
   HomeLineIcon,
 } from './TabIcons';
 
-export type Tab = 'home' | 'camera' | 'groups' | 'community';
+export type Tab = 'home' | 'camera' | 'groups';
 
 interface TabItem {
   tab: Tab;
@@ -23,7 +22,6 @@ const TABS: TabItem[] = [
   { tab: 'home', label: '홈', LineIcon: HomeLineIcon, FillIcon: HomeFillIcon },
   { tab: 'camera', label: '촬영하기', LineIcon: CameraLineIcon, FillIcon: CameraFillIcon },
   { tab: 'groups', label: '그룹', LineIcon: GroupsLineIcon, FillIcon: GroupsFillIcon },
-  { tab: 'community', label: '커뮤니티', LineIcon: CommunityTabIcon, FillIcon: CommunityTabIcon },
 ];
 
 interface TabBarProps {

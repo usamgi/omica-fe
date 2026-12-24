@@ -3,12 +3,8 @@ const FOLD = {
   shrinkMs: 340,
   shrinkEasing: 'cubic-bezier(0.6, 0, 0.8, 0.3)',
   chipPopMs: 300,
-  switchInMs: 320,
-  switchInDelayMs: 40,
-  switchOutMs: 140,
-  switchPopMs: 400,
-  switchPopDelayMs: 60,
-  pressPopMs: 260,
+  timePopMs: 320,
+  timePopDelayMs: 40,
   growMs: 420,
   growEasing: 'cubic-bezier(0.34, 1.32, 0.5, 1)',
   contentRiseMs: 180,
@@ -52,27 +48,9 @@ const CHIP_POP_KEYFRAMES: Keyframe[] = [
   { transform: 'scale(1)' },
 ];
 
-const SWITCH_IN_KEYFRAMES: Keyframe[] = [
+const TIME_CHIP_POP_KEYFRAMES: Keyframe[] = [
   { transform: 'scale(0.6)', opacity: 0 },
   { transform: 'scale(1.05)', opacity: 1, offset: 0.6 },
-  { transform: 'scale(1)' },
-];
-
-const SWITCH_OUT_KEYFRAMES: Keyframe[] = [
-  { transform: 'none', opacity: 1 },
-  { transform: 'scale(0.92)', opacity: 0 },
-];
-
-const SWITCH_POP_KEYFRAMES: Keyframe[] = [
-  { transform: 'translateY(6px) scale(0.62)', opacity: 0 },
-  { transform: 'scale(1.09)', opacity: 1, offset: 0.54 },
-  { transform: 'scale(0.98)', offset: 0.78 },
-  { transform: 'none', opacity: 1 },
-];
-
-const PRESS_POP_KEYFRAMES: Keyframe[] = [
-  { transform: 'scale(0.84)' },
-  { transform: 'scale(1.12)', offset: 0.55 },
   { transform: 'scale(1)' },
 ];
 
@@ -83,24 +61,17 @@ interface FoldTargets {
   content: HTMLElement;
   /** 접힌 뒤 보일 단어 칩 */
   chip: HTMLElement;
-  /** 카드 아래의 펼친 전환 버튼 */
-  wideSwitch: HTMLElement;
 }
 
 /**
- * @description 카드를 단어 칩 자리로 줄이고, 카드 아래의 전환 버튼은 작아지며 사라집니다.
+ * @description 카드를 단어 칩 자리로 줄입니다.
  *
- * @returns 줄어드는 모션이 끝나면 풀리는 약속. 돌려받은 함수로 카드와 전환 버튼을 원래 모양으로 되돌립니다.
+ * @returns 줄어드는 모션이 끝나면 풀리는 약속. 돌려받은 함수로 카드를 원래 모양으로 되돌립니다.
  * @internal
  */
-export async function playFold({ card, content, chip, wideSwitch }: FoldTargets) {
+export async function playFold({ card, content, chip }: FoldTargets) {
   const fade = content.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: FOLD.contentFadeMs,
-    fill: 'forwards',
-  });
-  const switchOut = wideSwitch.animate(SWITCH_OUT_KEYFRAMES, {
-    duration: FOLD.switchOutMs,
-    easing: 'ease-in',
     fill: 'forwards',
   });
   const shrink = card.animate([CARD_KEYFRAME, chipKeyframes(card, chip)], {
@@ -113,22 +84,21 @@ export async function playFold({ card, content, chip, wideSwitch }: FoldTargets)
 
   return () => {
     fade.cancel();
-    switchOut.cancel();
     shrink.cancel();
   };
 }
 
 /**
- * @description 접힌 직후 단어 칩과 작은 전환 버튼이 살짝 튀며 나타납니다.
+ * @description 접힌 직후 단어 칩과 시간 칩이 살짝 튀며 나타납니다.
  *
  * @returns 단어 칩이 제 크기로 돌아오면 풀리는 약속. 그 전에 칩 크기를 재면 튀는 중의 크기가 나옵니다.
  * @internal
  */
-export async function playChipPop(chip: HTMLElement, compactSwitch: HTMLElement) {
+export async function playChipPop(chip: HTMLElement, timeChip: HTMLElement) {
   const pop = chip.animate(CHIP_POP_KEYFRAMES, { duration: FOLD.chipPopMs, easing: 'ease-out' });
-  compactSwitch.animate(SWITCH_IN_KEYFRAMES, {
-    duration: FOLD.switchInMs,
-    delay: FOLD.switchInDelayMs,
+  timeChip.animate(TIME_CHIP_POP_KEYFRAMES, {
+    duration: FOLD.timePopMs,
+    delay: FOLD.timePopDelayMs,
     easing: 'ease-out',
     fill: 'backwards',
   });
@@ -137,18 +107,12 @@ export async function playChipPop(chip: HTMLElement, compactSwitch: HTMLElement)
 }
 
 /**
- * @description 단어 칩 자리에서 카드로 커지고, 카드 아래의 전환 버튼이 튀어나옵니다.
+ * @description 단어 칩 자리에서 카드로 커집니다.
  *
  * @returns 모션이 끝나면 풀리는 약속
  * @internal
  */
-export async function playUnfold({ card, content, chip, wideSwitch }: FoldTargets) {
-  wideSwitch.animate(SWITCH_POP_KEYFRAMES, {
-    duration: FOLD.switchPopMs,
-    delay: FOLD.switchPopDelayMs,
-    easing: 'ease-out',
-    fill: 'backwards',
-  });
+export async function playUnfold({ card, content, chip }: FoldTargets) {
   const grow = card.animate([chipKeyframes(card, chip), CARD_KEYFRAME], {
     duration: FOLD.growMs,
     easing: FOLD.growEasing,
@@ -167,15 +131,4 @@ export async function playUnfold({ card, content, chip, wideSwitch }: FoldTarget
   );
 
   await grow.finished;
-}
-
-/**
- * @description 누른 버튼의 아이콘이 한 번 튑니다. 움직임 줄이기 설정이면 움직이지 않습니다.
- * @internal
- */
-export function playPressPop(icon: Element | null) {
-  if (!icon || typeof icon.animate !== 'function') return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  icon.animate(PRESS_POP_KEYFRAMES, { duration: FOLD.pressPopMs, easing: 'ease-out' });
 }

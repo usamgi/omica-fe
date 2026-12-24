@@ -1,7 +1,5 @@
 import { useId } from 'react';
 
-import { CommunityIcon } from '@/shared/icons';
-
 const ICON_CLASS = 'size-7 shrink-0';
 
 export function HomeLineIcon() {
@@ -135,13 +133,5 @@ export function GroupsFillIcon() {
         fill="currentColor"
       />
     </svg>
-  );
-}
-
-export function CommunityTabIcon() {
-  return (
-    <span className={`${ICON_CLASS} flex items-center justify-center`} aria-hidden>
-      <CommunityIcon className="size-6" />
-    </span>
   );
 }
