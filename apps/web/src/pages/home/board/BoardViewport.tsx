@@ -1,6 +1,7 @@
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { attachBoardGesture } from './board-gesture';
+import { BoardEdgeFade } from './BoardEdgeFade';
 import type { BoardRange } from './board-layout';
 
 interface BoardViewportProps {
@@ -65,6 +66,7 @@ export function BoardViewport({
       <div ref={boardRef} className="absolute top-0 left-0 origin-top-left will-change-transform">
         {children}
       </div>
+      <BoardEdgeFade />
     </div>
   );
 }
