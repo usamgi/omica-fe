@@ -1,0 +1,127 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+
+/** 맨 아래에서 이만큼(px) 안이면 새 메시지를 따라 내려갑니다. */
+const BOTTOM_TOLERANCE = 80;
+/** 맨 위에서 이만큼(px) 남았을 때 이전 대화를 미리 읽습니다. */
+const TOP_THRESHOLD = 300;
+
+interface ChatScrollOptions {
+  /** 지금 그려진 첫 메시지와 마지막 메시지. 아직 읽는 중이거나 대화가 없으면 `undefined` */
+  firstId: number | undefined;
+  lastId: number | undefined;
+  /** 아래에 아직 안 읽어 온 대화가 있습니다. 이때는 새로 붙는 대화를 따라 내려가지 않아 안 읽은 메시지를 건너뛰지 않습니다. */
+  hasNext: boolean;
+  /** 스크롤 칸 위에 붙어 대화를 가리는 배너와 날짜의 높이(px) */
+  pinnedHeight: number;
+  /** 맨 위에 가까워질 때와, 이전 대화가 붙은 뒤에도 맨 위에 가까울 때 불립니다. */
+  onReachTop: () => void;
+  /** 맨 아래에 닿으면 불립니다. 여러 번 불릴 수 있습니다. */
+  onReachBottom: () => void;
+  /** 화면에 보인 가장 최근 메시지 id로 불립니다. */
+  onSeen: (messageId: number) => void;
+}
+
+/** 보이는 영역 안에 머리가 들어온 마지막 메시지 */
+function lastVisibleId(scroller: HTMLElement) {
+  const { bottom } = scroller.getBoundingClientRect();
+  const rows = scroller.querySelectorAll<HTMLElement>('[data-message-id]');
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    if (rows[index].getBoundingClientRect().top <= bottom) {
+      return Number(rows[index].dataset.messageId);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * @description 대화 목록의 스크롤 자리를 맡습니다.
+ *
+ * @remarks
+ * 들어오면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
+ * `scrollerRef`는 스크롤되는 칸에, `contentRef`는 그 안의 대화 전체에 답니다. 스크롤 칸에는 `overflow-anchor: none`이 있어야 브라우저가 자리를 한 번 더 옮기지 않습니다.
+ */
+export function useChatScroll({
+  firstId,
+  lastId,
+  hasNext,
+  pinnedHeight,
+  onReachTop,
+  onReachBottom,
+  onSeen,
+}: ChatScrollOptions) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const isFollowingRef = useRef(true);
+  const isCatchingUpRef = useRef(false);
+  const isNearTopRef = useRef(false);
+  const shownRef = useRef<{ firstId: number; height: number } | null>(null);
+
+  const report = () => {
+    const scroller = scrollerRef.current;
+    if (!scroller || firstId === undefined) return;
+
+    const remaining = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    const isAtBottom = remaining <= BOTTOM_TOLERANCE;
+    if (!isAtBottom) isCatchingUpRef.current = false;
+    isFollowingRef.current = isAtBottom && (!hasNext || isCatchingUpRef.current);
+    if (isAtBottom) onReachBottom();
+
+    // 읽기에 실패했을 때 스크롤할 때마다 다시 요청하지 않게 가까워지는 순간에만 부른다
+    const isNearTop = scroller.scrollTop <= TOP_THRESHOLD;
+    if (isNearTop && !isNearTopRef.current) onReachTop();
+    isNearTopRef.current = isNearTop;
+
+    const seenId = lastVisibleId(scroller);
+    if (seenId !== undefined) onSeen(seenId);
+  };
+  const reportFromEffect = useEffectEvent(report);
+
+  const placeOnEnter = useEffectEvent((scroller: HTMLElement) => {
+    const line = scroller.querySelector('[data-read-line]');
+    if (!line) {
+      scroller.scrollTop = scroller.scrollHeight;
+      return;
+    }
+    const top = line.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += top - pinnedHeight;
+  });
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content || firstId === undefined) return;
+
+    const shown = shownRef.current;
+    const height = content.offsetHeight;
+    if (!shown) placeOnEnter(scroller);
+    else if (shown.firstId !== firstId) {
+      scroller.scrollTop += height - shown.height;
+      isNearTopRef.current = false;
+    } else if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight;
+
+    shownRef.current = { firstId, height };
+    reportFromEffect();
+  }, [firstId, lastId]);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(() => {
+      if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight;
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
+
+  /** 맨 아래로 내려가고, 이어서 붙는 메시지도 따라 내려가게 합니다. */
+  const scrollToBottom = () => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    isCatchingUpRef.current = true;
+    isFollowingRef.current = true;
+    scroller.scrollTop = scroller.scrollHeight;
+  };
+
+  return { scrollerRef, contentRef, onScroll: report, scrollToBottom };
+}
