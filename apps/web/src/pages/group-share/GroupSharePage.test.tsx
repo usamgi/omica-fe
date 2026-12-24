@@ -13,9 +13,12 @@ import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { GroupSharePage } from './GroupSharePage';
-import { shareCardImage } from './share-image';
+import { AppUpdateRequiredError, shareCardImage } from './share-image';
 
-vi.mock('./share-image', () => ({ shareCardImage: vi.fn() }));
+vi.mock('./share-image', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./share-image')>()),
+  shareCardImage: vi.fn(),
+}));
 vi.mock('@/services/rooms/rooms-services', () => ({
   servFetchRoomDetail: vi.fn(),
   servFetchRoomMissions: vi.fn(),
@@ -197,14 +200,24 @@ describe('GroupSharePage', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
-  it('이미지를 못 만들면 토스트로 알린다', async () => {
+  it('공유하지 못하면 토스트로 알린다', async () => {
     vi.mocked(shareCardImage).mockRejectedValue(new Error('실패'));
     const user = userEvent.setup();
     await renderLoadedShare();
 
     await user.click(screen.getByRole('button', { name: '공유하기' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('이미지를 만들지 못했어요');
+    expect(screen.getByRole('status')).toHaveTextContent('이미지를 공유하지 못했어요');
+  });
+
+  it('공유 기능이 없는 이전 앱이면 업데이트하라고 알린다', async () => {
+    vi.mocked(shareCardImage).mockRejectedValue(new AppUpdateRequiredError());
+    const user = userEvent.setup();
+    await renderLoadedShare();
+
+    await user.click(screen.getByRole('button', { name: '공유하기' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('앱을 업데이트하면 공유할 수 있어요');
   });
 
   it('주소로 바로 들어왔으면 뒤로 가기가 그룹 상세로 간다', async () => {

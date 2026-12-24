@@ -8,4 +8,6 @@ export { APP_USER_AGENT } from './app-user-agent';
 export { APP_CAMERA_EVENT, APP_CAMERA_USER_AGENT } from './camera-message';
 export type { AppCameraEvent, CameraFacing, CameraFrame, CameraRequest } from './camera-message';
 export { PHOTO_ASPECT, PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from './photo-spec';
+export { APP_SHARE_EVENT, APP_SHARE_USER_AGENT } from './share-message';
+export type { AppShareEvent, ShareImageRequest } from './share-message';
 export type { StatusBarMessage, StatusBarStyle } from './status-bar-message';

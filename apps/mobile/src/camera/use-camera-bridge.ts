@@ -1,8 +1,9 @@
-import type { AppCameraEvent, CameraRequest } from '@mission/shared';
+import { APP_CAMERA_EVENT, type AppCameraEvent, type CameraRequest } from '@mission/shared';
 import { type RefObject, useCallback, useRef, useState } from 'react';
 import type { WebView } from 'react-native-webview';
 
-import { cameraEventScript, isSameOrigin, readCameraRequest } from '@/lib/camera-message';
+import { readCameraRequest } from '@/lib/camera-message';
+import { isSameOrigin, webEventScript } from '@/lib/web-message';
 
 import type { NativeCameraHandle } from './NativeCamera';
 
@@ -29,7 +30,7 @@ export function useCameraBridge(webViewRef: RefObject<WebView<object> | null>, w
   /** `NativeCamera`가 effect에서 쓰므로 참조가 바뀌지 않아야 합니다. */
   const sendCameraEvent = useCallback(
     (event: AppCameraEvent) => {
-      webViewRef.current?.injectJavaScript(cameraEventScript(event, webUrl));
+      webViewRef.current?.injectJavaScript(webEventScript(APP_CAMERA_EVENT, event, webUrl));
     },
     [webViewRef, webUrl],
   );

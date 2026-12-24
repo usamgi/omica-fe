@@ -1,4 +1,4 @@
-import { APP_CAMERA_USER_AGENT, APP_USER_AGENT } from '@mission/shared';
+import { APP_CAMERA_USER_AGENT, APP_SHARE_USER_AGENT, APP_USER_AGENT } from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
 import { readStatusBarStyle } from '@/lib/status-bar-message';
+import { useShareBridge } from '@/share/use-share-bridge';
 
 function readWebUrl() {
   const url = process.env.EXPO_PUBLIC_WEB_URL;
@@ -37,12 +38,14 @@ export default function WebScreen() {
   const [webViewKey, setWebViewKey] = useState(0);
   const { cameraRequest, cameraRef, sendCameraEvent, applyCameraMessage, closeCamera } =
     useCameraBridge(webViewRef, WEB_URL);
+  const applyShareMessage = useShareBridge(webViewRef, WEB_URL);
 
-  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
+  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
     const style = readStatusBarStyle(nativeEvent.data);
     if (style) setStatusBarStyle(style);
     applyCameraMessage(nativeEvent);
+    void applyShareMessage(nativeEvent);
   };
 
   /** 메모리가 부족해 OS가 웹만 종료하면 빈 화면이 남으므로 WebView를 새로 띄웁니다. */
@@ -61,7 +64,7 @@ export default function WebScreen() {
         source={{ uri: WEB_URL }}
         style={StyleSheet.absoluteFill}
         // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)을 고르게 한다
-        applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS} ${APP_CAMERA_USER_AGENT}`}
+        applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS} ${APP_CAMERA_USER_AGENT} ${APP_SHARE_USER_AGENT}`}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"

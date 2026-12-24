@@ -12,7 +12,7 @@ import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { toSharePhotos } from './share-card';
-import { shareCardImage } from './share-image';
+import { AppUpdateRequiredError, shareCardImage } from './share-image';
 import { ShareFrameCarousel } from './ShareFrameCarousel';
 
 /**
@@ -67,7 +67,11 @@ export function GroupSharePage() {
     } catch (error) {
       // 공유창을 닫은 것은 실패가 아니다
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      showToast('이미지를 만들지 못했어요', { hasCheck: false });
+      const message =
+        error instanceof AppUpdateRequiredError
+          ? '앱을 업데이트하면 공유할 수 있어요'
+          : '이미지를 공유하지 못했어요';
+      showToast(message, { hasCheck: false });
     }
   };
 
