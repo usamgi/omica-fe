@@ -1,4 +1,4 @@
-/** 사진 상세 메뉴에서 띄우는 확인 팝업의 글과 알림 (ROM-04r2, 04t1, 04t2, 04t3, 04u1, 04u3) */
+/** 사진 상세와 그룹 채팅의 메뉴에서 띄우는 확인 팝업의 글과 알림 (ROM-04r2, 04t1, 04t2, 04t3, 04u1, 04u3) */
 
 export const REPORTED_MESSAGE = '신고가 접수됐어요';
 export const PHOTO_DELETED_MESSAGE = '사진을 지웠어요';

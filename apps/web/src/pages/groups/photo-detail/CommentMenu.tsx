@@ -1,7 +1,7 @@
 import { MoreIcon } from '@/shared/icons';
+import { ContextMenu, type ContextMenuItem } from '@/shared/ui/context-menu';
 
 import { CommentContent } from './CommentContent';
-import { ContextMenu, type ContextMenuItem } from './ContextMenu';
 import type { PhotoComment } from './group-photo';
 
 /** 댓글 메뉴에서 고를 수 있는 일. 내 댓글은 지우고, 남의 댓글은 신고하거나 쓴 사람을 차단합니다. */

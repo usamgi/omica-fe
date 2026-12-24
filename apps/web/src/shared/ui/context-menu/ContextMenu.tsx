@@ -23,10 +23,12 @@ interface ContextMenuProps {
 }
 
 /**
- * @description 사진 상세의 메뉴 상자. 댓글 메뉴(ROM-04n2, 04u)와 사진 메뉴(ROM-04r1, 04t)가 함께 씁니다.
+ * @description 누른 것 옆에 뜨는 어두운 메뉴 상자
  *
  * @remarks
  * 폭은 글 길이를 따릅니다. 열리면 첫 항목에 포커스가 가고, 위아래 방향키로 항목을 옮기며 끝에서는 반대쪽 끝으로 돕니다. Home과 End는 처음과 끝 항목으로 갑니다.
+ * @public
+ * @name ContextMenu
  */
 export function ContextMenu({ label, items, onClose, style, className }: ContextMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);

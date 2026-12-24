@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+import {
+  blockText,
+  DELETE_PHOTO_TEXT,
+  PHOTO_DELETED_MESSAGE,
+  REPORT_COMMENT_TEXT,
+  REPORT_PHOTO_TEXT,
+  REPORTED_MESSAGE,
+} from '@/pages/groups/confirm-texts';
 import { useBlockMember } from '@/services/blocks/use-block-member';
 import { useDeleteRoomPhoto } from '@/services/photos/use-delete-room-photo';
 import type { ReportTargetType } from '@/services/reports/report-types';
@@ -20,14 +28,6 @@ import { TopBar } from '@/shared/ui/top-bar';
 
 import type { CommentAction } from './CommentMenu';
 import { CommentSheet } from './CommentSheet';
-import {
-  blockText,
-  DELETE_PHOTO_TEXT,
-  PHOTO_DELETED_MESSAGE,
-  REPORT_COMMENT_TEXT,
-  REPORT_PHOTO_TEXT,
-  REPORTED_MESSAGE,
-} from './confirm-texts';
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
 import {

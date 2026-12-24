@@ -1,6 +1,5 @@
 import { MoreIcon } from '@/shared/icons';
-
-import { ContextMenu, type ContextMenuItem } from './ContextMenu';
+import { ContextMenu, type ContextMenuItem } from '@/shared/ui/context-menu';
 
 /** 사진 메뉴에서 고를 수 있는 일. 내 사진은 지우고, 남의 사진은 신고하거나 올린 사람을 차단합니다. */
 export type PhotoAction = 'delete' | 'report' | 'block';
