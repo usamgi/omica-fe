@@ -10,16 +10,16 @@ const RANGE = boardRange(6);
 
 function renderWithCard() {
   const onOpen = vi.fn();
-  const onDragStart = vi.fn();
+  const onPanningChange = vi.fn();
   render(
-    <BoardViewport range={RANGE} onDragStart={onDragStart}>
+    <BoardViewport range={RANGE} onPanningChange={onPanningChange}>
       <button type="button" onClick={onOpen}>
         친구 사진
       </button>
     </BoardViewport>,
   );
 
-  return { onOpen, onDragStart, card: screen.getByRole('button', { name: '친구 사진' }) };
+  return { onOpen, onPanningChange, card: screen.getByRole('button', { name: '친구 사진' }) };
 }
 
 /** jsdom에는 포인터 캡처가 없어, 끌기가 시작될 때 부르는 `setPointerCapture`를 빈 함수로 채웁니다. */
@@ -165,7 +165,7 @@ describe('BoardViewport', () => {
   });
 });
 
-describe('BoardViewport 끄는 중 표시 (하단 탭 바가 보고 숨는다)', () => {
+describe('BoardViewport 잡는 중 표시 (커서 모양)', () => {
   const draggingMark = () => document.querySelector('[data-dragging]');
 
   beforeEach(() => {
@@ -219,38 +219,111 @@ describe('BoardViewport 끄는 중 표시 (하단 탭 바가 보고 숨는다)',
   });
 });
 
-describe('BoardViewport 끌기 시작 알림 (홈이 단어 카드를 접는다)', () => {
+describe('BoardViewport 움직이는 중 알림 (단어 카드와 하단 탭 바가 숨는다)', () => {
+  const panningMark = () => document.querySelector('[data-panning]');
+  const at = (clientX: number, clientY = 100) => ({ clientX, clientY });
+
   beforeEach(() => {
     stubPointerCapture();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'performance'],
+      shouldAdvanceTime: true,
+    });
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('끄는 동안 여러 번 움직여도 한 번만 알린다', async () => {
-    const { card, onDragStart } = renderWithCard();
+  function setup() {
+    const user = userEvent.setup({ delay: null });
+    const { card, onPanningChange } = renderWithCard();
+    const drag = () =>
+      user.pointer([
+        { keys: '[TouchA>]', target: card, coords: at(100) },
+        { pointerName: 'TouchA', target: card, coords: at(130) },
+        { pointerName: 'TouchA', target: card, coords: at(180) },
+      ]);
+    const release = () => user.pointer({ keys: '[/TouchA]', target: card, coords: at(180) });
 
-    await userEvent.pointer([
-      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
-      { pointerName: 'TouchA', target: card, coords: { clientX: 130, clientY: 100 } },
-      { pointerName: 'TouchA', target: card, coords: { clientX: 180, clientY: 100 } },
-      { keys: '[/TouchA]', target: card, coords: { clientX: 180, clientY: 100 } },
-    ]);
+    return { user, card, onPanningChange, drag, release };
+  }
 
-    expect(onDragStart).toHaveBeenCalledOnce();
+  it('짧게 끌고 놓으면 시작한 지 0.4초에 끝을 알린다', async () => {
+    const { onPanningChange, drag, release } = setup();
+
+    await drag();
+    expect(onPanningChange.mock.calls).toEqual([[true]]);
+    expect(panningMark()).not.toBeNull();
+
+    vi.advanceTimersByTime(100);
+    await release();
+    vi.advanceTimersByTime(200);
+    expect(panningMark()).not.toBeNull();
+
+    vi.advanceTimersByTime(100);
+    expect(panningMark()).toBeNull();
+    expect(onPanningChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('0.4초보다 오래 끌면 손을 뗄 때 바로 끝을 알린다', async () => {
+    const { onPanningChange, drag, release } = setup();
+
+    await drag();
+    vi.advanceTimersByTime(1000);
+    expect(panningMark()).not.toBeNull();
+    await release();
+    vi.advanceTimersByTime(0);
+
+    expect(onPanningChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('끝나기 전에 다시 끌면 숨긴 채로 이어 간다', async () => {
+    const { onPanningChange, drag, release } = setup();
+
+    await drag();
+    await release();
+    vi.advanceTimersByTime(200);
+    await drag();
+    vi.advanceTimersByTime(1000);
+
+    expect(panningMark()).not.toBeNull();
+    expect(onPanningChange.mock.calls).toEqual([[true]]);
+  });
+
+  /** user-event는 두 손가락 가운데 하나의 떼는 이벤트를 보내지 않아, 포인터 이벤트를 직접 보냅니다. */
+  function pinch(card: HTMLElement) {
+    fireEvent.pointerDown(card, { pointerId: 1, pointerType: 'touch', ...at(150, 150) });
+    fireEvent.pointerDown(card, { pointerId: 2, pointerType: 'touch', ...at(200, 200) });
+    fireEvent.pointerMove(card, { pointerId: 2, pointerType: 'touch', ...at(260, 260) });
+  }
+
+  it('두 손가락으로 확대할 때도 알리고, 한 손가락이 남아 있으면 끝내지 않는다', () => {
+    const { card, onPanningChange } = setup();
+
+    pinch(card);
+    fireEvent.pointerUp(card, { pointerId: 2, pointerType: 'touch' });
+    vi.advanceTimersByTime(1000);
+    expect(onPanningChange.mock.calls).toEqual([[true]]);
+
+    fireEvent.pointerUp(card, { pointerId: 1, pointerType: 'touch' });
+    vi.advanceTimersByTime(0);
+
+    expect(onPanningChange.mock.calls).toEqual([[true], [false]]);
   });
 
   it('조금 흔들린 탭에는 알리지 않는다', async () => {
-    const { card, onDragStart } = renderWithCard();
+    const { user, card, onPanningChange } = setup();
 
-    await userEvent.pointer([
-      { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
-      { pointerName: 'TouchA', target: card, coords: { clientX: 103, clientY: 102 } },
-      { keys: '[/TouchA]', target: card, coords: { clientX: 103, clientY: 102 } },
+    await user.pointer([
+      { keys: '[TouchA>]', target: card, coords: at(100) },
+      { pointerName: 'TouchA', target: card, coords: at(103, 102) },
+      { keys: '[/TouchA]', target: card, coords: at(103, 102) },
     ]);
+    vi.advanceTimersByTime(1000);
 
-    expect(onDragStart).not.toHaveBeenCalled();
+    expect(onPanningChange).not.toHaveBeenCalled();
   });
 });
 

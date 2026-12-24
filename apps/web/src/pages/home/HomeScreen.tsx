@@ -43,7 +43,7 @@ function useNotReadyToast() {
 }
 
 interface HomeHeaderProps {
-  /** 판을 끌기 시작할 때 단어 카드를 접는 손잡이 */
+  /** 판을 끄는 동안 단어 카드를 숨기는 손잡이 */
   ref: Ref<TodayWordHandle>;
   mission: TodayMission | null;
   hasNewNotification: boolean;
@@ -75,8 +75,8 @@ function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: H
 interface BoardAreaProps {
   /** 그릴 보드와, 보낸 사진이 이번에 내려앉는지. 내려앉을 때는 보던 자리가 아니라 처음 자리에서 시작합니다. */
   landing: ReturnType<typeof useSentShotLanding>;
-  /** 끌기가 시작될 때마다 한 번 불립니다. */
-  onDragStart: () => void;
+  /** 끌거나 확대하기 시작하면 `true`로, 손을 떼면 `false`로 불립니다. */
+  onPanningChange: (isPanning: boolean) => void;
   /** 열린 사진이든 가려진 사진이든 누르면 그 사진으로 불립니다. */
   onOpenPhoto: (photo: BoardPhoto) => void;
   /** 친구 초대 칸을 누르면 불립니다. */
@@ -84,7 +84,7 @@ interface BoardAreaProps {
 }
 
 /** 끌고 확대하는 화면과 그 안의 프레임 보드. 이동 한계는 친구 사진 수를 따릅니다. */
-function BoardArea({ landing, onDragStart, onOpenPhoto, onInvite }: BoardAreaProps) {
+function BoardArea({ landing, onPanningChange, onOpenPhoto, onInvite }: BoardAreaProps) {
   const navigate = useTransitionNavigate();
   const { landingCount, isLanding } = landing;
   const { board, departingIds } = useDepartingPhotos(landing.shownBoard);
@@ -93,7 +93,7 @@ function BoardArea({ landing, onDragStart, onOpenPhoto, onInvite }: BoardAreaPro
     <BoardViewport
       canRestoreView={!isLanding}
       range={boardRange(board.friendPhotos.length)}
-      onDragStart={onDragStart}
+      onPanningChange={onPanningChange}
     >
       <Board
         board={board}
@@ -234,7 +234,9 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
       <BoardArea
         landing={landing}
-        onDragStart={() => wordRef.current?.fold()}
+        onPanningChange={(isPanning) =>
+          isPanning ? wordRef.current?.hide() : wordRef.current?.showFolded()
+        }
         onOpenPhoto={openPhoto}
         onInvite={addRoom.open}
       />

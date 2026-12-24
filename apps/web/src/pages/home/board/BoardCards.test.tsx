@@ -48,14 +48,14 @@ describe('프레임 보드 위의 ShootCard', () => {
 
   function renderShootCard() {
     const onShoot = vi.fn();
-    const onDragStart = vi.fn();
+    const onPanningChange = vi.fn();
     render(
-      <BoardViewport range={boardRange(6)} onDragStart={onDragStart}>
+      <BoardViewport range={boardRange(6)} onPanningChange={onPanningChange}>
         <ShootCard onShoot={onShoot} />
       </BoardViewport>,
     );
 
-    return { onShoot, onDragStart, card: screen.getByRole('button', { name: /촬영하기/ }) };
+    return { onShoot, onPanningChange, card: screen.getByRole('button', { name: /촬영하기/ }) };
   }
 
   it('짧게 누르면 촬영으로 간다', async () => {
@@ -67,7 +67,7 @@ describe('프레임 보드 위의 ShootCard', () => {
   });
 
   it('칸 위에서 끌면 판이 움직이고 촬영으로 가지 않는다', async () => {
-    const { onShoot, onDragStart, card } = renderShootCard();
+    const { onShoot, onPanningChange, card } = renderShootCard();
 
     await userEvent.pointer([
       { keys: '[TouchA>]', target: card, coords: { clientX: 100, clientY: 100 } },
@@ -75,7 +75,7 @@ describe('프레임 보드 위의 ShootCard', () => {
       { keys: '[/TouchA]', target: card, coords: { clientX: 160, clientY: 100 } },
     ]);
 
-    expect(onDragStart).toHaveBeenCalledOnce();
+    expect(onPanningChange).toHaveBeenCalledWith(true);
     expect(onShoot).not.toHaveBeenCalled();
   });
 });

@@ -29,6 +29,8 @@ const TAP_MAX_MS = 350;
 const DOUBLE_TAP_MS = 280;
 /** 끌기 뒤에 따라오는 클릭을 막는 시간. 손을 뗀 직전에만 막아 다음 탭은 그대로 둡니다. */
 const SUPPRESS_CLICK_MS = 300;
+/** 위아래 UI가 사라지는 모션이 끝나는 시간입니다. 더 빨리 손을 떼도 이만큼은 숨겨 두어, 사라지다 말고 돌아오지 않게 합니다. */
+const MIN_PANNING_MS = 400;
 /** 한계 밖에서 놓았을 때 제자리로 돌아오는 시간과 모션입니다. */
 const SPRING_BACK_MS = 350;
 const SPRING_BACK_TRANSITION = `transform ${SPRING_BACK_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
@@ -58,7 +60,10 @@ interface GestureState {
   range: BoardRange;
   /** 지금 그리는 고리. 손가락을 다 떼면 `range`가 이 값이 됩니다. */
   shownRange: BoardRange;
-  onDragStart: () => void;
+  onPanningChange: (isPanning: boolean) => void;
+  /** `data-panning`을 붙인 시각과 떼려고 기다리는 타이머 */
+  panningSince: number;
+  panningTimer: ReturnType<typeof setTimeout> | undefined;
   /** 화면 px을 시안 px로 바꾸는 비율. 계산은 모두 시안 px로 하고 그릴 때만 곱합니다. */
   fitScale: number;
   board: HTMLElement;
@@ -200,6 +205,25 @@ function animateZoom(state: GestureState, requested: number, anchor: Point) {
   state.frame = requestAnimationFrame(step);
 }
 
+function startPanning(state: GestureState) {
+  if (state.screen.hasAttribute('data-panning')) return;
+
+  state.panningSince = performance.now();
+  state.screen.toggleAttribute('data-panning', true);
+  state.onPanningChange(true);
+}
+
+/** 손가락을 다 뗐을 때 부릅니다. 기다리는 사이에 다시 손을 대면 `onPointerDown`이 타이머를 지워 숨긴 채로 둡니다. */
+function endPanningSoon(state: GestureState) {
+  if (!state.screen.hasAttribute('data-panning')) return;
+
+  const waitMs = Math.max(0, state.panningSince + MIN_PANNING_MS - performance.now());
+  state.panningTimer = setTimeout(() => {
+    state.screen.toggleAttribute('data-panning', false);
+    state.onPanningChange(false);
+  }, waitMs);
+}
+
 function startPinch(state: GestureState) {
   const [first, second] = [...state.pointers.values()];
 
@@ -214,6 +238,7 @@ function startPinch(state: GestureState) {
 function onPointerDown(state: GestureState, event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
 
+  clearTimeout(state.panningTimer);
   const isStopping = isMoving(state);
   stopMotion(state);
   state.lastPointerType = event.pointerType;
@@ -235,6 +260,7 @@ function onPointerDown(state: GestureState, event: PointerEvent) {
 function movePinch(state: GestureState) {
   if (!state.pinch) return;
 
+  startPanning(state);
   const [first, second] = [...state.pointers.values()];
   const distance = Math.hypot(first.x - second.x, first.y - second.y);
   const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
@@ -254,7 +280,7 @@ function markMoved(state: GestureState, event: PointerEvent) {
   press.isMoved = true;
   state.screen.setPointerCapture(event.pointerId);
   state.screen.toggleAttribute('data-dragging', true);
-  state.onDragStart();
+  startPanning(state);
 }
 
 function onPointerMove(state: GestureState, event: PointerEvent) {
@@ -319,7 +345,10 @@ function liftPinchFinger(state: GestureState) {
 
 function onPointerUp(state: GestureState, event: PointerEvent) {
   if (!state.pointers.delete(event.pointerId)) return;
-  if (state.pointers.size === 0) state.range = state.shownRange;
+  if (state.pointers.size === 0) {
+    state.range = state.shownRange;
+    endPanningSoon(state);
+  }
 
   if (state.pinch) {
     liftPinchFinger(state);
@@ -443,6 +472,7 @@ function changeRange(state: GestureState, range: BoardRange) {
 function detachBoardGesture(state: GestureState, controller: AbortController) {
   controller.abort();
   cancelAnimationFrame(state.frame);
+  clearTimeout(state.panningTimer);
   lastView = state.view;
 }
 
@@ -472,15 +502,15 @@ interface BoardGestureOptions {
   canRestoreView: boolean;
   /** 처음 그리는 고리. 바뀌면 돌려받은 `changeRange`로 알립니다. */
   range: BoardRange;
-  /** 손가락이 6px 넘게 움직여 끌기가 시작될 때마다 한 번 불립니다. 두 손가락 확대에는 불리지 않습니다. */
-  onDragStart: () => void;
+  /** 끌기(6px 넘게)나 두 손가락 확대가 시작되면 `true`로, 손가락을 다 떼고 시작한 지 0.4초가 지나면 `false`로 불립니다. */
+  onPanningChange: (isPanning: boolean) => void;
 }
 
 /**
  * @description 화면에 프레임 보드 끌기, 관성, 두 손가락 확대, 두 번 탭, 휠 확대를 붙입니다.
  *
  * @remarks
- * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을 붙입니다(하단 탭 바가 보고 숨습니다).
+ * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을, `onPanningChange`가 `true`인 동안 `data-panning`을 붙입니다(하단 탭 바가 보고 숨습니다).
  * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
  * @returns 붙인 이벤트를 떼며 지금 자리와 배율을 남기는 `detach`, 그리는 고리가 바뀌면 부르는 `changeRange`
@@ -496,7 +526,9 @@ export function attachBoardGesture(
     screen,
     range: options.range,
     shownRange: options.range,
-    onDragStart: options.onDragStart,
+    onPanningChange: options.onPanningChange,
+    panningSince: 0,
+    panningTimer: undefined,
     fitScale,
     board,
     view: startView(screen, fitScale, options),
