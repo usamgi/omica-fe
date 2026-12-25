@@ -35,7 +35,8 @@ camera/
 │   ├── CaptionInput.tsx      # 한 줄 한마디 입력과 체크 버튼. 21자, 완료 키
 │   └── photo-offset.ts       # 사진을 키보드 위 32로 올릴 거리 (순수 함수)
 ├── share-step/               # 그룹을 골라 보내는 공유 단계. index.ts로 ShareStep만 내보낸다
-│   ├── ShareStep.tsx         # 헤더, 스크롤 영역, 보내는 중, 아래 고정 전송 버튼
+│   ├── ShareStep.tsx         # 찍은 사진과 그룹 선택, 보내기
+│   ├── ShareFrame.tsx        # 헤더, 스크롤 영역, 아래 고정 전송 버튼
 │   ├── ShotSummary.tsx       # 보낼 사진 썸네일과 한마디 칩, 다시찍기 칩
 │   ├── GroupPicker.tsx       # 제목줄과 전체 선택, 즐겨찾기와 다른 그룹 묶음
 │   ├── GroupCard.tsx         # 그룹 카드 한 장. 카드 전체가 선택 버튼

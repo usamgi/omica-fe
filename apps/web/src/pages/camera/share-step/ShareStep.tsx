@@ -1,12 +1,11 @@
 import type { Shot } from '@/pages/camera/use-shot';
 import { useMyRooms } from '@/services/rooms/use-my-rooms';
-import { BottomCta } from '@/shared/ui/bottom-cta';
 import { QueryFallback } from '@/shared/ui/query-fallback';
-import { TopBar } from '@/shared/ui/top-bar';
 
 import { type GroupSections, topGroupId } from './group-order';
 import { GroupPicker } from './GroupPicker';
 import { toGroupSections } from './share-group-mapper';
+import { ShareFrame } from './ShareFrame';
 import { ShotSummary } from './ShotSummary';
 import { useGroupSelection } from './use-group-selection';
 import { useSending } from './use-sending';
@@ -58,40 +57,29 @@ export function ShareStep({
   const { isSending, send } = useSending({ photo: shot.photo, caption, dailyMissionId, onSent });
 
   return (
-    <>
-      <TopBar title="전송하기" onBack={() => (isSending ? undefined : onBack())} />
-      <div
-        className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden"
-        aria-busy={isSending}
-      >
-        <div className="flex flex-col gap-8 pt-7 pb-40">
-          <ShotSummary
-            photoUrl={shot.url}
-            caption={caption}
-            onRetake={onRetake}
-            isRetakeDisabled={isSending}
+    <ShareFrame
+      isSending={isSending}
+      canSend={selectedIds.size > 0 && dailyMissionId !== null}
+      onBack={onBack}
+      onSend={() => void send([...selectedIds])}
+    >
+      <ShotSummary
+        photoUrl={shot.url}
+        caption={caption}
+        retake={{ onRetake, isDisabled: isSending }}
+      />
+      {sections ? (
+        <fieldset disabled={isSending} className="min-w-0">
+          <GroupPicker
+            sections={sections}
+            selectedIds={selectedIds}
+            onToggle={toggle}
+            onToggleAll={toggleAll}
           />
-          {sections ? (
-            <fieldset disabled={isSending} className="min-w-0">
-              <GroupPicker
-                sections={sections}
-                selectedIds={selectedIds}
-                onToggle={toggle}
-                onToggleAll={toggleAll}
-              />
-            </fieldset>
-          ) : (
-            <QueryFallback subject="그룹" isPending={isPending} error={error} onRetry={refetch} />
-          )}
-        </div>
-      </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
-        <BottomCta
-          label="다음"
-          disabled={selectedIds.size === 0 || isSending || dailyMissionId === null}
-          onClick={() => void send([...selectedIds])}
-        />
-      </div>
-    </>
+        </fieldset>
+      ) : (
+        <QueryFallback subject="그룹" isPending={isPending} error={error} onRetry={refetch} />
+      )}
+    </ShareFrame>
   );
 }

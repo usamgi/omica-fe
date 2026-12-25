@@ -6,10 +6,12 @@ interface ShotSummaryProps {
   photoUrl: string;
   /** 비어 있으면 한마디 칩을 그리지 않습니다. */
   caption: string;
-  /** 다시찍기를 누르면 불립니다. */
-  onRetake: () => void;
-  /** 보내는 중이면 `true`. 다시찍기를 막습니다. */
-  isRetakeDisabled: boolean;
+  /** 다시찍기 칩. 다시 찍을 수 없으면 넘기지 않습니다. */
+  retake?: {
+    onRetake: () => void;
+    /** 보내는 중이면 `true` */
+    isDisabled: boolean;
+  };
 }
 
 /**
@@ -17,7 +19,7 @@ interface ShotSummaryProps {
  *
  * @internal
  */
-export function ShotSummary({ photoUrl, caption, onRetake, isRetakeDisabled }: ShotSummaryProps) {
+export function ShotSummary({ photoUrl, caption, retake }: ShotSummaryProps) {
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="relative aspect-3/4 w-61.25 overflow-hidden rounded-3xl border-2 border-white shadow-600">
@@ -30,15 +32,17 @@ export function ShotSummary({ photoUrl, caption, onRetake, isRetakeDisabled }: S
           </div>
         ) : null}
       </div>
-      <button
-        type="button"
-        onClick={onRetake}
-        disabled={isRetakeDisabled}
-        className="flex cursor-pointer items-center gap-0.5 rounded-full border-[1.4px] border-grey-200 py-1 pr-3 pl-2 backdrop-blur-100 disabled:cursor-default"
-      >
-        <RetryIcon className="size-5 text-grey-400 opacity-50" />
-        <span className="text-body-s-medium text-grey-500 opacity-80">다시찍기</span>
-      </button>
+      {retake ? (
+        <button
+          type="button"
+          onClick={retake.onRetake}
+          disabled={retake.isDisabled}
+          className="flex cursor-pointer items-center gap-0.5 rounded-full border-[1.4px] border-grey-200 py-1 pr-3 pl-2 backdrop-blur-100 disabled:cursor-default"
+        >
+          <RetryIcon className="size-5 text-grey-400 opacity-50" />
+          <span className="text-body-s-medium text-grey-500 opacity-80">다시찍기</span>
+        </button>
+      ) : null}
     </div>
   );
 }
