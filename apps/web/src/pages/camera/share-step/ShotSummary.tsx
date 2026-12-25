@@ -2,11 +2,11 @@ import { RetryIcon } from '@/pages/camera/icons/RetryIcon';
 import { CaptionChip } from '@/shared/ui/caption-chip';
 
 interface ShotSummaryProps {
-  /** 보낼 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
+  /** 보낼 사진의 주소. object URL이면 만들고 해제하는 것은 호출부가 맡습니다. */
   photoUrl: string;
   /** 비어 있으면 한마디 칩을 그리지 않습니다. */
   caption: string;
-  /** 다시찍기 칩. 다시 찍을 수 없으면 넘기지 않습니다. */
+  /** 다시찍기 칩. 이미 올린 사진처럼 다시 찍을 수 없으면 넘기지 않습니다. */
   retake?: {
     onRetake: () => void;
     /** 보내는 중이면 `true` */

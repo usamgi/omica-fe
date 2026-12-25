@@ -69,6 +69,18 @@ export function servFetchPhotoDetail(roomId: string, photoId: string, signal?: A
   );
 }
 
+/**
+ * @description 이미 올린 오늘 내 사진을 다른 그룹에도 올립니다. 이미 올린 그룹을 다시 보내면 아무 일도 없습니다.
+ * @throws {ApiError} 그 그룹에 오늘 다른 사진을 보냈으면 `PHOTO_ALREADY_SENT`, 자정이 지났으면 `MISSION_NOT_TODAY`, 그 사이 그룹을 나갔으면 `NOT_ROOM_MEMBER`
+ * @public
+ */
+export function servSharePhoto(photoId: string, roomIds: string[]) {
+  return apiFetch<void>(`/api/v1/photos/${encodeURIComponent(photoId)}/rooms`, {
+    method: 'POST',
+    body: { roomIds },
+  });
+}
+
 /** 사진 하나의 댓글 주소 */
 function commentsPath(roomId: string, photoId: string) {
   return `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}/comments`;

@@ -5,6 +5,11 @@ import type { ShareGroup } from './group-order';
 interface GroupCardProps {
   group: ShareGroup;
   isSelected: boolean;
+  /**
+   * @description 오늘 이미 올려서 풀 수 없는 그룹인지
+   * @default false
+   */
+  isUploaded?: boolean;
   /** 카드 아무 곳이나 누르면 불립니다. */
   onToggle: (groupId: string) => void;
 }
@@ -16,11 +21,12 @@ interface GroupCardProps {
  * 그룹 이미지는 정해지지 않아 빈 원으로 둡니다.
  * @internal
  */
-export function GroupCard({ group, isSelected, onToggle }: GroupCardProps) {
+export function GroupCard({ group, isSelected, isUploaded = false, onToggle }: GroupCardProps) {
   return (
     <button
       type="button"
       aria-pressed={isSelected}
+      disabled={isUploaded}
       onClick={() => onToggle(group.id)}
       className={`flex h-22.5 w-full cursor-pointer items-center gap-4 rounded-2xl bg-white p-4 text-left ring-inset disabled:cursor-default ${isSelected ? 'shadow-300 ring-[1.2px] ring-salmon-400' : 'ring-1 ring-grey-100'}`}
     >
@@ -32,7 +38,7 @@ export function GroupCard({ group, isSelected, onToggle }: GroupCardProps) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-title-nav text-grey-900">{group.name}</span>
           <span className="text-body-s-medium text-grey-600 opacity-50">
-            {group.todayCount}명 올림
+            {isUploaded ? '이미 올렸어요' : `${group.todayCount}명 올림`}
           </span>
         </span>
       </span>

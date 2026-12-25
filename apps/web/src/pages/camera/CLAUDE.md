@@ -6,7 +6,7 @@
 
 홈의 촬영하기 칸과 탭 바의 카메라 탭에서 `/camera`로 들어온다. 탭 바 없이 화면 전체를 쓴다.
 
-카메라, 프리뷰, 공유 세 단계가 모두 `/camera` 한 주소 안에서 바뀐다.
+카메라, 프리뷰, 공유 세 단계가 모두 `/camera` 한 주소 안에서 바뀐다. 이미 올린 오늘 사진을 다른 그룹에도 올리는 화면만 `/camera/add-groups`로 따로 있다. 홈에서 내 사진을 눌러 '그룹 추가'를 고르면 들어온다.
 
 오늘의 단어(`services/missions`)와 내 그룹(`services/rooms`)은 서버에서 읽고, 사진은 `services/photos`로 서버에 보낸다.
 
@@ -34,9 +34,12 @@ camera/
 │   ├── PhotoPreview.tsx      # 사진 틀, 키보드가 올라오면 사진 올리기, 헤더 뒤 어둡게 깔기
 │   ├── CaptionInput.tsx      # 한 줄 한마디 입력과 체크 버튼. 21자, 완료 키
 │   └── photo-offset.ts       # 사진을 키보드 위 32로 올릴 거리 (순수 함수)
-├── share-step/               # 그룹을 골라 보내는 공유 단계. index.ts로 ShareStep만 내보낸다
+├── add-groups/               # 이미 올린 사진을 다른 그룹에도 올리는 화면. index.ts로 AddGroupsPage만 내보낸다
+│   ├── AddGroupsPage.tsx     # share-step의 틀과 그룹 목록을 다시 쓴다. 이미 올린 그룹은 골라진 채 잠근다
+│   └── add-groups-mapper.ts  # 홈 보드에서 내 사진 꺼내기, 이미 올린 그룹과 더 올릴 그룹 나누기 (순수 함수)
+├── share-step/               # 그룹을 골라 보내는 공유 단계. add-groups가 함께 쓰는 조각도 index.ts로 내보낸다
 │   ├── ShareStep.tsx         # 찍은 사진과 그룹 선택, 보내기
-│   ├── ShareFrame.tsx        # 헤더, 스크롤 영역, 아래 고정 전송 버튼
+│   ├── ShareFrame.tsx        # 헤더, 스크롤 영역, 아래 고정 전송 버튼. add-groups와 함께 쓴다
 │   ├── ShotSummary.tsx       # 보낼 사진 썸네일과 한마디 칩, 다시찍기 칩
 │   ├── GroupPicker.tsx       # 제목줄과 전체 선택, 즐겨찾기와 다른 그룹 묶음
 │   ├── GroupCard.tsx         # 그룹 카드 한 장. 카드 전체가 선택 버튼
