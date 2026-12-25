@@ -1,7 +1,8 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 
 import type { BoardPhoto, HomeBoard } from '@/pages/home/home-types';
-import { ReactionLayer } from '@/pages/home/reaction';
+import { inGroup } from '@/pages/home/photo-detail-path';
+import { ReactionLayer, type ReactionLayerHandle } from '@/pages/home/reaction';
 
 import {
   BOARD_HEIGHT,
@@ -173,6 +174,16 @@ function InviteMotion({ isShown, children }: InviteMotionProps) {
   );
 }
 
+function InviteSlot({ isShown, onInvite }: { isShown: boolean; onInvite: () => void }) {
+  return (
+    <FixedSlot slot={INVITE_SLOT} isIntroCell={isShown}>
+      <InviteMotion isShown={isShown}>
+        <InviteCard onInvite={onInvite} />
+      </InviteMotion>
+    </FixedSlot>
+  );
+}
+
 interface PhotoSlotProps {
   slot: BoardSlot;
   /** 처음 그린 뒤에 새로 들어온 사진 */
@@ -263,6 +274,13 @@ function reactionTargets(
   };
 }
 
+/** 뿅이 떠 있는 카드를 누르면 뿅을 누른 것처럼 그 반응의 그룹으로 갑니다. */
+function toPopGroup(photo: BoardPhoto, layer: ReactionLayerHandle | null) {
+  const groupId = layer?.groupOf(photo.id);
+
+  return groupId ? inGroup(photo, groupId) : photo;
+}
+
 interface BoardProps {
   board: HomeBoard;
   /** 친구가 지워 사라지는 중인 사진 id. 다 사라지면 호출부가 `board`에서 뺍니다. */
@@ -275,6 +293,8 @@ interface BoardProps {
   onOpenLockedPhoto: (photo: BoardPhoto) => void;
   /** 친구 초대 칸을 누르면 불립니다. */
   onInvite: () => void;
+  /** 그룹을 고르는 동안 `true`. 반응 뿅을 멈춥니다. */
+  isReactionPaused: boolean;
   /** 이 화면에서 찍은 횟수. 늘 때마다 내 사진이 다시 내려앉고, 0이면 모션 없이 그립니다. */
   shotCount: number;
 }
@@ -294,13 +314,17 @@ export function Board({
   onOpenPhoto,
   onOpenLockedPhoto,
   onInvite,
+  isReactionPaused,
   shotCount,
 }: BoardProps) {
+  const reactionRef = useRef<ReactionLayerHandle>(null);
+  const open = (photo: BoardPhoto) =>
+    photo.isOpen ? onOpenPhoto(photo) : onOpenLockedPhoto(photo);
+  const openCard = (photo: BoardPhoto) => open(toPopGroup(photo, reactionRef.current));
   const { friendSlots, hasInvite } = placeFriendPhotos(board.friendPhotos.length);
   const photos = board.friendPhotos.slice(0, friendSlots.length).reverse();
-  const stayingCards = photos
-    .map((photo, index) => ({ photo, slot: friendSlots[index] }))
-    .filter(({ photo }) => !departingIds.has(photo.id));
+  const cards = photos.map((photo, index) => ({ photo, slot: friendSlots[index] }));
+  const stayingCards = cards.filter(({ photo }) => !departingIds.has(photo.id));
   const [initialIds] = useState(() => new Set(board.friendPhotos.map(({ id }) => id)));
   const { radius } = boardRange(board.friendPhotos.length);
   const settledRadius = useSettledRadius(radius);
@@ -309,28 +333,26 @@ export function Board({
     <div className="relative" style={BOARD_SIZE}>
       <BoardGrid radius={radius} settledRadius={settledRadius} />
       <EmptySlots radius={radius} settledRadius={settledRadius} hasInvite={hasInvite} />
-      <FixedSlot slot={INVITE_SLOT} isIntroCell={hasInvite}>
-        <InviteMotion isShown={hasInvite}>
-          <InviteCard onInvite={onInvite} />
-        </InviteMotion>
-      </FixedSlot>
+      <InviteSlot isShown={hasInvite} onInvite={onInvite} />
       <FriendPhotoSlots
         photos={photos}
         slots={friendSlots}
         initialIds={initialIds}
         departingIds={departingIds}
-        onOpenPhoto={onOpenPhoto}
-        onOpenLockedPhoto={onOpenLockedPhoto}
+        onOpenPhoto={openCard}
+        onOpenLockedPhoto={openCard}
       />
       <MySlot
         myPhoto={board.myPhoto}
         shotCount={shotCount}
         onShoot={onShoot}
-        onOpenPhoto={onOpenPhoto}
+        onOpenPhoto={openCard}
       />
       <ReactionLayer
+        ref={reactionRef}
+        isPaused={isReactionPaused}
         {...reactionTargets(board, stayingCards, shotCount)}
-        onOpen={(photo) => (photo.isOpen ? onOpenPhoto(photo) : onOpenLockedPhoto(photo))}
+        onOpen={open}
       />
     </div>
   );

@@ -1,1 +1,1 @@
-export { type ReactionCard, ReactionLayer } from './ReactionLayer';
+export { type ReactionCard, ReactionLayer, type ReactionLayerHandle } from './ReactionLayer';

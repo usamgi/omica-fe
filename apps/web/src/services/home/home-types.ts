@@ -36,6 +36,8 @@ export interface FriendPhotoResponse {
   thumbnailUrl: string;
   /** 이 사진이 걸린 내 그룹 중 내가 오늘 올린 그룹이 하나라도 있으면 `true` */
   isOpen: boolean;
+  /** 이 사진이 걸린 내 모든 그룹의 이름. 둘 이상이면 눌렀을 때 그룹을 고릅니다. */
+  roomNames?: string[];
   /** `since`가 거르는 기준과 같은 시각(ISO) */
   uploadedAt: string;
   /**

@@ -85,6 +85,8 @@ interface ReactionLoopOptions {
   photoSlots: readonly SlotPoint[];
   /** 처음 그릴 때 이미 내 사진을 막 올린 뒤인지. 그러면 늦게 시작합니다. */
   isAfterShot: boolean;
+  /** 그룹을 고르는 동안 `true`. 떠 있던 뿅을 내보내고 새로 띄우지 않습니다. */
+  isPaused: boolean;
 }
 
 /**
@@ -95,7 +97,13 @@ interface ReactionLoopOptions {
  * @returns 떠 있는 뿅 목록
  * @internal
  */
-export function useReactionLoop({ layerRef, cards, photoSlots, isAfterShot }: ReactionLoopOptions) {
+export function useReactionLoop({
+  layerRef,
+  cards,
+  photoSlots,
+  isAfterShot,
+  isPaused,
+}: ReactionLoopOptions) {
   const [pops, setPops] = useState<readonly ActivePop[]>([]);
   const latestRef = useRef({ cards, photoSlots });
   const knownIdsRef = useRef(new Set(cards.map(({ id }) => id)));
@@ -131,6 +139,10 @@ export function useReactionLoop({ layerRef, cards, photoSlots, isAfterShot }: Re
       loopRef.current = null;
     };
   }, [layerRef, startDelayMs]);
+
+  useEffect(() => {
+    loopRef.current?.setPaused(isPaused);
+  }, [isPaused]);
 
   return pops;
 }

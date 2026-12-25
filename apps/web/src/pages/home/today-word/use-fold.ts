@@ -26,6 +26,13 @@ function readTargets(refs: FoldRefs) {
   return { card, content, chip, timeChip };
 }
 
+/** 지금 보이는 카드나 칩의 아래쪽 끝. 키워드가 없어 둘 다 그리지 않았으면 `null`입니다. */
+function measure(refs: FoldRefs, isFolded: boolean) {
+  const shown = isFolded ? refs.chipRef.current : refs.cardRef.current;
+
+  return shown && { bottom: shown.getBoundingClientRect().bottom, isFolded };
+}
+
 interface PanHideOptions {
   refs: FoldRefs;
   isFolded: boolean;
@@ -81,7 +88,7 @@ function usePanHide({ refs, isFolded, isMovingRef, onFold }: PanHideOptions) {
  * @remarks
  * 돌려받은 ref 다섯을 카드, 카드 내용, 단어 칩, 시간 칩, 접기 버튼에 붙여야 모션이 돕니다. 모션이 도는 동안 `fold`와 `unfold`를 다시 부르면 무시합니다. 접으면 단어 칩으로, 펼치면 접기 버튼으로 포커스를 옮깁니다.
  * @param isInitiallyFolded 처음 그릴 때 접힌 채로 시작할지. 처음 한 번만 읽습니다.
- * @returns 접힘 여부 `isFolded`, 숨김 여부 `isHidden`, 접는 `fold`, 펼치는 `unfold`, 숨기는 `hide`, 접힌 모양으로 다시 보이는 `showFolded`, 요소에 붙일 ref 다섯
+ * @returns 접힘 여부 `isFolded`, 숨김 여부 `isHidden`, 접는 `fold`, 펼치는 `unfold`, 숨기는 `hide`, 접힌 모양으로 다시 보이는 `showFolded`, 보이는 쪽의 아래 끝을 재는 `measure`, 요소에 붙일 ref 다섯
  * @internal
  */
 export function useFold(isInitiallyFolded = false) {
@@ -135,5 +142,5 @@ export function useFold(isInitiallyFolded = false) {
     isMovingRef.current = false;
   };
 
-  return { isFolded, fold, unfold, ...panHide, ...refs };
+  return { isFolded, fold, unfold, measure: () => measure(refs, isFolded), ...panHide, ...refs };
 }

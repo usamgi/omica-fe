@@ -1,4 +1,4 @@
-import type { BoardPhoto, BoardReaction, HomeBoard } from '@/pages/home/home-types';
+import type { BoardPhoto, BoardReaction, HomeBoard, PhotoGroup } from '@/pages/home/home-types';
 
 import chaewon from './photos/chaewon.jpg';
 import daeun from './photos/daeun.jpg';
@@ -80,12 +80,49 @@ function mockReactions(index: number): BoardReaction[] {
   ];
 }
 
+const MOCK_GROUPS: PhotoGroup[] = [
+  {
+    id: 'family',
+    name: '우리 가족',
+    emoji: '🏠',
+    isLocked: false,
+    commentCount: 0,
+    reactionCount: 1,
+  },
+  {
+    id: 'college',
+    name: '대학 친구들',
+    emoji: '🥳',
+    isLocked: false,
+    commentCount: 0,
+    reactionCount: 1,
+  },
+  { id: 'work', name: '회사 동기', emoji: '💡', isLocked: true, commentCount: 1, reactionCount: 0 },
+  {
+    id: 'club',
+    name: '디프만 19기',
+    emoji: '🤓',
+    isLocked: true,
+    commentCount: 0,
+    reactionCount: 0,
+  },
+];
+/** 사진마다 올라간 그룹 수. 바로 가는 1개, 고르는 2개, 옆으로 넘기는 4개를 섞습니다. */
+const MOCK_GROUP_COUNTS = [2, 4, 1] as const;
+
+function mockGroups(index: number) {
+  const groupCount = MOCK_GROUP_COUNTS[index % MOCK_GROUP_COUNTS.length];
+
+  return { groupCount, groups: MOCK_GROUPS.slice(0, groupCount) };
+}
+
 const friendPhotos: BoardPhoto[] = FRIENDS.map(([authorName, photoUrl], index) => ({
   id: `friend-${index}`,
   authorName,
   photoUrl,
   isOpen: false,
   reactions: mockReactions(index),
+  ...mockGroups(index),
 }));
 const openFriendPhotos = friendPhotos.map((photo) => ({ ...photo, isOpen: true }));
 

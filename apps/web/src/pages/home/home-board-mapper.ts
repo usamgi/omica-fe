@@ -55,6 +55,7 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
       isOpen: photo.isOpen,
       reactions: toReactions(photo.previews),
       groupId: photo.roomId,
+      groupCount: photo.roomNames?.length ?? 1,
     })),
     friendCount,
     missionDate,

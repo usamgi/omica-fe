@@ -102,6 +102,19 @@ export interface CommentListResponse {
   hasPrevious: boolean;
 }
 
+/** 사진이 올라간 그룹 중 내가 멤버인 그룹 하나 */
+export interface PhotoRoomResponse {
+  roomId: string;
+  roomPhotoId: number;
+  name: string;
+  emoji: string;
+  /** 내가 그날 이 그룹에 올리지 않았으면 `false`입니다. 잠겨 있어도 아래 두 수는 옵니다. */
+  isOpen: boolean;
+  /** 이 그룹에서 달린 것만 셉니다. 차단한 사람의 것은 빠집니다. */
+  reactionCount: number;
+  commentCount: number;
+}
+
 /** 내가 올린 사진 한 장. `GET /api/v1/photos`의 항목입니다. */
 export interface MyPhotoResponse {
   photoId: string;

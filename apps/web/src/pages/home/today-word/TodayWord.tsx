@@ -21,6 +21,8 @@ export interface TodayWordHandle {
   hide: () => void;
   /** 숨긴 것을 다시 보입니다. 펼쳐 두었어도 접힌 칩으로 나옵니다. */
   showFolded: () => void;
+  /** 지금 보이는 카드나 칩의 아래쪽 끝(뷰포트 기준 px)과 접혔는지. 키워드가 없으면 `null`입니다. */
+  measure: () => { bottom: number; isFolded: boolean } | null;
 }
 
 interface TodayWordProps {
@@ -51,13 +53,14 @@ export function TodayWord({ ref, mission, isInitiallyFolded = false }: TodayWord
     unfold,
     hide,
     showFolded,
+    measure,
     cardRef,
     contentRef,
     chipRef,
     timeChipRef,
     foldButtonRef,
   } = useFold(isInitiallyFolded);
-  useImperativeHandle(ref, () => ({ hide, showFolded }));
+  useImperativeHandle(ref, () => ({ hide, showFolded, measure }));
   const timeText = `${useCountdown()} 남음`;
 
   if (!mission) return <MissingWord isHidden={isHidden} />;

@@ -6,6 +6,7 @@ import {
   servFetchMyDayPhotos,
   servFetchPhotoComments,
   servFetchPhotoDetail,
+  servFetchPhotoRooms,
   servFetchRoomPhotos,
 } from './photo-services';
 
@@ -26,6 +27,13 @@ export const photoQueries = {
       queryKey: ['photos', 'detail', roomId, photoId] as const,
       queryFn: ({ signal }) => servFetchPhotoDetail(roomId, photoId, signal),
       staleTime: PHOTO_STALE_TIME_MS,
+    }),
+  /** 사진이 올라간 내 그룹. 홈에서 어느 그룹으로 볼지 고를 때 읽습니다. 상세에서 댓글이나 반응을 달고 와도 옛 수가 남지 않게 열 때마다 새로 읽습니다. */
+  rooms: (photoId: string) =>
+    queryOptions({
+      queryKey: ['photos', 'rooms', photoId] as const,
+      queryFn: ({ signal }) => servFetchPhotoRooms(photoId, signal),
+      staleTime: 0,
     }),
   comments: (roomId: string, photoId: string) =>
     queryOptions({

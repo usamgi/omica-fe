@@ -7,6 +7,7 @@ import type {
   PhotoCreateRequest,
   PhotoCreateResponse,
   PhotoDetailResponse,
+  PhotoRoomResponse,
   ReactionCreateRequest,
   ReactionMoveRequest,
   ReactionResponse,
@@ -67,6 +68,17 @@ export function servFetchPhotoDetail(roomId: string, photoId: string, signal?: A
     `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}`,
     { signal },
   );
+}
+
+/**
+ * @description 사진이 올라간 그룹 중 내가 멤버인 그룹을 읽습니다. 내가 공유한 그룹이 먼저입니다.
+ * @throws {ApiError} 볼 수 있는 그룹이 없으면 `RESOURCE_NOT_FOUND`, 지운 사진이면 `PHOTO_DELETED`
+ * @public
+ */
+export function servFetchPhotoRooms(photoId: string, signal?: AbortSignal) {
+  return apiFetch<PhotoRoomResponse[]>(`/api/v1/photos/${encodeURIComponent(photoId)}/rooms`, {
+    signal,
+  });
 }
 
 /**
