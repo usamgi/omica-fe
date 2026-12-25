@@ -1,3 +1,3 @@
 export { boardRange } from './board-layout';
 export { Board } from './Board';
-export { BoardViewport } from './BoardViewport';
+export { BoardViewport, type BoardViewportHandle } from './BoardViewport';

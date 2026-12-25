@@ -187,6 +187,30 @@ export function zoomAt(
   return { x: anchor.x - boardX * zoom, y: anchor.y - boardY * zoom, zoom };
 }
 
+/** 카드 하나를 크게 볼 때의 가장 큰 배율. 화면이 길어도 카드가 폭을 넘지 않게 합니다. */
+const FOCUS_MAX_ZOOM = 1.95;
+
+/**
+ * @description 카드 하나가 화면 가운데에서 위아래 `frame`을 채우는 이동과 배율. 이동 한계는 따지지 않습니다.
+ *
+ * @param cardCenter 프레임 보드 위 카드 가운데(시안 px)
+ * @param frame 카드가 채울 위아래 끝(화면 위에서 잰 시안 px)
+ * @internal
+ */
+export function focusView(
+  screen: Point,
+  cardCenter: Point,
+  frame: { top: number; bottom: number },
+): BoardView {
+  const zoom = Math.min(FOCUS_MAX_ZOOM, (frame.bottom - frame.top) / CARD_HEIGHT);
+
+  return {
+    x: screen.x / 2 - cardCenter.x * zoom,
+    y: (frame.top + frame.bottom) / 2 - cardCenter.y * zoom,
+    zoom,
+  };
+}
+
 /**
  * @description 새 고리가 열렸을 때의 이동과 배율. 넓어진 벌집이 한눈에 들어오게 줄이고 새 사진 쪽 끝으로 붙입니다.
  * @internal

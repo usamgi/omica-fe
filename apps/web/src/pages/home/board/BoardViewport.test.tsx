@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { boardRange } from './board-layout';
 import { getBounds } from './board-physics';
-import { BoardViewport } from './BoardViewport';
+import { BoardViewport, type BoardViewportHandle } from './BoardViewport';
 
 const RANGE = boardRange(6);
 
@@ -162,6 +163,53 @@ describe('BoardViewport', () => {
 
     const fresh = render(<BoardViewport range={RANGE}>칸</BoardViewport>);
     expect(boardOf(fresh.container)?.style.transform).toBe(homeTransform);
+  });
+});
+
+describe('BoardViewport 사진 하나를 크게 보기 (그룹 고르기)', () => {
+  const FRAME = { top: 286, bottom: 619 };
+  const transformOf = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('[data-intro="board"] > div')?.style.transform;
+
+  beforeEach(() => {
+    stubScreenSize();
+    vi.stubGlobal('CSS', { escape: (value: string) => value });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function renderPhoto(canRestoreView = false) {
+    const ref = createRef<BoardViewportHandle>();
+    const view = render(
+      <BoardViewport ref={ref} range={RANGE} canRestoreView={canRestoreView}>
+        <div data-photo-id="p-1">사진</div>
+      </BoardViewport>,
+    );
+
+    return { ref, ...view };
+  }
+
+  it('키웠다가 되돌리면 보던 자리와 배율로 돌아간다', () => {
+    const { ref, container } = renderPhoto();
+    const before = transformOf(container);
+
+    ref.current?.focusPhoto('p-1', FRAME);
+    expect(transformOf(container)).toContain('scale(1.665)');
+
+    ref.current?.releaseFocus();
+    expect(transformOf(container)).toBe(before);
+  });
+
+  it('키운 채로 상세에 다녀와도 키우기 전 자리에서 시작한다', () => {
+    const first = renderPhoto();
+    const before = transformOf(first.container);
+    first.ref.current?.focusPhoto('p-1', FRAME);
+    first.unmount();
+
+    expect(transformOf(renderPhoto(true).container)).toBe(before);
   });
 });
 

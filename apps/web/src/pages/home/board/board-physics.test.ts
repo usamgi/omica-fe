@@ -15,6 +15,7 @@ import {
   releaseVelocity,
   rubberBand,
   zoomAt,
+  focusView,
 } from './board-physics';
 
 const SCREEN = { x: 402, y: 874 };
@@ -209,5 +210,21 @@ describe('nextDoubleTapZoom', () => {
   it('가장 작은 배율이 0.5배보다 크면 그 배율과 1배를 오간다', () => {
     expect(nextDoubleTapZoom(1, 0.8)).toBe(0.8);
     expect(nextDoubleTapZoom(0.8, 0.8)).toBe(1);
+  });
+});
+
+describe('focusView', () => {
+  const screen = { x: 402, y: 874 };
+
+  it('시안의 틀이면 1.665배로 커지고 카드 가운데가 화면 가운데에 온다', () => {
+    const view = focusView(screen, { x: 700, y: 900 }, { top: 286, bottom: 619 });
+
+    expect(view.zoom).toBeCloseTo(1.665);
+    expect(view.x + 700 * view.zoom).toBeCloseTo(201);
+    expect(view.y + 900 * view.zoom).toBeCloseTo(452.5);
+  });
+
+  it('틀이 아무리 길어도 1.95배를 넘지 않는다', () => {
+    expect(focusView(screen, { x: 0, y: 0 }, { top: 100, bottom: 800 }).zoom).toBe(1.95);
   });
 });

@@ -73,6 +73,7 @@ export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
   return (
     <button
       type="button"
+      data-photo-id={photo.id}
       aria-label="내 사진"
       onClick={() => onOpen(photo)}
       className={`${CARD} ${PRESSABLE} ${MY_BORDER} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
@@ -111,6 +112,7 @@ export function FriendPhotoCard({
   return (
     <button
       type="button"
+      data-photo-id={photo.id}
       aria-label={isOpen ? `${photo.authorName}의 사진` : `${photo.authorName}의 가려진 사진`}
       onClick={() => (isOpen ? onOpen(photo) : onOpenLocked(photo))}
       className={`${CARD} ${isOpen ? PRESSABLE : DRAGGABLE} shadow-400`}
