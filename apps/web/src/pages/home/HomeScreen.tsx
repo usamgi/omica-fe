@@ -206,16 +206,30 @@ function useOpenPhoto(board: HomeBoard) {
   };
 }
 
-/** 누른 사진이 여러 그룹에 올라가 있으면 그룹을 고르게 하고, 아니면 바로 엽니다. `selectingPhoto`는 고르는 중인 사진이고, 고르는 사이 친구가 그 사진을 지우면 `undefined`가 되어 창이 사라집니다. */
+/** 그룹이 여럿이거나, 하나여도 다른 그룹에 더 올릴 수 있는 내 사진이면 고르는 창을 띄웁니다. */
+function needsGroupSelect({ groupCount = 0, canAddGroup = false }: BoardPhoto) {
+  return groupCount > 1 || (groupCount === 1 && canAddGroup);
+}
+
+/** 고를 그룹이 있는 사진이면 그룹을 고르게 하고, 아니면 바로 엽니다. `selectingPhoto`는 고르는 중인 사진이고, 고르는 사이 그 사진이 지워지면 `undefined`가 되어 창이 사라집니다. */
 function useSelectingPhoto(board: HomeBoard, openPhoto: (photo: BoardPhoto) => void) {
   const [photoId, setPhotoId] = useState<string | null>(null);
+  const photos = board.myPhoto ? [board.myPhoto, ...board.friendPhotos] : board.friendPhotos;
 
   return {
-    selectingPhoto: board.friendPhotos.find(({ id }) => id === photoId),
+    selectingPhoto: photos.find(({ id }) => id === photoId),
     pressPhoto: (photo: BoardPhoto) =>
-      (photo.groupCount ?? 1) > 1 ? setPhotoId(photo.id) : openPhoto(photo),
+      needsGroupSelect(photo) ? setPhotoId(photo.id) : openPhoto(photo),
     stopSelecting: () => setPhotoId(null),
   };
+}
+
+/** 내 사진을 다른 그룹에도 올리는 화면으로 갑니다. 가짜 보드의 사진은 서버에 없어 준비 중이라고 알립니다. */
+function useAddGroup() {
+  const navigate = useTransitionNavigate();
+  const showNotReady = useNotReadyToast();
+
+  return (photo: BoardPhoto) => (photo.groups ? showNotReady() : navigate('/camera/add-groups'));
 }
 
 interface PhotoGroupSelectProps {
@@ -235,6 +249,7 @@ function PhotoGroupSelect({
   onOpenPhoto,
   onClosed,
 }: PhotoGroupSelectProps) {
+  const addGroup = useAddGroup();
   if (!photo) return null;
 
   const zoomIn = (sheetTop: number) => {
@@ -250,6 +265,7 @@ function PhotoGroupSelect({
       onZoomIn={zoomIn}
       onZoomOut={() => boardRef.current?.releaseFocus()}
       onSelect={(groupId) => onOpenPhoto(inGroup(photo, groupId))}
+      onAddGroup={photo.canAddGroup ? () => addGroup(photo) : undefined}
       onClosed={onClosed}
     />
   );

@@ -71,13 +71,15 @@ function useSheetFocus(isOpen: boolean) {
 }
 
 interface GroupSelectProps {
-  /** 그룹 둘 이상에 올라간 사진 */
+  /** 그룹 둘 이상에 올라갔거나, 다른 그룹에도 올릴 수 있는 내 사진 */
   photo: BoardPhoto;
   /** 처음 그릴 때 다 커진 선택창의 위쪽 끝(뷰포트 기준 px)으로 불립니다. 호출부가 그 위에 사진을 키웁니다. */
   onZoomIn: (sheetTop: number) => void;
   /** 닫히기 시작할 때와 사라질 때 불립니다. 호출부가 사진을 원래 크기로 되돌립니다. */
   onZoomOut: () => void;
   onSelect: (groupId: string) => void;
+  /** 넘기면 '그룹 추가' 카드를 보이고, 누르면 불립니다. */
+  onAddGroup?: () => void;
   /** 닫는 모션까지 끝나면 불립니다. 호출부가 이 컴포넌트를 치웁니다. */
   onClosed: () => void;
 }
@@ -143,7 +145,14 @@ function SheetContent({ isShown, children }: { isShown: boolean; children: React
  * @internal
  * @name GroupSelect
  */
-export function GroupSelect({ photo, onZoomIn, onZoomOut, onSelect, onClosed }: GroupSelectProps) {
+export function GroupSelect({
+  photo,
+  onZoomIn,
+  onZoomOut,
+  onSelect,
+  onAddGroup,
+  onClosed,
+}: GroupSelectProps) {
   const { phase, close } = useSelectPhase(onClosed);
   const { groups, error } = usePhotoGroups(photo);
   const isOpen = phase === 'open';
@@ -178,6 +187,7 @@ export function GroupSelect({ photo, onZoomIn, onZoomOut, onSelect, onClosed }: 
             placeholderCount={photo.groupCount ?? 0}
             isShown={isOpen}
             onSelect={onSelect}
+            onAddGroup={onAddGroup}
           />
         </SheetContent>
       </div>

@@ -51,6 +51,8 @@ describe('toHomeBoard', () => {
         isOpen: true,
         reactions: [],
         groupId: 'r-2',
+        groupCount: 1,
+        canAddGroup: true,
       },
       friendPhotos: [
         {

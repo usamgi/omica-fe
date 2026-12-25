@@ -49,7 +49,7 @@ home/
 ├── group-select/             # 누른 사진을 어느 그룹에서 볼지 고르는 창. index.ts로 GroupSelect, focusFrame만 내보낸다
 │   ├── GroupSelect.tsx       # 탭 바 자리에서 커지는 선택창. 열고 닫는 단계, 포커스
 │   ├── GroupList.tsx         # 옆으로 넘기는 카드 줄. 카드가 셋 이상이면 밀렸다 돌아온다
-│   ├── GroupOption.tsx       # 그룹 카드 하나와 읽는 동안의 빈 칸
+│   ├── GroupOption.tsx       # 그룹 카드 하나, 그룹 추가 카드, 읽는 동안의 빈 칸
 │   ├── use-photo-groups.ts   # 사진이 올라간 내 그룹을 화면 모양으로 읽는다
 │   └── focus-frame.ts        # 키운 사진이 채울 위아래 끝 (순수 함수)
 ├── reaction/                 # 반응 뿅. index.ts로 ReactionLayer와 ReactionLayerHandle 타입만 내보낸다
@@ -137,7 +137,7 @@ useHasUnreadNotification ──────────────────�
 
 - 열린 카드, 가려진 카드, 내 카드, 뿅 모두 `/groups/{그룹}/photos/{missionDate}/{photoId}`로 들어간다(`photoDetailPath`). 가려진 사진은 상세의 잠긴 화면이 맞는다.
 - 뿅을 누르거나 뿅이 떠 있는(사라지는 중 포함) 카드를 누르면 그 반응이 달린 그룹으로 간다(Figma HOM-01p4 ④).
-- 뿅이 없는 친구 카드는 올라간 그룹(`groupCount`, 서버 `roomNames`의 수)이 둘 이상이면 그룹을 고르고(HOM-01i), 하나면 대표 그룹(`roomId`)으로 바로 간다. 내 카드는 오늘 올린 그룹 중 첫 그룹으로 간다.
+- 뿅이 없는 친구 카드는 올라간 그룹(`groupCount`, 서버 `roomNames`의 수)이 둘 이상이면 그룹을 고르고(HOM-01i), 하나면 대표 그룹(`roomId`)으로 바로 간다. 내 카드도 올린 그룹이 둘 이상이면 고르고, 하나여도 아직 안 올린 그룹이 있으면(`canAddGroup`) 창을 띄운다(2026-12-25 결정, 프로토타입 B안). 맨 끝의 '그룹 추가'는 `/camera/add-groups`로 간다. 더 올릴 그룹이 없으면 '그룹 추가'를 숨기고, 그룹이 하나면 바로 상세로 간다.
 - 그룹을 고르는 동안 판을 옮기고 키워 누른 사진을 가운데에 크게 보인다(`focusCard`). 크기는 시안과 같게, 펼친 키워드 카드 아래에 빠진 전환 버튼 자리를 비우고 채운다(`focusFrame`). 닫으면 보던 자리로 돌아가고, 고르는 중에 떠나도 보던 자리를 남긴다. 다 커지면 보드의 `will-change`를 끈다. 켜 두면 1배로 그린 그림을 늘려 보여 줘 이름과 사진이 흐리다.
 - 선택창은 하단 탭 바와 같은 자리와 모양에서 커진다. 그동안 `TabLayout`이 `data-group-select`를 보고 탭 바를 숨기므로, 탭 바의 자리나 높이를 바꾸면 선택창도 함께 바꾼다. 반응 뿅은 멈췄다가 닫으면 다시 뜬다.
 - 상세는 `useTransitionNavigate`의 `rise`로 연다. 24px 아래, 0.98배에서 떠오른다(디자이너 프로토타입).

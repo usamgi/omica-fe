@@ -46,6 +46,8 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
           isOpen: true,
           reactions: toReactions(myPhoto.previews),
           groupId: myPhoto.rooms.find((room) => room.shared)?.roomId,
+          groupCount: myPhoto.rooms.filter((room) => room.shared).length,
+          canAddGroup: myPhoto.rooms.some((room) => !room.shared),
         }
       : null,
     friendPhotos: friendPhotos.map((photo) => ({

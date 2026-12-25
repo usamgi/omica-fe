@@ -32,6 +32,8 @@ export interface BoardPhoto {
   groupId?: string;
   /** 이 사진이 올라간 내 그룹 수. 둘 이상이면 눌렀을 때 그룹을 고릅니다. 없으면 고르지 않고 `groupId`로 바로 갑니다. */
   groupCount?: number;
+  /** 아직 올리지 않은 내 그룹이 있어 더 올릴 수 있는 내 사진인지. 그러면 그룹이 하나여도 고르는 창에서 '그룹 추가'를 보여 줍니다. */
+  canAddGroup?: boolean;
   /** 가짜 데이터의 그룹 목록. 있으면 서버에 묻지 않습니다. */
   groups?: PhotoGroup[];
 }

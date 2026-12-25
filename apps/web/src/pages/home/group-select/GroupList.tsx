@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { PhotoGroup } from '@/pages/home/home-types';
 import { isMotionReduced } from '@/pages/home/is-motion-reduced';
 
-import { GroupOption, GroupOptionPlaceholder } from './GroupOption';
+import { AddGroupOption, GroupOption, GroupOptionPlaceholder } from './GroupOption';
 
 /** 카드가 이만큼 있으면 옆에 더 있다는 것을 알리려고 카드 줄을 밀었다 돌려놓습니다. */
 const NUDGE_MIN_CARDS = 3;
@@ -32,12 +32,21 @@ interface GroupListProps {
   /** 선택창이 열렸는지. 열리고 그룹도 온 뒤에 카드 줄을 한 번 밉니다. */
   isShown: boolean;
   onSelect: (groupId: string) => void;
+  /** 넘기면 줄 끝에 '그룹 추가' 카드를 그립니다. */
+  onAddGroup?: () => void;
 }
 
 /** 옆으로 넘기는 그룹 카드 줄 */
-export function GroupList({ groups, placeholderCount, isShown, onSelect }: GroupListProps) {
+export function GroupList({
+  groups,
+  placeholderCount,
+  isShown,
+  onSelect,
+  onAddGroup,
+}: GroupListProps) {
   const listRef = useRef<HTMLDivElement>(null);
-  const shouldNudge = isShown && (groups?.length ?? 0) >= NUDGE_MIN_CARDS;
+  const cardCount = groups ? groups.length + (onAddGroup ? 1 : 0) : 0;
+  const shouldNudge = isShown && cardCount >= NUDGE_MIN_CARDS;
 
   useEffect(() => {
     if (shouldNudge && listRef.current) nudge(listRef.current);
@@ -55,6 +64,7 @@ export function GroupList({ groups, placeholderCount, isShown, onSelect }: Group
         : Array.from({ length: placeholderCount }, (_, index) => (
             <GroupOptionPlaceholder key={index} />
           ))}
+      {onAddGroup ? <AddGroupOption onAdd={onAddGroup} /> : null}
     </div>
   );
 }

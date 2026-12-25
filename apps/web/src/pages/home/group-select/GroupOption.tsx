@@ -1,4 +1,5 @@
 import type { PhotoGroup } from '@/pages/home/home-types';
+import { PlusIcon } from '@/shared/icons';
 
 const CARD = 'h-34 w-33 shrink-0 rounded-[20px] bg-grey-50';
 
@@ -33,6 +34,26 @@ export function GroupOption({ group, onSelect }: GroupOptionProps) {
           잠김
         </span>
       ) : null}
+    </button>
+  );
+}
+
+/** 내 사진을 다른 그룹에도 올리러 가는 카드. 그룹 카드 줄의 맨 끝에 둡니다. */
+export function AddGroupOption({ onAdd }: { onAdd: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      className={`${CARD} flex cursor-pointer flex-col items-center justify-center gap-1.5 p-2.5`}
+    >
+      <span
+        aria-hidden
+        className="flex size-13 items-center justify-center rounded-full border border-dashed border-grey-300 bg-white text-grey-500"
+      >
+        <PlusIcon className="size-6" />
+      </span>
+      <span className="text-label-section text-grey-900">그룹 추가</span>
+      <span className="text-caption-m-semibold text-grey-500">다른 그룹에도 올려요</span>
     </button>
   );
 }

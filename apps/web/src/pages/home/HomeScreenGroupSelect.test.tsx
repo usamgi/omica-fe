@@ -115,12 +115,38 @@ describe('홈에서 사진을 눌렀을 때', () => {
     expect(screen.getByText('주소 /groups/r-9/photos/2026-12-24/p-1')).toBeInTheDocument();
   });
 
-  it('내 사진은 고르지 않고 바로 상세로 간다', async () => {
-    renderHome([friend('p-1', '유진', two)], friend('me', '나'));
+  it('내 사진도 그룹이 둘 이상이면 고른 그룹의 상세로 간다', async () => {
+    renderHome([], friend('me', '나', two));
+
+    await press('내 사진');
+    await findSheet();
+    expect(screen.queryByRole('button', { name: /그룹 추가/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /그룹 r-2/ }));
+
+    expect(screen.getByText('주소 /groups/r-2/photos/2026-12-24/me')).toBeInTheDocument();
+  });
+
+  it('내 사진이 모든 그룹에 올라가 있고 그룹이 하나면 바로 상세로 간다', async () => {
+    renderHome([], friend('me', '나', { groupCount: 1, canAddGroup: false }));
 
     await press('내 사진');
 
     expect(screen.getByText('주소 /groups/r-1/photos/2026-12-24/me')).toBeInTheDocument();
+  });
+
+  it('더 올릴 그룹이 있는 내 사진은 그룹이 하나여도 창을 띄우고, 반응이 떠 있으면 그 그룹으로 바로 간다', async () => {
+    const mine = { groupCount: 1, canAddGroup: true, groups: GROUPS.slice(0, 1) };
+    renderHome([], friend('me', '나', mine));
+
+    await press('내 사진');
+    await findSheet();
+    expect(screen.getByRole('button', { name: /그룹 추가/ })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    popGroup.current = 'r-9';
+    await press('내 사진');
+    expect(screen.getByText('주소 /groups/r-9/photos/2026-12-24/me')).toBeInTheDocument();
   });
 
   it('사진이 커지는 중에 닫아도 보드가 보던 자리로 돌아온다', async () => {

@@ -132,6 +132,9 @@ const myPhoto: BoardPhoto = {
   photoUrl: me,
   isOpen: true,
   reactions: mockReactions(0),
+  groupCount: 2,
+  groups: MOCK_GROUPS.slice(0, 2).map((group) => ({ ...group, isLocked: false })),
+  canAddGroup: true,
 };
 
 /** 개발 중에 주소의 `?mock=`으로 고르는 프레임 보드 상태입니다. */
