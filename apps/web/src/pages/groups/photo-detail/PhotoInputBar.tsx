@@ -187,8 +187,8 @@ export function PhotoInputBar({
       <div
         inert={isTyping}
         aria-hidden={isTyping}
-        className={`-mt-2 -mr-1 flex shrink-0 overflow-hidden pt-2 pr-1 transition-[width,margin,opacity] duration-300 ease-screen ${
-          isTyping ? 'ml-0 w-0 opacity-0' : 'ml-3 w-15'
+        className={`-mt-2 -mr-1 flex shrink-0 overflow-hidden pt-2 pr-1 transition-[width,padding,opacity] duration-300 ease-screen ${
+          isTyping ? 'w-0 pl-0 opacity-0' : 'w-18 pl-3'
         }`}
       >
         <CommentButton count={commentCount} onClick={onComments} />

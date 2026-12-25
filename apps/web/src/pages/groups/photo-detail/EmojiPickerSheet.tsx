@@ -108,41 +108,43 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
       title="이모티콘 더보기"
       isLowered={isSheetLowered}
     >
-      <div className="flex h-104.5 flex-col">
-        <label className="mx-4 flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white-opacity-100 pr-4 pl-3 text-grey-400 inset-ring inset-ring-white-opacity-100">
-          <SearchIcon />
-          <input
-            type="text"
-            enterKeyHint="search"
-            aria-label="이모티콘 검색"
-            placeholder="이모티콘 검색"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-grey-400"
-          />
-        </label>
-        {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 margin으로 둔다 */}
-        <div className="mx-4 mt-3 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
-          {EMOJI_TABS.map((name) => {
-            // 검색하는 동안은 고른 탭 표시를 끈다
-            const isSelected = !isSearching && name === tab;
-            return (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => chooseTab(name)}
-                className={`h-8 shrink-0 rounded-full px-3.5 text-body-s-semibold transition-colors duration-200 ${isSelected ? 'bg-white text-grey-900' : 'bg-white-opacity-100 text-grey-300'}`}
-              >
-                {name}
-              </button>
-            );
-          })}
+      <div className="flex h-104.5 flex-col gap-2">
+        {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 여백은 탭 줄이 아니라 이 묶음에 둔다 */}
+        <div className="flex shrink-0 flex-col gap-3 px-4">
+          <label className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white-opacity-100 pr-4 pl-3 text-grey-400 inset-ring inset-ring-white-opacity-100">
+            <SearchIcon />
+            <input
+              type="text"
+              enterKeyHint="search"
+              aria-label="이모티콘 검색"
+              placeholder="이모티콘 검색"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-grey-400"
+            />
+          </label>
+          <div className="flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
+            {EMOJI_TABS.map((name) => {
+              // 검색하는 동안은 고른 탭 표시를 끈다
+              const isSelected = !isSearching && name === tab;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => chooseTab(name)}
+                  className={`h-8 shrink-0 rounded-full px-3.5 text-body-s-semibold transition-colors duration-200 ${isSelected ? 'bg-white text-grey-900' : 'bg-white-opacity-100 text-grey-300'}`}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div
           ref={gridRef}
           data-sheet-scroll
-          className="mt-2 h-37.5 shrink-0 [scrollbar-width:none] overflow-y-auto"
+          className="h-37.5 shrink-0 [scrollbar-width:none] overflow-y-auto"
         >
           {emojis.length > 0 ? (
             <div className="grid grid-cols-7 px-4">
