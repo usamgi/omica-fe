@@ -1,3 +1,5 @@
+import { isMotionReduced } from '@/pages/home/is-motion-reduced';
+
 import type { BoardRange } from './board-layout';
 import {
   type BoardView,
@@ -438,10 +440,6 @@ function startView(screen: HTMLElement, fitScale: number, options: BoardGestureO
   const restored = zoomAt(lastView, lastView.zoom, center, minZoomOf(size, options.range));
 
   return clampToBounds(restored, getBounds(size, restored.zoom, options.range));
-}
-
-function isMotionReduced() {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** 새 고리가 열리면 한눈에 보이게 줄이며 새 사진 쪽으로 옮깁니다. 손가락이 닿아 있으면 보던 자리를 빼앗지 않고, 한계가 그대로거나 넓어지기만 하면 돌던 확대나 관성을 끊지 않습니다. */

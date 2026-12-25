@@ -1,3 +1,5 @@
+import { isMotionReduced } from '@/pages/home/is-motion-reduced';
+
 const FOLD = {
   contentFadeMs: 120,
   shrinkMs: 340,
@@ -31,7 +33,7 @@ const CHIP_RADIUS_PX = 20;
 export function canPlayFoldMotion(element: HTMLElement) {
   if (typeof element.animate !== 'function') return false;
 
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return !isMotionReduced();
 }
 
 function chipKeyframes(card: HTMLElement, chip: HTMLElement): Keyframe {

@@ -24,6 +24,7 @@ home/
 ├── arrival-message.ts        # "○○님이 방금 '하늘'을 올렸어요" 토스트 문구 (받침에 따라 을/를)
 ├── shared-groups-message.ts  # "대학 동기방 외 3곳에 올렸어요" 알림 문구
 ├── photo-detail-path.ts      # 누른 사진의 상세 주소 (순수 함수)
+├── is-motion-reduced.ts      # 움직임 줄이기 설정. 홈의 Web Animations 모션이 함께 쓴다
 ├── use-sent-shot-landing.ts  # 촬영 화면에서 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
 ├── use-departing-photos.ts   # 친구가 지운 사진을 사라지는 모션 동안 남겨 둔다
 ├── with-sent-shot.ts         # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
