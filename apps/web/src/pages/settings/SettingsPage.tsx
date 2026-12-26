@@ -19,7 +19,7 @@ const APP_VERSION = '1.0.0';
  * @description 설정 화면
  *
  * @remarks
- * 프로필 메뉴의 "설정"으로 들어옵니다. 알림 설정(`NotificationCard`)과 연결된 소셜 계정(`AccountCard`)은 서버에서 읽고 바꿉니다. 로그아웃은 서버에 따로 알리지 않고 이 기기의 로그인 토큰과 화면 데이터 캐시를 지운 뒤 로그인 화면으로 넘어갑니다.
+ * 프로필 메뉴의 "설정"으로 들어옵니다. 알림 설정(`NotificationCard`)과 연결된 소셜 계정(`AccountCard`)은 서버에서 읽고 바꿉니다. 로그아웃은 서버의 응답을 기다리지 않고 이 기기의 로그인을 끝낸 뒤 로그인 화면으로 넘어갑니다.
  * @internal
  * @name SettingsPage
  */
