@@ -29,6 +29,7 @@ const MINJI: StickerAuthor = { memberId: 'minji', name: '민지', avatarUrl: 'mi
 function makePhoto(stickers: PhotoSticker[]): GroupPhoto {
   return {
     id: 'doyun',
+    roomPhotoId: 1,
     authorId: 'doyun',
     authorName: '도윤',
     authorAvatarUrl: '',

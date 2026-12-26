@@ -7,9 +7,6 @@ export const MAX_GROUP_NAME_LENGTH = 8;
 /** 사진 한마디 최대 글자 수. 서버도 같은 값으로 막아 바꿀 때는 백엔드와 함께 바꿉니다. */
 export const MAX_CAPTION_LENGTH = 21;
 
-/** 댓글 최대 글자 수. 서버도 같은 값으로 막아 바꿀 때는 백엔드와 함께 바꿉니다. */
-export const MAX_COMMENT_LENGTH = 500;
-
 /** 채팅 메시지 최대 글자 수. 서버도 같은 값으로 막아 바꿀 때는 백엔드와 함께 바꿉니다. */
 export const MAX_CHAT_MESSAGE_LENGTH = 500;
 

@@ -5,13 +5,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { servCreateBlock } from '@/services/blocks/block-services';
+import { servSendChatMessage } from '@/services/chat/chat-services';
 import {
-  servCreateComment,
   servCreateReaction,
-  servDeleteComment,
   servDeleteReaction,
   servDeleteRoomPhoto,
-  servFetchPhotoComments,
   servMoveReaction,
 } from '@/services/photos/photo-services';
 import { servCreateReport } from '@/services/reports/report-services';
@@ -37,12 +35,10 @@ vi.mock('@/services/photos/photo-services', () => ({
   servCreateReaction: vi.fn(),
   servMoveReaction: vi.fn(),
   servDeleteReaction: vi.fn(),
-  servCreateComment: vi.fn(),
-  servDeleteComment: vi.fn(),
-  servFetchPhotoComments: vi.fn(),
   servDeleteRoomPhoto: vi.fn(),
 }));
 
+vi.mock('@/services/chat/chat-services', () => ({ servSendChatMessage: vi.fn() }));
 vi.mock('@/services/blocks/block-services', () => ({ servCreateBlock: vi.fn() }));
 vi.mock('@/services/reports/report-services', () => ({ servCreateReport: vi.fn() }));
 
@@ -67,19 +63,22 @@ beforeEach(() => {
     });
   vi.mocked(servMoveReaction).mockReset().mockResolvedValue(undefined);
   vi.mocked(servDeleteReaction).mockReset().mockResolvedValue(undefined);
-  vi.mocked(servCreateComment)
+  vi.mocked(servSendChatMessage)
     .mockReset()
-    .mockImplementation((_room, _photo, content) =>
+    .mockImplementation((_room, content) =>
       Promise.resolve({
-        commentId: 901,
-        member: { memberId: 'me', nickname: '지우', profileImageUrl: null },
+        messageId: 901,
+        type: 'REPLY',
+        sender: { memberId: 'me', nickname: '지우', profileImageUrl: null },
+        mine: true,
         content,
+        photo: null,
+        photoDeleted: false,
+        locked: false,
+        deleted: false,
         createdAt: '2026-11-26T09:00:00Z',
-        isMine: true,
       }),
     );
-  vi.mocked(servDeleteComment).mockReset().mockResolvedValue(undefined);
-  vi.mocked(servFetchPhotoComments).mockReset();
   vi.mocked(servDeleteRoomPhoto).mockReset().mockResolvedValue(undefined);
   vi.mocked(servCreateBlock).mockReset().mockResolvedValue(undefined);
   vi.mocked(servCreateReport).mockReset().mockResolvedValue({ alreadyReported: false });
@@ -92,7 +91,8 @@ afterEach(() => {
 });
 
 function CurrentPath() {
-  return <p>현재 경로: {useLocation().pathname}</p>;
+  const { pathname, search } = useLocation();
+  return <p>현재 경로: {pathname + search}</p>;
 }
 
 /**
@@ -163,7 +163,6 @@ describe('GroupPhotoDetailPage', () => {
     expect(currentSlide()).toHaveTextContent('도윤');
     expect(currentSlide()).toHaveTextContent('오늘 하늘 진짜 맑다');
     expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '댓글 1개' })).toBeInTheDocument();
   });
 
   it('왼쪽으로 밀면 다음 사진으로 넘어가고, 한마디가 없으면 캡션을 그리지 않는다', async () => {
@@ -444,27 +443,61 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByText('내 이모티콘 1 / 5')).toBeInTheDocument();
   });
 
-  it('한마디를 보내면 댓글 수가 늘고 올린 사람에게 남겼다고 알린다', async () => {
+  it('한마디를 보내면 이 사진의 답글로 그룹 채팅에 보내고 알린다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
 
     await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
     expect(screen.queryByRole('button', { name: '한마디 보내기' })).not.toBeInTheDocument();
 
-    await user.keyboard('나도 가 볼래');
+    await user.keyboard('  나도 가 볼래 ');
     await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('도윤님에게 댓글을 남겼어요');
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('그룹 채팅에 보냈어요'),
+    );
+    expect(servSendChatMessage).toHaveBeenCalledExactlyOnceWith('company', '나도 가 볼래', 'doyun');
     expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('');
-    expect(await screen.findByRole('button', { name: '댓글 2개' })).toBeInTheDocument();
   });
 
-  it('쓰는 동안 댓글 버튼을 숨기고, 키보드가 올라올 때만 이모티콘 줄도 숨긴다', async () => {
+  it('한마디를 보내지 못하면 쓴 글을 되돌리고 사진 위에 이유를 알린다', async () => {
+    vi.mocked(servSendChatMessage).mockRejectedValue(
+      new ApiError(400, '사용할 수 없는 표현이 들어 있어요. 다른 말로 바꿔 주세요.', {
+        code: 'TEXT_NOT_ALLOWED',
+      }),
+    );
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
 
     await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
-    expect(screen.queryByRole('button', { name: '댓글 1개' })).not.toBeInTheDocument();
+    await user.keyboard('나쁜 말');
+    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('사용할 수 없는 표현이 들어 있어요'),
+    );
+    expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('나쁜 말');
+  });
+
+  it('말풍선을 누르면 지금 보는 사진의 대화를 채팅에서 연다', async () => {
+    const base = getMockGroupPhotos('company', '2026-11-26');
+    const roomPhotoId = base?.photos.find(({ id }) => id === 'doyun')?.roomPhotoId;
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('button', { name: '이 사진의 대화 보기' }));
+
+    expect(
+      await screen.findByText(`현재 경로: /groups/company/chat?photo=${roomPhotoId}`),
+    ).toBeInTheDocument();
+  });
+
+  it('쓰는 동안 대화 보기 버튼을 숨기고, 키보드가 올라올 때만 이모티콘 줄도 숨긴다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    expect(screen.queryByRole('button', { name: '이 사진의 대화 보기' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '🔥 붙이기' }).closest('[inert]')).toBeNull();
 
     // 앱 WebView처럼 키보드만큼 화면이 줄어든다
@@ -480,17 +513,6 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByRole('button', { name: '🔥 붙이기' }).closest('[inert]')).toBeNull();
   });
 
-  it('내 사진에 한마디를 보내면 댓글을 남겼다고만 알린다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/me');
-
-    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
-    await user.keyboard('오늘 잘 나왔다');
-    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent(/^댓글을 남겼어요$/);
-  });
-
   it('빈칸만 쓰면 보내기가 나오지 않고, 빈 채로 벗어나면 입력을 닫는다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
@@ -502,7 +524,7 @@ describe('GroupPhotoDetailPage', () => {
     await user.clear(screen.getByRole('textbox', { name: '사진에 한마디' }));
     await user.keyboard('{Escape}');
 
-    expect(await screen.findByRole('button', { name: '댓글 1개' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '이 사진의 대화 보기' })).toBeInTheDocument();
   });
 
   it('한마디는 500자까지만 들어간다', async () => {
@@ -515,205 +537,10 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByRole('textbox', { name: '사진에 한마디' })).toHaveValue('가'.repeat(500));
   });
 
-  it('댓글 버튼을 누르면 최신 댓글이 맨 위인 시트가 열리고, 제목을 누르면 닫힌다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/me');
-
-    await user.click(screen.getByRole('button', { name: '댓글 4개' }));
-
-    const sheet = screen.getByRole('dialog', { name: '댓글 4' });
-    const rows = within(sheet).getAllByRole('listitem');
-    expect(rows).toHaveLength(4);
-    expect(rows[0]).toHaveTextContent('민지방금불빛 노랑 인정 👍');
-    expect(rows[3]).toHaveTextContent('종연1시간 전');
-
-    await user.click(within(sheet).getByRole('button', { name: '댓글 4 닫기' }));
-
-    expect(screen.queryByRole('dialog', { name: '댓글 4' })).not.toBeInTheDocument();
-  });
-
-  it('시트에서 댓글을 보내면 내 댓글이 맨 위에 생기고 댓글 수가 는다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
-    expect(within(sheet).getByRole('button', { name: '댓글 보내기' })).toBeDisabled();
-
-    await user.type(
-      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
-      '  양말 어디서 샀어  ',
-    );
-    await user.click(within(sheet).getByRole('button', { name: '댓글 보내기' }));
-
-    expect(screen.getByRole('dialog', { name: '댓글 2' })).toBeInTheDocument();
-    expect(within(sheet).getAllByRole('listitem')[0]).toHaveTextContent('지우방금양말 어디서 샀어');
-    expect(servCreateComment).toHaveBeenCalledExactlyOnceWith(
-      'company',
-      'doyun',
-      '양말 어디서 샀어',
-    );
-    expect(within(sheet).getByRole('textbox', { name: '댓글 남기기' })).toHaveValue('');
-
-    await user.click(within(sheet).getByRole('button', { name: '댓글 2 닫기' }));
-
-    expect(screen.getByRole('button', { name: '댓글 2개' })).toBeInTheDocument();
-  });
-
-  it('댓글을 서버에 남기지 못하면 빼고 사진 위에 실패를 알린다', async () => {
-    vi.mocked(servCreateComment).mockRejectedValue(new ApiError(0, '', { code: 'NETWORK_ERROR' }));
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
-    await user.type(
-      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
-      '안 갈 댓글{Enter}',
-    );
-
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
-    );
-    // 빠진 줄은 왼쪽으로 빠지는 움직임이 끝난 뒤 사라진다
-    await waitFor(() => expect(sheet).not.toHaveTextContent('안 갈 댓글'));
-    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
-  });
-
-  it('읽지 않은 이전 댓글이 있으면 제목에 더해 세고, 이전 댓글을 누르면 더 읽어 붙인다', async () => {
-    const base = getMockGroupPhotos('company', '2026-11-26');
-    if (!base) throw new Error('목 데이터가 없다');
-    const [latest] = base.comments.doyun;
-    dataState.override = {
-      data: {
-        ...base,
-        comments: { ...base.comments, doyun: [{ ...latest, id: '41' }] },
-        previousCommentCounts: { doyun: 2 },
-      },
-      isPending: false,
-      error: null,
-    };
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({
-      comments: [
-        {
-          commentId: 40,
-          member: { memberId: 'm-1', nickname: '경섭', profileImageUrl: null },
-          content: '처음 댓글',
-          createdAt: '2026-11-26T08:00:00Z',
-          isMine: false,
-        },
-      ],
-      previousCount: 1,
-      hasPrevious: true,
-    });
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-
-    await user.click(screen.getByRole('button', { name: '댓글 3개' }));
-    const sheet = screen.getByRole('dialog', { name: '댓글 3' });
-    await user.click(within(sheet).getByRole('button', { name: /이전 댓글 2개/ }));
-
-    expect(await within(sheet).findByText('처음 댓글')).toBeInTheDocument();
-    expect(servFetchPhotoComments).toHaveBeenCalledExactlyOnceWith(
-      'company',
-      'doyun',
-      undefined,
-      41,
-    );
-    expect(within(sheet).getByRole('button', { name: /이전 댓글 1개/ })).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: '댓글 3' })).toBeInTheDocument();
-  });
-
-  it('빈칸만 쓰면 시트에서 보낼 수 없다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
-    await user.type(within(sheet).getByRole('textbox', { name: '댓글 남기기' }), '   {Enter}');
-
-    expect(within(sheet).getByRole('button', { name: '댓글 보내기' })).toBeDisabled();
-    expect(within(sheet).getAllByRole('listitem')).toHaveLength(1);
-  });
-
-  it('입력 줄에서 남긴 한마디도 댓글 시트에 보인다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-
-    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
-    await user.keyboard('나도 가 볼래');
-    await user.click(screen.getByRole('button', { name: '한마디 보내기' }));
-    await user.click(await screen.findByRole('button', { name: '댓글 2개' }));
-
-    const sheet = screen.getByRole('dialog', { name: '댓글 2' });
-    expect(within(sheet).getAllByRole('listitem')[0]).toHaveTextContent('지우방금나도 가 볼래');
-  });
-
-  it('댓글이 없으면 숫자 없는 제목과 첫 마디를 남겨 보라는 안내를 보여 준다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await swipe(300, 200);
-
-    await user.click(screen.getByRole('button', { name: '댓글 0개' }));
-
-    const sheet = screen.getByRole('dialog', { name: '댓글' });
-    expect(sheet).toHaveTextContent('아직 댓글이 없어요');
-    expect(sheet).toHaveTextContent('첫 마디를 남겨 보세요!');
-    expect(within(sheet).queryByRole('listitem')).not.toBeInTheDocument();
-  });
-
-  it('내 댓글의 더보기에는 삭제하기만 있고, 누르면 확인 없이 지우고 지웠다고 알린다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-    const sheet = screen.getByRole('dialog', { name: '댓글 1' });
-    await user.type(
-      within(sheet).getByRole('textbox', { name: '댓글 남기기' }),
-      '지울 댓글{Enter}',
-    );
-
-    await user.click(within(sheet).getByRole('button', { name: '지우 댓글 메뉴' }));
-    const menu = screen.getByRole('menu', { name: '지우 댓글 메뉴' });
-    expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent),
-    ).toEqual(['삭제하기']);
-    await user.click(within(menu).getByRole('menuitem', { name: '삭제하기' }));
-
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('댓글을 지웠어요');
-    await waitFor(() => expect(within(sheet).getAllByRole('listitem')).toHaveLength(1));
-    expect(sheet).not.toHaveTextContent('지울 댓글');
-  });
-
-  it('남의 댓글의 더보기에는 신고하기와 차단하기가 있고, Esc를 누르면 메뉴만 닫힌다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-
-    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
-    const menu = screen.getByRole('menu', { name: '민지 댓글 메뉴' });
-    expect(
-      within(menu)
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent),
-    ).toEqual(['신고하기', '차단하기']);
-    expect(within(menu).getByRole('menuitem', { name: '신고하기' })).toHaveFocus();
-
-    await user.keyboard('{Escape}');
-
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: '댓글 1' })).toBeInTheDocument();
-  });
-
   it('메뉴에서 위아래 방향키로 항목을 옮기고, 끝에서는 반대쪽 끝으로 돈다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
+    await user.click(within(currentSlide()).getByRole('button', { name: '사진 메뉴' }));
     const report = screen.getByRole('menuitem', { name: '신고하기' });
     const block = screen.getByRole('menuitem', { name: '차단하기' });
 
@@ -727,31 +554,6 @@ describe('GroupPhotoDetailPage', () => {
     expect(report).toHaveFocus();
     await user.keyboard('{End}');
     expect(block).toHaveFocus();
-  });
-
-  it('신고하기를 누르면 확인을 묻고, 신고하면 접수됐다고 알리며 댓글은 그대로 둔다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-
-    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
-    await user.click(screen.getByRole('menuitem', { name: '신고하기' }));
-
-    const confirm = screen.getByRole('alertdialog', { name: '이 댓글을 신고할까요?' });
-    expect(confirm).toHaveTextContent('누가 신고했는지는 알리지 않아요');
-    await user.click(within(confirm).getByRole('button', { name: '신고' }));
-
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('신고가 접수됐어요');
-    expect(servCreateReport).toHaveBeenCalledExactlyOnceWith(
-      {
-        targetType: 'COMMENT',
-        roomId: 'company',
-        targetId: 'c1',
-      },
-      expect.anything(),
-    );
-    expect(screen.getByRole('dialog', { name: '댓글 1' })).toHaveTextContent('양말 너무 귀엽다');
   });
 
   it('이미 신고한 것을 다시 신고해도 접수됐다고 알린다', async () => {
@@ -778,72 +580,6 @@ describe('GroupPhotoDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
     );
-  });
-
-  it('신고나 차단을 취소하면 아무것도 하지 않고 댓글 시트는 열린 채로 둔다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-
-    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
-    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
-    await user.click(screen.getByRole('button', { name: '취소' }));
-
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: '댓글 1' })).toHaveTextContent('양말 너무 귀엽다');
-    expect(screen.queryByText('민지님을 차단했어요')).not.toBeInTheDocument();
-  });
-
-  it('차단하면 그 사람의 댓글이 다른 사진에서도 빠지고, 시트는 열린 채로 차단했다고 알린다', async () => {
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/me');
-    await user.click(screen.getByRole('button', { name: '댓글 4개' }));
-
-    await user.click(screen.getByRole('button', { name: '민지 댓글 메뉴' }));
-    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
-    const confirm = screen.getByRole('alertdialog', { name: '민지님을 차단할까요?' });
-    expect(confirm).toHaveTextContent('민지님에게는 알리지 않아요');
-    await user.click(within(confirm).getByRole('button', { name: '차단' }));
-
-    const sheet = screen.getByRole('dialog', { name: '댓글 3' });
-    expect(await screen.findByRole('status')).toHaveTextContent('민지님을 차단했어요');
-    expect(servCreateBlock).toHaveBeenCalledExactlyOnceWith('minji', expect.anything());
-    await waitFor(() => expect(within(sheet).getAllByRole('listitem')).toHaveLength(3));
-    expect(sheet).not.toHaveTextContent('민지');
-
-    await user.click(within(sheet).getByRole('button', { name: '댓글 3 닫기' }));
-    await swipe(300, 200);
-
-    expect(screen.getByRole('button', { name: '댓글 0개' })).toBeInTheDocument();
-  });
-
-  it('사진 주인의 댓글에서 차단하면 그 사람 사진도 빠지고, 댓글 시트를 닫고 다음 사진을 보인다', async () => {
-    const data = getMockGroupPhotos('company', '2026-11-26')!;
-    const doyun = { memberId: 'doyun', name: '도윤', avatarUrl: '' };
-    dataState.override = {
-      data: {
-        ...data,
-        comments: {
-          ...data.comments,
-          doyun: [{ id: 'c9', author: doyun, text: '고마워', timeText: '방금', isMine: false }],
-        },
-      },
-      isPending: false,
-      error: null,
-    };
-    const user = userEvent.setup();
-    renderPhoto('/groups/company/photos/2026-11-26/doyun');
-    await user.click(screen.getByRole('button', { name: '댓글 1개' }));
-
-    await user.click(screen.getByRole('button', { name: '도윤 댓글 메뉴' }));
-    await user.click(screen.getByRole('menuitem', { name: '차단하기' }));
-    await user.click(screen.getByRole('button', { name: '차단' }));
-
-    expect(await screen.findByRole('status')).toHaveTextContent('도윤님을 차단했어요');
-    expect(servCreateBlock).toHaveBeenCalledExactlyOnceWith('doyun', expect.anything());
-    expect(currentSlide()).toHaveTextContent('가은');
-    expect(screen.queryByText('도윤')).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /댓글/ })).not.toBeInTheDocument();
   });
 
   it('내 사진의 메뉴에는 사진 삭제만 있고, Esc를 누르면 아무것도 하지 않고 닫힌다', async () => {
@@ -873,7 +609,7 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '취소' }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '댓글 4개' })).toBeInTheDocument();
+    expect(currentSlide()).toHaveTextContent('나');
   });
 
   it('내 사진을 지우면 이 그룹의 남은 친구 사진이 잠기고 지웠다고 알린다', async () => {
@@ -931,10 +667,10 @@ describe('GroupPhotoDetailPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('연결이 불안정해요. 다시 시도해 주세요'),
     );
-    expect(screen.getByRole('button', { name: '댓글 4개' })).toBeInTheDocument();
+    expect(currentSlide()).toHaveTextContent('나');
   });
 
-  it('올린 사람을 차단하면 그 사진이 빠지고 다음 사진을 보이며, 그 사람 댓글도 빠진다', async () => {
+  it('올린 사람을 차단하면 그 사진이 빠지고 다음 사진을 보인다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
 
@@ -1028,9 +764,9 @@ describe('GroupPhotoDetailPage', () => {
       '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
     );
 
-    await user.click(screen.getByRole('button', { name: /^댓글 \d+개$/ }));
+    await user.click(screen.getByRole('button', { name: '이 사진의 대화 보기' }));
 
-    expect(screen.queryByRole('dialog', { name: /^댓글/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/현재 경로/)).not.toBeInTheDocument();
   });
 
   it('가려진 사진에서 촬영하기를 누르면 사진 상세를 닫고 카메라로 간다', async () => {

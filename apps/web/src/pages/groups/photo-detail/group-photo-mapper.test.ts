@@ -15,6 +15,7 @@ const member = (nickname: string, profileImageUrl: string | null = null) => ({
 function photo(overrides: Partial<RoomPhotoResponse>): RoomPhotoResponse {
   return {
     photoId: 'p-1',
+    roomPhotoId: 55,
     author: member('지우', 'https://img.test/jiu.jpg'),
     caption: '눈사람 만들었어',
     thumbnailUrl: 'https://img.test/thumb.jpg',
@@ -54,18 +55,6 @@ function day(overrides: Partial<RoomDayPhotos> = {}): RoomDayPhotos {
         },
       ],
     },
-    comments: {
-      'p-1': [
-        {
-          commentId: 3,
-          member: member('유녕'),
-          content: '대박',
-          createdAt: '2026-12-12T11:59:30+09:00',
-          isMine: true,
-        },
-      ],
-    },
-    previousCommentCounts: { 'p-1': 0 },
     ...overrides,
   };
 }
@@ -85,6 +74,7 @@ describe('toGroupPhotoData', () => {
 
     expect(shown).toMatchObject({
       id: 'p-1',
+      roomPhotoId: 55,
       authorId: 'm-지우',
       authorName: '지우',
       authorAvatarUrl: 'https://img.test/jiu.jpg',
@@ -122,8 +112,8 @@ describe('toGroupPhotoData', () => {
     expect(shown.caption).toBeUndefined();
   });
 
-  it('댓글과 아직 읽지 않은 이전 댓글 수를 사진 id마다 바꾸고, 그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {
-    const data = toGroupPhotoData(day({ previousCommentCounts: { 'p-1': 120 } }), NOW, {
+  it('그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {
+    const data = toGroupPhotoData(day(), NOW, {
       memberId: 'm-유녕',
       avatarUrl: 'https://cdn.test/me.jpg',
     });
@@ -134,15 +124,5 @@ describe('toGroupPhotoData', () => {
       name: '유녕',
       avatarUrl: 'https://cdn.test/me.jpg',
     });
-    expect(data.comments['p-1']).toEqual([
-      {
-        id: '3',
-        author: { memberId: 'm-유녕', name: '유녕', avatarUrl: '' },
-        text: '대박',
-        timeText: '방금',
-        isMine: true,
-      },
-    ]);
-    expect(data.previousCommentCounts).toEqual({ 'p-1': 120 });
   });
 });

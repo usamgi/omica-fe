@@ -94,6 +94,7 @@ function photo(
 ): RoomPhotoResponse {
   return {
     photoId,
+    roomPhotoId: 1,
     author: { ...author, profileImageUrl: null },
     caption: null,
     thumbnailUrl: `https://cdn.example.com/${photoId}.jpg`,

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 
 import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 import { ChevronUpIcon, CommentIcon } from '@/shared/icons';
-import { MAX_COMMENT_LENGTH } from '@/shared/lib/input-limits';
+import { MAX_CHAT_MESSAGE_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 
 import { GLASS } from './glass';
@@ -19,30 +19,24 @@ const CLOSE_DELAY = 120;
 const MOVE: KeyframeAnimationOptions = { duration: 250, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
 interface PhotoInputBarProps {
-  commentCount: number;
   /** 주면 가려진 사진이라 입력창을 눌러도 글을 쓰지 않고 이것만 부릅니다 (ROM-04k1). */
   onLockedTap?: () => void;
-  onComments: () => void;
-  /** 보내기를 누르면 앞뒤 공백을 지운 한마디로 불립니다. */
-  onSend: (text: string) => void;
+  /** 말풍선을 누르면 불립니다. */
+  onChat: () => void;
+  /** 보내기를 누르면 앞뒤 공백을 지운 한마디로 불립니다. 보내지 못하면 `onFail`을 불러 글을 입력창에 되돌립니다. */
+  onSend: (text: string, onFail: () => void) => void;
   /** 입력창이 키보드 위로 올라가고 내려올 때 불립니다. 올라가 있는 동안 이모티콘 줄을 숨깁니다. */
   onRaisedChange: (isRaised: boolean) => void;
 }
 
 /**
- * @description 사진 아래의 한마디 입력과 댓글 버튼 (ROM-04f, 04g, 04h)
+ * @description 사진 아래의 한마디 입력과 대화 보기 버튼 (ROM-04f, 04g, 04h)
  *
  * @remarks
- * 입력하는 동안 댓글 버튼이 숨고 입력창이 화면 폭으로 넓어집니다. 키보드가 올라오면 키보드 12px 위에 붙고, 키보드가 없는 웹에서는 제자리에서 씁니다.
+ * 입력하는 동안 대화 보기 버튼이 숨고 입력창이 화면 폭으로 넓어집니다. 키보드가 올라오면 키보드 12px 위에 붙고, 키보드가 없는 웹에서는 제자리에서 씁니다.
  * 글이 생기면 보내기 버튼이 나타납니다. 3줄까지 위로 늘고, 그 뒤로는 안에서 스크롤하며 위쪽이 흐려집니다. 빈 채로 벗어나면 닫히고, 글이 있으면 글은 남긴 채 닫힙니다.
  */
-export function PhotoInputBar({
-  commentCount,
-  onLockedTap,
-  onComments,
-  onSend,
-  onRaisedChange,
-}: PhotoInputBarProps) {
+export function PhotoInputBar({ onLockedTap, onChat, onSend, onRaisedChange }: PhotoInputBarProps) {
   const [draft, setDraft] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [lineCount, setLineCount] = useState(1);
@@ -89,7 +83,9 @@ export function PhotoInputBar({
   };
 
   const send = () => {
-    onSend(draft.trim());
+    const text = draft.trim();
+    // 기다리는 동안 새로 쓰기 시작한 글은 덮지 않는다
+    onSend(text, () => setDraft((current) => current || text));
     setDraft('');
     textareaRef.current?.blur();
   };
@@ -104,7 +100,7 @@ export function PhotoInputBar({
         >
           사진에 한마디를 남겨보세요
         </button>
-        <CommentButton count={commentCount} onClick={onComments} />
+        <ChatButton onClick={onChat} />
       </div>
     );
   }
@@ -137,7 +133,9 @@ export function PhotoInputBar({
           <textarea
             ref={textareaRef}
             value={draft}
-            onChange={(event) => setDraft(limitCharacters(event.target.value, MAX_COMMENT_LENGTH))}
+            onChange={(event) =>
+              setDraft(limitCharacters(event.target.value, MAX_CHAT_MESSAGE_LENGTH))
+            }
             onFocus={handleFocus}
             onBlur={handleBlur}
             onKeyDown={(event) => {
@@ -183,35 +181,29 @@ export function PhotoInputBar({
           ) : null}
         </div>
       </div>
-      {/* 쓰는 동안 댓글 버튼이 0.3초 동안 접히며 사라지고, 입력창이 그만큼 넓어진다. 위로 나온 개수 배지는 자르지 않는다 */}
+      {/* 쓰는 동안 대화 보기 버튼이 0.3초 동안 접히며 사라지고, 입력창이 그만큼 넓어진다 */}
       <div
         inert={isTyping}
         aria-hidden={isTyping}
-        className={`-mt-2 -mr-1 flex shrink-0 overflow-hidden pt-2 pr-1 transition-[width,padding,opacity] duration-300 ease-screen ${
-          isTyping ? 'w-0 pl-0 opacity-0' : 'w-18 pl-3'
+        className={`flex shrink-0 overflow-hidden transition-[width,padding,opacity] duration-300 ease-screen ${
+          isTyping ? 'w-0 pl-0 opacity-0' : 'w-17 pl-3'
         }`}
       >
-        <CommentButton count={commentCount} onClick={onComments} />
+        <ChatButton onClick={onChat} />
       </div>
     </div>
   );
 }
 
-function CommentButton({ count, onClick }: { count: number; onClick: () => void }) {
+function ChatButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
-      aria-label={`댓글 ${count}개`}
+      aria-label="이 사진의 대화 보기"
       onClick={onClick}
-      className={`relative h-13 w-14 shrink-0 rounded-[1.625rem] text-white ${GLASS}`}
+      className={`flex h-13 w-14 shrink-0 items-center justify-center rounded-[1.625rem] text-white ${GLASS}`}
     >
-      <CommentIcon className="absolute top-3.5 left-4 size-6" />
-      <span
-        aria-hidden
-        className="absolute -top-1 left-9 flex h-5 min-w-5 items-center justify-center rounded-full bg-grey-900 px-1.5 text-caption-m-semibold outline-[1.5px] outline-white-opacity-800"
-      >
-        {count}
-      </span>
+      <CommentIcon className="size-6" />
     </button>
   );
 }

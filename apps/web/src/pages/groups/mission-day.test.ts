@@ -28,6 +28,7 @@ function makePhoto(
 ): RoomPhotoResponse {
   return {
     photoId,
+    roomPhotoId: 1,
     author: { ...author, profileImageUrl: null },
     caption: null,
     thumbnailUrl: `${photoId}.jpg`,

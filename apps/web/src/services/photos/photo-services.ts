@@ -1,8 +1,6 @@
 import { apiFetch } from '@/shared/api/api-fetch';
 
 import type {
-  CommentListResponse,
-  CommentResponse,
   MyPhotoPageResponse,
   PhotoCreateRequest,
   PhotoCreateResponse,
@@ -15,9 +13,6 @@ import type {
   UploadUrlRequest,
   UploadUrlResponse,
 } from './photo-types';
-
-/** 한 사진의 댓글을 한 번에 읽는 개수. 서버가 받는 가장 큰 값입니다. */
-const COMMENT_PAGE_SIZE = 100;
 
 /**
  * @description 원본과 썸네일을 올릴 저장소 주소를 받습니다.
@@ -91,51 +86,6 @@ export function servSharePhoto(photoId: string, roomIds: string[]) {
     method: 'POST',
     body: { roomIds },
   });
-}
-
-/** 사진 하나의 댓글 주소 */
-function commentsPath(roomId: string, photoId: string) {
-  return `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}/comments`;
-}
-
-/**
- * @description 사진 하나의 댓글을 오래된 순으로 읽습니다.
- *
- * @remarks
- * 잠긴 사진에는 부르지 않습니다. 서버가 열린 사진만 댓글을 보여 줍니다. `beforeId`를 주면 그 댓글보다 오래된 쪽을 읽습니다.
- * @param beforeId 이 번호보다 오래된 댓글만. 없으면 최신 쪽입니다.
- * @public
- */
-export function servFetchPhotoComments(
-  roomId: string,
-  photoId: string,
-  signal?: AbortSignal,
-  beforeId?: number,
-) {
-  return apiFetch<CommentListResponse>(commentsPath(roomId, photoId), {
-    query: { size: COMMENT_PAGE_SIZE, beforeId },
-    signal,
-  });
-}
-
-/**
- * @description 사진에 댓글을 남깁니다.
- * @throws {ApiError} 500자를 넘거나 잠긴 사진이면 서버가 거절합니다.
- * @public
- */
-export function servCreateComment(roomId: string, photoId: string, content: string) {
-  return apiFetch<CommentResponse>(commentsPath(roomId, photoId), {
-    method: 'POST',
-    body: { content },
-  });
-}
-
-/**
- * @description 내가 남긴 댓글을 지웁니다.
- * @public
- */
-export function servDeleteComment(commentId: number) {
-  return apiFetch<void>(`/api/v1/comments/${commentId}`, { method: 'DELETE' });
 }
 
 /** 하루에 올린 내 사진을 한 번에 받으려고 서버가 허용하는 가장 큰 쪽 크기를 씁니다. */

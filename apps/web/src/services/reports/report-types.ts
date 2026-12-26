@@ -1,10 +1,10 @@
-export type ReportTargetType = 'PHOTO' | 'COMMENT' | 'CHAT_MESSAGE';
+export type ReportTargetType = 'PHOTO' | 'CHAT_MESSAGE';
 
 export interface ReportCreateRequest {
   targetType: ReportTargetType;
   /** 신고한 화면의 그룹. 내가 멤버여야 합니다. */
   roomId: string;
-  /** `PHOTO`면 사진 id(UUID), `COMMENT`와 `CHAT_MESSAGE`면 댓글과 메시지 번호를 문자열로 보냅니다. */
+  /** `PHOTO`면 사진 id(UUID), `CHAT_MESSAGE`면 메시지 번호를 문자열로 보냅니다. */
   targetId: string;
 }
 

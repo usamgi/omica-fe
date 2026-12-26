@@ -25,9 +25,7 @@ export function useConfirmDialog() {
   const close = () => setIsOpen(false);
 
   return {
-    isOpen,
     open,
-    close,
     dialogProps: {
       isOpen,
       onClose: close,

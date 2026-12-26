@@ -1,5 +1,4 @@
 import type {
-  CommentResponse,
   MemberSummaryResponse,
   ReactionResponse,
   RoomPhotoResponse,
@@ -7,7 +6,7 @@ import type {
 import type { RoomDayPhotos } from '@/services/photos/use-room-day-photos';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/shared/lib/date';
 
-import type { GroupPhoto, PhotoComment, PhotoSticker, StickerAuthor } from './group-photo';
+import type { GroupPhoto, PhotoSticker, StickerAuthor } from './group-photo';
 
 /**
  * @description 서버 시각을 "방금", "N분 전", "N시간 전", "N일 전"으로 바꿉니다.
@@ -43,16 +42,6 @@ function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
   };
 }
 
-export function toComment(comment: CommentResponse, now: number): PhotoComment {
-  return {
-    id: String(comment.commentId),
-    author: toAuthor(comment.member),
-    text: comment.content,
-    timeText: timeAgo(comment.createdAt, now),
-    isMine: comment.isMine,
-  };
-}
-
 /** 잠긴 사진은 원본이 없어 흐리게 그릴 썸네일을 씁니다. */
 function toGroupPhoto(
   photo: RoomPhotoResponse,
@@ -61,6 +50,7 @@ function toGroupPhoto(
 ): GroupPhoto {
   return {
     id: photo.photoId,
+    roomPhotoId: photo.roomPhotoId,
     authorId: photo.author.memberId,
     authorName: photo.author.nickname,
     authorAvatarUrl: photo.author.profileImageUrl ?? '',
@@ -78,11 +68,7 @@ function toGroupPhoto(
 export interface GroupPhotoData {
   groupName: string;
   photos: GroupPhoto[];
-  /** 사진 id마다 오래된 순 댓글 */
-  comments: Record<string, PhotoComment[]>;
-  /** 사진 id마다 아직 읽지 않은 이전 댓글 수 */
-  previousCommentCounts: Record<string, number>;
-  /** 새로 붙이는 이모티콘과 남기는 댓글의 주인 */
+  /** 새로 붙이는 이모티콘의 주인 */
   me: StickerAuthor;
 }
 
@@ -102,13 +88,6 @@ export function toGroupPhotoData(
   return {
     groupName: day.room.name,
     photos: day.photos.map((photo) => toGroupPhoto(photo, day.reactions[photo.photoId] ?? [], now)),
-    comments: Object.fromEntries(
-      Object.entries(day.comments).map(([photoId, list]) => [
-        photoId,
-        list.map((comment) => toComment(comment, now)),
-      ]),
-    ),
-    previousCommentCounts: day.previousCommentCounts,
     me: { memberId: my.memberId, name: day.room.myNickname, avatarUrl: my.avatarUrl },
   };
 }

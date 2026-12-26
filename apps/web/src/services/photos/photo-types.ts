@@ -37,12 +37,14 @@ export interface MemberSummaryResponse {
 /** 그룹의 그날 사진 한 장. 내가 그날 이 그룹에 안 올렸으면 `isOpen`이 `false`이고 원본과 캡션이 `null`입니다. */
 export interface RoomPhotoResponse {
   photoId: string;
+  roomPhotoId: number;
   author: MemberSummaryResponse;
   caption: string | null;
   thumbnailUrl: string;
   originalUrl: string | null;
   isOpen: boolean;
   isMine: boolean;
+  /** 예전 댓글만 셉니다. 채팅 답글은 들어 있지 않습니다. */
   commentCount: number;
   uploadedAt: string;
 }
@@ -84,22 +86,6 @@ export interface PhotoDetailResponse {
   uploadedAt: string;
   isOpen: boolean;
   reactions: ReactionResponse[];
-}
-
-export interface CommentResponse {
-  commentId: number;
-  member: MemberSummaryResponse;
-  content: string;
-  createdAt: string;
-  isMine: boolean;
-}
-
-/** 오래된 순 댓글. 처음에는 최신 쪽 한 쪽이 오고, 그보다 오래된 댓글 수가 `previousCount`입니다. */
-export interface CommentListResponse {
-  comments: CommentResponse[];
-  /** 이 쪽보다 오래된 댓글 수 */
-  previousCount: number;
-  hasPrevious: boolean;
 }
 
 /** 사진이 올라간 그룹 중 내가 멤버인 그룹 하나 */

@@ -13,6 +13,7 @@ import {
 function photo(photoId: string, overrides: Partial<RoomPhotoResponse> = {}): RoomPhotoResponse {
   return {
     photoId,
+    roomPhotoId: 1,
     author: { memberId: photoId, nickname: `${photoId} 친구`, profileImageUrl: null },
     caption: null,
     thumbnailUrl: `https://cdn.example.com/${photoId}-thumb.jpg`,
