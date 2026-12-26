@@ -46,7 +46,7 @@ const room = (roomId: string, name: string, uploadedToday: boolean) => ({
   name,
   uploadedToday,
   isFavorite: false,
-  todayUploadedCount: 2,
+  emoji: '🐣',
 });
 
 function Address() {
@@ -82,11 +82,11 @@ beforeEach(() => {
 });
 
 describe('AddGroupsPage', () => {
-  it('이미 올린 그룹은 골라진 채 잠그고, 새로 고르기 전에는 보낼 수 없다', () => {
+  it('이미 보낸 그룹은 막고, 새로 고르기 전에는 보낼 수 없다', () => {
     renderPage();
 
-    expect(card('우리 가족')).toHaveAttribute('aria-pressed', 'true');
     expect(card('우리 가족')).toBeDisabled();
+    expect(card('우리 가족')).toHaveTextContent('이미 보냈어요');
     expect(card('회사 동기')).toHaveAttribute('aria-pressed', 'false');
     expect(sendButton()).toBeDisabled();
     expect(screen.queryByRole('button', { name: '다시찍기' })).not.toBeInTheDocument();
@@ -120,7 +120,6 @@ describe('AddGroupsPage', () => {
 
     await userEvent.click(selectAll);
     expect(card('회사 동기')).toHaveAttribute('aria-pressed', 'false');
-    expect(card('우리 가족')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it.each([

@@ -11,13 +11,13 @@ import { ShareStep } from './ShareStep';
 
 const SECTIONS: GroupSections = {
   favorites: [
-    { id: 'home', name: '우리집', isFavorite: true, todayCount: 4 },
-    { id: 'design', name: '21 디자인과 동기', isFavorite: true, todayCount: 4 },
-    { id: 'depromeet', name: '디프만 19기', isFavorite: true, todayCount: 3 },
+    { id: 'home', name: '우리집', emoji: '🐣', isFavorite: true, isSent: false },
+    { id: 'design', name: '21 디자인과 동기', emoji: '🐣', isFavorite: true, isSent: false },
+    { id: 'depromeet', name: '디프만 19기', emoji: '🐣', isFavorite: true, isSent: false },
   ],
   others: [
-    { id: 'company', name: '회사동기 (이직드가자)', isFavorite: false, todayCount: 4 },
-    { id: 'club', name: '동아리 팀', isFavorite: false, todayCount: 2 },
+    { id: 'company', name: '회사동기 (이직드가자)', emoji: '🐣', isFavorite: false, isSent: false },
+    { id: 'club', name: '동아리 팀', emoji: '🐣', isFavorite: false, isSent: false },
   ],
 };
 
@@ -161,6 +161,59 @@ describe('ShareStep', () => {
     expect(card('우리집')).toHaveAttribute('aria-pressed', 'true');
     expect(card('동아리 팀')).toHaveAttribute('aria-pressed', 'false');
     expect(sendButton()).toBeEnabled();
+  });
+
+  it('이미 보낸 그룹은 막고, 보낼 수 있는 맨 위 그룹을 골라 두며, 전체 선택에서도 뺀다', async () => {
+    const [home, ...restFavorites] = SECTIONS.favorites;
+    renderStep({
+      data: { ...SECTIONS, favorites: [{ ...home, isSent: true }, ...restFavorites] },
+      isPending: false,
+    });
+    const selectAll = screen.getByRole('button', { name: '전체 선택' });
+
+    expect(card('우리집')).toBeDisabled();
+    expect(card('우리집')).toHaveTextContent('이미 보냈어요');
+    expect(card('21 디자인과 동기')).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(selectAll);
+    expect(selectAll).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(sendButton());
+
+    await vi.waitFor(() => expect(sendState.mutate).toHaveBeenCalled());
+    expect(sendState.mutate.mock.lastCall?.[0]).toMatchObject({
+      roomIds: ['design', 'depromeet', 'company', 'club'],
+    });
+  });
+
+  it('자동으로 골라 둔 그룹이 다시 읽은 목록에서 막히면, 다른 그룹으로 넘기지 않고 선택을 비운다', async () => {
+    const { rerender } = renderStep();
+    const [home, ...restFavorites] = SECTIONS.favorites;
+    expect(card('우리집')).toHaveAttribute('aria-pressed', 'true');
+
+    roomsState.current = {
+      ...roomsState.current,
+      data: { ...SECTIONS, favorites: [{ ...home, isSent: true }, ...restFavorites] },
+    };
+    rerender();
+
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+
+    await userEvent.click(card('동아리 팀'));
+    expect(sendButton()).toBeEnabled();
+  });
+
+  it('모든 그룹에 이미 보냈으면 전송과 전체 선택이 꺼진다', () => {
+    const sent = (groups: GroupSections['others']) =>
+      groups.map((group) => ({ ...group, isSent: true }));
+    renderStep({
+      data: { favorites: sent(SECTIONS.favorites), others: sent(SECTIONS.others) },
+      isPending: false,
+    });
+
+    expect(sendButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: '전체 선택' })).toBeDisabled();
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
   });
 
   it('카드를 누르면 선택이 바뀌고, 모두 풀면 전송 버튼이 꺼진다', async () => {

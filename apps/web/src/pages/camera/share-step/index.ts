@@ -1,3 +1,4 @@
+export { sendableIds } from './group-order';
 export { GroupPicker } from './GroupPicker';
 export { toGroupSections } from './share-group-mapper';
 export { ShareFrame } from './ShareFrame';
