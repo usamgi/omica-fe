@@ -35,8 +35,8 @@ export function servCreateUploadUrl(body: UploadUrlRequest) {
  * @description 저장소에 올린 사진을 오늘 미션 사진으로 등록하고 고른 방에 올립니다.
  *
  * @remarks
- * 고른 방에 내 오늘 사진이 있으면 이번 사진으로 바뀌고, 옛 사진의 반응과 댓글이 지워집니다.
- * @throws {ApiError} 자정이 지났으면 `MISSION_NOT_TODAY`, 그 사이 방을 나갔으면 `NOT_ROOM_MEMBER`
+ * 고른 방 중 하나라도 오늘 이미 보낸 곳이면 모두 실패합니다. 그 방에서 사진을 지우면 다시 보낼 수 있습니다.
+ * @throws {ApiError} 이미 보낸 방이 있으면 `PHOTO_ALREADY_SENT`, 자정이 지났으면 `MISSION_NOT_TODAY`, 그 사이 방을 나갔으면 `NOT_ROOM_MEMBER`
  * @public
  */
 export function servCreatePhoto(body: PhotoCreateRequest) {

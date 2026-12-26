@@ -12,17 +12,17 @@ function toggled(current: ReadonlySet<string>, groupId: string) {
  * @description 공유할 그룹 선택 상태
  *
  * @remarks
- * 처음 고르기 전까지는 그때의 `initialIds`를 골라 둔 것으로 봅니다. 고른 뒤에는 `allIds`에 없는 id를 빼고 돌려주므로, 목록을 다시 읽어 사라진 그룹은 선택에서도 빠집니다. 전체 선택은 모두 골랐으면 모두 풀고, 아니면 `allIds`를 모두 고릅니다.
+ * 처음 받은 `initialIds`를 한 번만 골라 두고, 고른 것 중 `allIds`에 없는 id는 빼고 돌려줍니다. 골라 둔 그룹이 빠져도 다른 그룹으로 넘기지 않습니다. 넘기면 사용자가 고르지 않은 그룹에 사진이 갑니다.
  * @param allIds 고를 수 있는 모든 그룹 id
- * @param initialIds 처음에 골라 둘 그룹 id
+ * @param initialIds 처음에 골라 둘 그룹 id. 목록이 늦게 오면 비어 있다가 채워져도 됩니다.
  * @returns 고른 id `selectedIds`, 하나를 바꾸는 `toggle`, 전체를 바꾸는 `toggleAll`
  * @internal
  */
 export function useGroupSelection(allIds: readonly string[], initialIds: readonly string[]) {
   const [pickedIds, setPickedIds] = useState<ReadonlySet<string> | null>(null);
-  const selectedIds = pickedIds
-    ? new Set([...pickedIds].filter((id) => allIds.includes(id)))
-    : new Set(initialIds);
+  if (pickedIds === null && initialIds.length > 0) setPickedIds(new Set(initialIds));
+
+  const selectedIds = new Set([...(pickedIds ?? initialIds)].filter((id) => allIds.includes(id)));
 
   function toggle(groupId: string) {
     setPickedIds(toggled(selectedIds, groupId));

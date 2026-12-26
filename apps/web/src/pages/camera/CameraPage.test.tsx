@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClient } from '@/shared/api/query-client';
 
@@ -12,9 +12,9 @@ import { CameraPage } from './CameraPage';
 vi.mock('@/services/missions/use-today-mission', () => ({
   useTodayMission: () => ({ data: { dailyMissionId: 1, word: '하늘' } }),
 }));
-vi.mock('@/services/rooms/queries', () => ({
-  roomsQueries: { list: () => ({ queryKey: ['rooms', 'list'], queryFn: () => [] }) },
-}));
+const fetchRooms = vi.hoisted(() => vi.fn<() => Promise<unknown[]>>());
+
+vi.mock('@/services/rooms/rooms-services', () => ({ servFetchMyRooms: fetchRooms }));
 vi.mock('./camera-view', () => ({
   CameraView: ({ onCapture }: { onCapture: (photo: Blob) => void }) => (
     <button type="button" onClick={() => onCapture(new Blob(['photo']))}>
@@ -30,6 +30,7 @@ vi.mock('./photo-preview', () => ({
   ),
 }));
 vi.mock('./share-step', () => ({
+  toGroupSections: (rooms: unknown) => rooms,
   ShareStep: ({ onSent }: { onSent: (groupIds: string[], sentAt: number) => void }) => (
     <button type="button" onClick={() => onSent(['r-1'], 0)}>
       보내기
@@ -50,11 +51,14 @@ function Phone() {
   );
 }
 
-function renderCamera(entries: ComponentProps<typeof MemoryRouter>['initialEntries']) {
+function renderCamera(
+  entries: ComponentProps<typeof MemoryRouter>['initialEntries'],
+  queryClient = createQueryClient(),
+) {
   URL.createObjectURL = () => 'blob:photo';
   URL.revokeObjectURL = () => undefined;
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={entries}>
         <Routes>
           <Route path="/camera" element={<CameraPage />} />
@@ -65,6 +69,10 @@ function renderCamera(entries: ComponentProps<typeof MemoryRouter>['initialEntri
     </QueryClientProvider>,
   );
 }
+
+beforeEach(() => {
+  fetchRooms.mockReset().mockResolvedValue([]);
+});
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const expectPath = (path: string) =>
@@ -106,4 +114,14 @@ it('첫 화면이던 사진 상세를 바꿔 끼우고 들어왔으면 돌아갈
   await press('뒤로 가기');
 
   await expectPath('/home');
+});
+
+it('보낸 뒤처럼 저장된 그룹 목록이 오래됐으면, 찍는 동안 새로 읽어 둔다', async () => {
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(['rooms', 'list'], []);
+  await queryClient.invalidateQueries({ queryKey: ['rooms'] });
+
+  renderCamera(['/home', '/camera'], queryClient);
+
+  await waitFor(() => expect(fetchRooms).toHaveBeenCalledOnce());
 });

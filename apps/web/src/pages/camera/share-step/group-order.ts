@@ -2,9 +2,10 @@
 export interface ShareGroup {
   id: string;
   name: string;
+  emoji: string;
   isFavorite: boolean;
-  /** 오늘 사진을 올린 인원 */
-  todayCount: number;
+  /** 오늘 이미 사진을 보냈는지. 서버가 그룹마다 하루 한 장만 받아, 그 그룹에서 사진을 지우기 전에는 고를 수 없습니다. */
+  isSent: boolean;
 }
 
 /** 공유 화면의 두 묶음 */
@@ -28,12 +29,12 @@ export function splitGroups(groups: readonly ShareGroup[]): GroupSections {
 }
 
 /**
- * @description 공유 화면에 들어왔을 때 미리 골라 둘 맨 위 그룹의 id
+ * @description 보낼 수 있는 그룹의 id. 화면에 보이는 순서입니다.
  *
  * @remarks
- * 즐겨찾기의 첫 그룹이고, 즐겨찾기가 없으면 다른 그룹의 첫 그룹입니다. 그룹이 없으면 `null`입니다.
+ * 첫 번째가 공유 화면에 들어왔을 때 미리 골라 둘 그룹입니다.
  * @internal
  */
-export function topGroupId(sections: GroupSections) {
-  return (sections.favorites[0] ?? sections.others[0])?.id ?? null;
+export function sendableIds({ favorites, others }: GroupSections) {
+  return [...favorites, ...others].filter(({ isSent }) => !isSent).map(({ id }) => id);
 }

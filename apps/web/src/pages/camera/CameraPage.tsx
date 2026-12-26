@@ -1,8 +1,7 @@
-import { usePrefetchQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
 import { useTodayMission } from '@/services/missions/use-today-mission';
-import { roomsQueries } from '@/services/rooms/queries';
+import { useMyRooms } from '@/services/rooms/use-my-rooms';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { startScreenTransition } from '@/shared/hooks/use-transition-navigate';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
@@ -11,14 +10,14 @@ import { useTodayShotStore } from '@/shared/stores/today-shot';
 import { CameraHeader } from './CameraHeader';
 import { CameraView } from './camera-view';
 import { PhotoPreview } from './photo-preview';
-import { ShareStep } from './share-step';
+import { ShareStep, toGroupSections } from './share-step';
 import { useShotFlow } from './use-shot-flow';
 
 /**
  * @description 촬영 화면. 카메라로 찍고, 한마디를 달고, 공유할 그룹을 골라 보냅니다.
  *
  * @remarks
- * 들어오면 공유 단계에서 쓸 내 그룹을 미리 읽고, 오늘의 단어를 기다리지 않고 카메라를 켭니다. 단계가 바뀌어도 주소는 그대로입니다. 보내면 사진을 `today-shot` 스토어에 넘기고, 뒤로 가기로 다시 들어오지 않게 촬영의 기록을 홈으로 바꿔 끼웁니다.
+ * 들어오면 공유 단계에서 쓸 내 그룹을 미리 읽고(저장된 목록이 오래됐으면 새로 읽습니다), 오늘의 단어를 기다리지 않고 카메라를 켭니다. 단계가 바뀌어도 주소는 그대로입니다. 보내면 사진을 `today-shot` 스토어에 넘기고, 뒤로 가기로 다시 들어오지 않게 촬영의 기록을 홈으로 바꿔 끼웁니다.
  * @internal
  * @name CameraPage
  */
@@ -31,7 +30,7 @@ export function CameraPage() {
   const { shot, caption } = flow;
   const isShareStep = shot !== null && flow.step === 'share';
 
-  usePrefetchQuery(roomsQueries.list());
+  useMyRooms(toGroupSections);
   useStatusBarStyle(isShareStep ? 'dark' : 'light');
 
   function finishSending(groupIds: string[], sentAt: number) {

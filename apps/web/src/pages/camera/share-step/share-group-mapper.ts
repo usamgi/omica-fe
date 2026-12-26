@@ -8,8 +8,9 @@ export function toGroupSections(rooms: RoomSummaryResponse[]): GroupSections {
     rooms.map((room) => ({
       id: room.roomId,
       name: room.name,
+      emoji: room.emoji,
       isFavorite: room.isFavorite,
-      todayCount: room.todayUploadedCount,
+      isSent: room.uploadedToday,
     })),
   );
 }
