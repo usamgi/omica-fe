@@ -18,9 +18,11 @@ import {
 import {
   clampToPhoto,
   findFreeSpot,
+  moveOutOf,
   pointToRatio,
   ratioToPoint,
   type PhotoPoint,
+  type PhotoRect,
 } from './sticker-placement';
 
 /** 방금 붙은 이모티콘. 붙는 움직임과 흰 원을 이 이모티콘에만 그립니다. */
@@ -34,6 +36,8 @@ export interface AttachedSticker {
 interface AttachOptions {
   /** 끌어다 놓았으면 `true`. 비켜 붙을 때 손 뗀 자리에 터치 자국을 남깁니다. */
   isDropped?: boolean;
+  /** 붙이지 않는 자리(한마디 칩). 여기에 놓으면 가장 가까운 바깥으로 비켜 붙습니다. */
+  blocked?: PhotoRect | null;
 }
 
 /** 붙였으면 `attached`, 내 이모티콘이 5개라 못 붙였으면 `full` */
@@ -52,7 +56,7 @@ export function countMyStickers(stickers: readonly PhotoSticker[]) {
  * @remarks
  * 화면에는 바로 반영하고 서버에 보냅니다. 서버가 거절하면 화면을 되돌리고 `onSyncError`로 알립니다. 저장되면 사진 상세 캐시의 이모티콘을 바로 고쳐 이 화면에 다시 들어와도 보입니다.
  * 방금 붙여 아직 서버 번호를 모르는 이모티콘을 옮기거나 지우면, 붙이기가 끝나 번호를 받은 뒤에 보냅니다.
- * 붙일 자리는 `findFreeSpot`으로 겹치지 않게 고릅니다. 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다. 옮길 때는 겹쳐도 비키지 않습니다 (ROM-04p).
+ * 붙일 자리는 `findFreeSpot`으로 겹치지 않게 고르고, 붙이거나 옮길 때 한마디 칩 위에 놓으면 칩 밖으로 비킵니다. 내 이모티콘이 이미 5개인 사진에는 붙이지 않고 `full`을 돌려줍니다. 옮길 때는 겹쳐도 비키지 않습니다 (ROM-04p).
  * @param roomId 사진을 보는 그룹
  * @param me 새로 붙이는 이모티콘의 붙인 사람
  * @param onSyncError 서버가 거절해 화면을 되돌렸을 때 그 에러로 불립니다.
@@ -95,13 +99,13 @@ export function usePhotoStickers(
     photoId: string,
     emoji: string,
     dropped: PhotoPoint,
-    { isDropped = false }: AttachOptions = {},
+    { isDropped = false, blocked = null }: AttachOptions = {},
   ): AttachResult => {
     const stickers = stickersByPhoto[photoId] ?? [];
     if (countMyStickers(stickers) >= MAX_MY_STICKERS) return 'full';
 
     const origin = clampToPhoto(dropped);
-    const spot = findFreeSpot(dropped, stickers.map(ratioToPoint));
+    const spot = findFreeSpot(dropped, stickers.map(ratioToPoint), blocked);
     const isMoved = spot.x !== origin.x || spot.y !== origin.y;
     nextIdRef.current += 1;
     const sticker: PhotoSticker = {
@@ -142,11 +146,16 @@ export function usePhotoStickers(
     setStickersByPhoto((prev) => ({ ...prev, [photoId]: update(prev[photoId] ?? []) }));
   }
 
-  /** 붙은 이모티콘을 놓은 자리로 옮깁니다. 사진 밖이면 안쪽 범위로 당깁니다. 저장하지 못하면 원래 자리로 돌아갑니다. */
-  const move = (photoId: string, stickerId: string, dropped: PhotoPoint) => {
+  /** 붙은 이모티콘을 놓은 자리로 옮깁니다. 사진 밖이면 안쪽 범위로 당기고, 한마디 칩(`blocked`) 위면 칩 밖으로 밀어냅니다. 저장하지 못하면 원래 자리로 돌아갑니다. */
+  const move = (
+    photoId: string,
+    stickerId: string,
+    dropped: PhotoPoint,
+    blocked: PhotoRect | null = null,
+  ) => {
     const before = stickersByPhoto[photoId]?.find(({ id }) => id === stickerId);
     if (!before) return;
-    const ratio = pointToRatio(clampToPhoto(dropped));
+    const ratio = pointToRatio(moveOutOf(clampToPhoto(dropped), blocked));
     const placeAt = (point: PhotoPoint) =>
       updateStickers(photoId, (stickers) =>
         stickers.map((sticker) => (sticker.id === stickerId ? { ...sticker, ...point } : sticker)),

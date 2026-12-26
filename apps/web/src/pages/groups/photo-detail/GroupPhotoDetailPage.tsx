@@ -43,7 +43,13 @@ import { PhotoMenu, type PhotoAction } from './PhotoMenu';
 import { PhotoToast } from './PhotoToast';
 import { StickerBubble } from './StickerBubble';
 import { StickerDragGhost } from './StickerDragGhost';
-import { clientToPhoto, clientToPhotoPoint, TAP_POINT, type PhotoPoint } from './sticker-placement';
+import {
+  clientToPhoto,
+  clientToPhotoPoint,
+  TAP_POINT,
+  type PhotoPoint,
+  type PhotoRect,
+} from './sticker-placement';
 import { StickerTrash } from './StickerTrash';
 import { measureTrashNearness, type TrashNearness } from './trash-zone';
 import { usePhotoComments } from './use-photo-comments';
@@ -225,6 +231,7 @@ function PhotoDetail({
   // 휴지통에 놓아 줄어드는 중인 이모티콘
   const [removing, setRemoving] = useState<StickerDrag | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLDivElement>(null);
   const trashRef = useRef<HTMLDivElement>(null);
   const pickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const removeTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -257,7 +264,7 @@ function PhotoDetail({
       showToast(lockedMessage);
       return;
     }
-    if (attach(photo.id, emoji, point, { isDropped }) === 'full') {
+    if (attach(photo.id, emoji, point, { isDropped, blocked: getCaptionRect() }) === 'full') {
       showToast(LIMIT_MESSAGE);
       return;
     }
@@ -401,6 +408,16 @@ function PhotoDetail({
     };
   };
 
+  /** 지금 사진의 한마디 칩 자리(시안 px). 한마디가 없으면 `null` */
+  const getCaptionRect = (): PhotoRect | null => {
+    const caption = captionRef.current?.getBoundingClientRect();
+    const card = getCardRect();
+    if (!caption || !card) return null;
+    const topLeft = clientToPhoto({ x: caption.left, y: caption.top }, card);
+    const bottomRight = clientToPhoto({ x: caption.right, y: caption.bottom }, card);
+    return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y };
+  };
+
   /** 사진 카드 밖에 놓으면 아무 일도 없다. 카드 위에 놓았으면 `true` */
   const dropSticker = (emoji: string, client: PhotoPoint) => {
     const card = getCardRect();
@@ -433,7 +450,8 @@ function PhotoDetail({
       return;
     }
     const card = getCardRect();
-    if (card) move(drag.photoId, drag.sticker.id, clientToPhoto(drag.point, card));
+    if (card)
+      move(drag.photoId, drag.sticker.id, clientToPhoto(drag.point, card), getCaptionRect());
   };
 
   const stickerPress = useStickerPress({
@@ -488,6 +506,7 @@ function PhotoDetail({
           renderSlide={(item) => (
             <GroupPhotoSlide
               photo={item}
+              captionRef={item.id === photo.id ? captionRef : undefined}
               isHidden={isHidden}
               attached={lastAttached}
               interaction={{

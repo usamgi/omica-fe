@@ -226,6 +226,44 @@ describe('usePhotoStickers', () => {
     expect(result.current.photos[0].stickers[0]).toMatchObject({ x: 0.1, y: 0.1 });
   });
 
+  it('한마디 칩 위에 끌어다 놓으면 칩 위로 비켜 붙고 손 뗀 자리에 터치 자국을 남긴다', () => {
+    const caption = { left: 145, top: 429, right: 225, bottom: 477 };
+    const { result } = renderStickers([]);
+
+    act(() => {
+      result.current.attach(
+        'doyun',
+        '😍',
+        { x: 185, y: 453 },
+        { isDropped: true, blocked: caption },
+      );
+    });
+
+    const [added] = result.current.photos[0].stickers;
+    expect(added.x).toBeCloseTo(185 / 370);
+    expect(added.y).toBeCloseTo(412 / 493);
+    expect(result.current.lastAttached?.touch).toEqual({ x: 185 / 370, y: 453 / 493 });
+  });
+
+  it('한마디 칩 위로 옮기면 칩 밖으로 밀어낸 자리로 간다', async () => {
+    const caption = { left: 145, top: 429, right: 225, bottom: 477 };
+    const { result } = renderStickers([mine(1)]);
+
+    act(() => {
+      result.current.move('doyun', '1', { x: 150, y: 460 }, caption);
+    });
+
+    const [moved] = result.current.photos[0].stickers;
+    expect(moved.x).toBeCloseTo(128 / 370);
+    expect(moved.y).toBeCloseTo(460 / 493);
+    await waitFor(() =>
+      expect(servMoveReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 1, {
+        posX: moved.x,
+        posY: moved.y,
+      }),
+    );
+  });
+
   it('사진 밖으로 옮기면 가장자리 20px 안쪽으로 당긴다', () => {
     const { result } = renderStickers([mine(1)]);
 

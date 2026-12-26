@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import type { PointerEvent, Ref } from 'react';
 
 import { EmojiIcon, CommentIcon, LockIcon, MoreIcon } from '@/shared/icons';
 import { CaptionChip } from '@/shared/ui/caption-chip';
@@ -22,6 +22,8 @@ export interface StickerInteraction {
 
 interface GroupPhotoSlideProps {
   photo: GroupPhoto;
+  /** 한마디 칩을 감싼 요소. 부모가 칩 자리를 재서 그 위에는 이모티콘을 붙이지 않습니다. */
+  captionRef?: Ref<HTMLDivElement>;
   /** 이모티콘 숨기기를 켜면 이모티콘만 흐려져 사라집니다. 한마디는 남습니다. */
   isHidden: boolean;
   /** 방금 붙은 이모티콘. 이 사진의 것이면 붙는 움직임을 그립니다. */
@@ -41,6 +43,7 @@ interface GroupPhotoSlideProps {
  */
 export function GroupPhotoSlide({
   photo,
+  captionRef,
   isHidden,
   attached,
   interaction,
@@ -86,8 +89,11 @@ export function GroupPhotoSlide({
           ))}
         </div>
         {photo.caption ? (
-          <div className="absolute inset-x-px bottom-4 flex justify-center">
-            <CaptionChip caption={photo.caption} />
+          // 칩 양옆의 이모티콘을 누를 수 있게, 가로폭 전체에 깔린 틀은 누르기를 통과시킨다
+          <div className="pointer-events-none absolute inset-x-px bottom-4 flex justify-center">
+            <div ref={captionRef} className="flex max-w-full">
+              <CaptionChip caption={photo.caption} />
+            </div>
           </div>
         ) : null}
       </div>
