@@ -1,41 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
+import {
+  blockText,
+  DELETE_PHOTO_TEXT,
+  PHOTO_DELETED_MESSAGE,
+  REPORT_PHOTO_TEXT,
+  REPORTED_MESSAGE,
+} from '@/pages/groups/confirm-texts';
 import { useBlockMember } from '@/services/blocks/use-block-member';
+import { useSendPhotoReply } from '@/services/chat/use-send-photo-reply';
 import { useDeleteRoomPhoto } from '@/services/photos/use-delete-room-photo';
-import type { ReportTargetType } from '@/services/reports/report-types';
 import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack, useIsFirstScreen } from '@/shared/hooks/use-go-back';
+import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
-import { Dialog } from '@/shared/ui/dialog';
+import { Dialog, useConfirmDialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
 import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
-import type { CommentAction } from './CommentMenu';
-import { CommentSheet } from './CommentSheet';
-import {
-  blockText,
-  DELETE_PHOTO_TEXT,
-  PHOTO_DELETED_MESSAGE,
-  REPORT_COMMENT_TEXT,
-  REPORT_PHOTO_TEXT,
-  REPORTED_MESSAGE,
-} from './confirm-texts';
 import { EmojiDock } from './EmojiDock';
 import { EmojiPickerSheet } from './EmojiPickerSheet';
-import {
-  MAX_MY_STICKERS,
-  type GroupPhoto,
-  type PhotoComment,
-  type StickerAuthor,
-} from './group-photo';
+import { MAX_MY_STICKERS, type GroupPhoto, type StickerAuthor } from './group-photo';
 import { GroupPhotoSlide } from './GroupPhotoSlide';
 import { PhotoErrorState } from './PhotoErrorState';
 import { PhotoInputBar } from './PhotoInputBar';
@@ -52,14 +45,13 @@ import {
 } from './sticker-placement';
 import { StickerTrash } from './StickerTrash';
 import { measureTrashNearness, type TrashNearness } from './trash-zone';
-import { usePhotoComments } from './use-photo-comments';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useGroupPhotoData } from './use-group-photo-data';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
-/** 가려진 사진에서 이모티콘 줄, 한마디, 댓글, 숨기기를 누를 때의 안내 (ROM-04i) */
+/** 가려진 사진에서 이모티콘 줄, 한마디, 대화 보기, 숨기기를 누를 때의 안내 (ROM-04i) */
 const LOCKED_MESSAGE = '내 사진을 올리면 반응과 댓글을 남길 수 있어요';
 /** 지난 미션의 가려진 사진에서 누를 때의 안내. 지난 미션에는 사진을 올릴 수 없습니다 (ROM-04i2). */
 const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 댓글을 남길 수 없어요';
@@ -80,14 +72,6 @@ interface TrashState extends TrashNearness {
 /** 끌기 전 휴지통 상태 */
 const FAR_FROM_TRASH: TrashState = { progress: 0, isOver: false, center: { x: 0, y: 0 } };
 
-/** 확인 팝업의 글과 확인을 누르면 할 일 (ROM-04r2, 04t1, 04t3, 04u1, 04u3) */
-interface ConfirmContent {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-}
-
 /** 내 사진을 지우면 화면이 나가는 움직임으로 닫혔다가, 이만큼(ms) 뒤 잠긴 채로 다시 열립니다 (ROM-04r2). */
 const REOPEN_DELAY = 350;
 
@@ -101,7 +85,7 @@ const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹의 그날 사진과 이모티콘, 댓글은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼거나 댓글을 남기고 지우면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 신고, 차단, 내 사진 지우기는 서버에 보내고, 성공하면 이 화면에서 바로 뺍니다. 실패하면 사진 위 토스트로 알립니다.
+ * 그룹의 그날 사진과 이모티콘은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 한마디는 그룹 채팅에 이 사진의 답글로 보내고, 말풍선을 누르면 채팅에서 이 사진의 대화를 엽니다. 신고, 차단, 내 사진 지우기는 서버에 보내고, 성공하면 이 화면에서 바로 뺍니다. 실패하면 사진 위 토스트로 알립니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -140,8 +124,6 @@ export function GroupPhotoDetailPage() {
       roomId={groupId}
       groupName={data.groupName}
       photos={data.photos}
-      comments={data.comments}
-      previousCommentCounts={data.previousCommentCounts}
       me={data.me}
       startIndex={Math.max(startIndex, 0)}
       isPastMission={date < today}
@@ -156,11 +138,7 @@ interface PhotoDetailProps {
   roomId: string;
   groupName: string;
   photos: GroupPhoto[];
-  /** 사진 id마다 오래된 순 댓글 */
-  comments: Record<string, PhotoComment[]>;
-  /** 사진 id마다 아직 읽지 않은 이전 댓글 수 */
-  previousCommentCounts: Record<string, number>;
-  /** 내가 붙이는 이모티콘과 남기는 댓글의 주인 */
+  /** 내가 붙이는 이모티콘의 주인 */
   me: StickerAuthor;
   startIndex: number;
   /** 지난 미션에는 사진을 올릴 수 없어 가려진 사진이 끝까지 잠깁니다. 촬영하기 대신 지난 미션 안내를 보입니다. */
@@ -173,8 +151,6 @@ function PhotoDetail({
   roomId,
   groupName,
   photos: initialPhotos,
-  comments: initialComments,
-  previousCommentCounts,
   me,
   startIndex,
   isPastMission,
@@ -187,12 +163,7 @@ function PhotoDetail({
   const [isHidden, setIsHidden] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isRaised, setIsRaised] = useState(false);
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
-  // 댓글 시트에서 방금 남긴 댓글. 시트를 닫으면 지운다
-  const [sentInSheetId, setSentInSheetId] = useState<string | null>(null);
-  // 닫히는 동안에도 글이 남도록 팝업 내용과 열림을 따로 둔다
-  const [confirm, setConfirm] = useState<ConfirmContent | null>(null);
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const confirm = useConfirmDialog();
   const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
@@ -203,14 +174,8 @@ function PhotoDetail({
   useEffect(() => {
     if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
   }, [isPastLockedOnEnter, showToast]);
-  const {
-    commentsOf,
-    previousCountOf,
-    send: sendCommentTo,
-    remove: removeComment,
-    loadPrevious: loadPreviousComments,
-    block: blockCommentAuthor,
-  } = usePhotoComments(roomId, initialComments, previousCommentCounts, me, showSyncError);
+  const transitionNavigate = useTransitionNavigate();
+  const { mutate: sendReply } = useSendPhotoReply(roomId);
   // 이전 화면으로 돌아갈 때는 그 화면 아래쪽 토스트로 알린다
   const showScreenToast = useToast();
   const { mutate: report } = useReport();
@@ -248,8 +213,6 @@ function PhotoDetail({
   // 보던 사진이 서버에서 빠져 목록이 짧아지면 남은 마지막(앞) 사진을 보인다
   const currentIndex = Math.min(index, photos.length - 1);
   const photo = photos[currentIndex];
-  const comments = commentsOf(photo.id);
-  const previousCommentCount = previousCountOf(photo.id);
 
   const toggleHidden = () => {
     if (photo.isLocked) {
@@ -274,65 +237,40 @@ function PhotoDetail({
     showToast(`${target} 반응을 보냈어요`, { emoji });
   };
 
-  // 한마디는 댓글로 남는다 (ROM-04f)
-  const sendComment = (text: string) => {
-    sendCommentTo(photo.id, text);
-    showToast(photo.isMine ? '댓글을 남겼어요' : `${photo.authorName}님에게 댓글을 남겼어요`);
-  };
-
-  const openComments = () => {
-    if (photo.isLocked) showToast(lockedMessage);
-    else setIsCommentsOpen(true);
-  };
-
-  const closeComments = () => {
-    setIsCommentsOpen(false);
-    setSentInSheetId(null);
-  };
-
-  // 내 댓글은 확인 없이 바로 지우고, 남의 댓글은 확인 팝업을 띄운다 (ROM-04n3, 04u1, 04u3)
-  const selectCommentMenu = (action: CommentAction, comment: PhotoComment) => {
-    if (action === 'delete') {
-      removeComment(photo.id, comment.id);
-      showToast('댓글을 지웠어요');
-      return;
-    }
-    const { author } = comment;
-    openConfirm(
-      action === 'report'
-        ? {
-            ...REPORT_COMMENT_TEXT,
-            onConfirm: () => sendReport('COMMENT', comment.id),
-          }
-        : {
-            ...blockText(author.name),
-            onConfirm: () => blockPerson(author.memberId, author.name),
-          },
+  const sendMessage = (content: string, onFail: () => void) =>
+    sendReply(
+      { photoId: photo.id, content },
+      {
+        onSuccess: () => showToast('그룹 채팅에 보냈어요'),
+        onError: (error) => {
+          onFail();
+          showSyncError(error);
+        },
+      },
     );
+
+  const openChat = () => {
+    if (photo.isLocked) showToast(lockedMessage);
+    else transitionNavigate(`/groups/${roomId}/chat?photo=${photo.roomPhotoId}`);
   };
 
   // 이미 신고한 것을 다시 신고해도 같은 안내를 보인다
-  const sendReport = (targetType: ReportTargetType, targetId: string) =>
+  const reportPhoto = (photoId: string) =>
     report(
-      { targetType, roomId, targetId },
+      { targetType: 'PHOTO', roomId, targetId: photoId },
       { onSuccess: () => showToast(REPORTED_MESSAGE), onError: showSyncError },
     );
-
-  const openConfirm = (content: ConfirmContent) => {
-    setConfirm(content);
-    setIsConfirmOpen(true);
-  };
 
   // 내 사진은 지우고, 남의 사진은 신고하거나 올린 사람을 차단한다. 모두 확인 팝업을 먼저 띄운다 (ROM-04r1, 04t)
   const selectPhotoMenu = (action: PhotoAction) => {
     setPhotoMenuAnchor(null);
     const target = photo;
     if (action === 'delete') {
-      openConfirm({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
+      confirm.open({ ...DELETE_PHOTO_TEXT, onConfirm: () => deleteMyPhoto(target.id) });
     } else if (action === 'report') {
-      openConfirm({ ...REPORT_PHOTO_TEXT, onConfirm: () => sendReport('PHOTO', target.id) });
+      confirm.open({ ...REPORT_PHOTO_TEXT, onConfirm: () => reportPhoto(target.id) });
     } else {
-      openConfirm({
+      confirm.open({
         ...blockText(target.authorName),
         onConfirm: () => blockPerson(target.authorId, target.authorName),
       });
@@ -372,7 +310,7 @@ function PhotoDetail({
     }, REOPEN_DELAY);
   };
 
-  // 사진 메뉴에서든 댓글 메뉴에서든 그 사람의 사진, 이모티콘, 댓글을 모두 이 화면에서 뺀다 (ROM-04t3)
+  // 그 사람의 사진과 이모티콘을 모두 이 화면에서 뺀다 (ROM-04t3)
   const blockPerson = (memberId: string, name: string) =>
     blockMember(memberId, {
       onSuccess: () => {
@@ -383,9 +321,6 @@ function PhotoDetail({
           return;
         }
         blockPhotoAuthor(memberId);
-        blockCommentAuthor(memberId);
-        // 보던 사진이 빠졌으면 그 사진의 댓글 시트도 닫는다
-        if (photo.authorId === memberId) closeComments();
         // 앞쪽 사진이 빠져도 보던 사진에 머문다
         const keptBefore = photos
           .slice(0, currentIndex)
@@ -528,12 +463,9 @@ function PhotoDetail({
       <div className="flex-1">
         <PageIndicator count={photos.length} current={currentIndex} />
       </div>
-      {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. 댓글 시트가 열리면 사라진다 (ROM-04d) */}
+      {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. */}
       {/* 이 묶음이 더보기 시트의 아래 줄을 덮으므로, 빈 자리는 누르기를 시트로 넘기고 이모티콘 줄과 입력 줄만 받는다 */}
-      <div
-        inert={isCommentsOpen}
-        className={`pointer-events-none relative z-60 px-4 transition-opacity duration-200 ${isCommentsOpen ? 'opacity-0' : ''}`}
-      >
+      <div className="pointer-events-none relative z-60 px-4">
         {/* 내 이모티콘을 끄는 동안은 휴지통이 잘 보이게 흐려진다 (ROM-04c) */}
         <div
           className={`flex flex-col gap-4 transition-opacity duration-200 ${stickerPress.drag ? 'opacity-25' : ''}`}
@@ -555,10 +487,9 @@ function PhotoDetail({
           </div>
           <div className="pointer-events-auto">
             <PhotoInputBar
-              commentCount={comments.length + previousCommentCount}
               onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
-              onComments={openComments}
-              onSend={sendComment}
+              onChat={openChat}
+              onSend={sendMessage}
               onRaisedChange={setIsRaised}
             />
           </div>
@@ -582,31 +513,9 @@ function PhotoDetail({
           onSelect={selectPhotoMenu}
         />
       ) : null}
-      <CommentSheet
-        isOpen={isCommentsOpen}
-        // 확인 팝업이 열려 있으면 Esc는 팝업만 닫는다
-        onClose={isConfirmOpen ? () => setIsConfirmOpen(false) : closeComments}
-        comments={comments}
-        previousCount={previousCommentCount}
-        onLoadPrevious={() => loadPreviousComments(photo.id)}
-        highlightId={sentInSheetId}
-        onSend={(text) => setSentInSheetId(sendCommentTo(photo.id, text).id)}
-        onMenuSelect={selectCommentMenu}
-      />
-      {/* 댓글 시트보다 위에 막과 팝업을 띄운다 */}
+      {/* 이모티콘 줄과 입력 줄보다 위에 막과 팝업을 띄운다 */}
       <div className="relative z-60">
-        <Dialog
-          isOpen={isConfirmOpen}
-          onClose={() => setIsConfirmOpen(false)}
-          title={confirm?.title ?? ''}
-          description={confirm?.description ?? ''}
-          confirmLabel={confirm?.confirmLabel ?? ''}
-          cancelLabel="취소"
-          onConfirm={() => {
-            setIsConfirmOpen(false);
-            confirm?.onConfirm();
-          }}
-        />
+        <Dialog {...confirm.dialogProps} />
       </div>
       <EmojiPickerSheet
         isOpen={isPickerOpen}

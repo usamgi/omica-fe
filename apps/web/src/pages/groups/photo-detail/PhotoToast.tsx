@@ -4,7 +4,7 @@ import type { PhotoToastState } from './use-photo-toast';
  * @description 사진 상세의 토스트. 사진 카드 위 끝에서 64px 아래 가운데에 뜹니다.
  *
  * @remarks 공통 토스트(화면 아래)와 자리와 모양이 달라 사진 상세에만 둡니다. 부모가 사진 카드와 같은 위 끝을 가진 `relative`여야 합니다.
- * 시트의 막(`z-40`)과 시트(`z-50`)보다 위에 떠서, 댓글 시트가 열려 있어도 흐려지지 않습니다 (ROM-04n3, 04u2).
+ * 시트의 막(`z-40`)과 시트(`z-50`)보다 위에 떠서, 시트가 열려 있어도 흐려지지 않습니다.
  */
 export function PhotoToast({ message, emoji, isOpen, showCount }: PhotoToastState) {
   return (

@@ -19,6 +19,7 @@ const sticker = (id: string, author: PhotoSticker['author']): PhotoSticker => ({
 
 const photo = (id: string, authorId: string, extra: Partial<GroupPhoto> = {}): GroupPhoto => ({
   id,
+  roomPhotoId: 1,
   authorId,
   authorName: authorId,
   authorAvatarUrl: `${id}.jpg`,

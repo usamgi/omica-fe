@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { servFetchChatUnreadCount } from '@/services/chat/chat-services';
 import { servFetchRoomPhotos } from '@/services/photos/photo-services';
 import type { RoomPhotoResponse } from '@/services/photos/photo-types';
 import {
@@ -29,6 +30,7 @@ vi.mock('@/services/rooms/rooms-services', () => ({
   servFetchRoomMembers: vi.fn(),
   servSetRoomFavorite: vi.fn(),
 }));
+vi.mock('@/services/chat/chat-services', () => ({ servFetchChatUnreadCount: vi.fn() }));
 vi.mock('@/services/photos/photo-services', () => ({ servFetchRoomPhotos: vi.fn() }));
 vi.mock('@/services/rooms/use-room-realtime', () => ({ useRoomRealtime: vi.fn() }));
 
@@ -92,6 +94,7 @@ function photo(
 ): RoomPhotoResponse {
   return {
     photoId,
+    roomPhotoId: 1,
     author: { ...author, profileImageUrl: null },
     caption: null,
     thumbnailUrl: `https://cdn.example.com/${photoId}.jpg`,
@@ -108,7 +111,9 @@ function photo(
 function serveRoom({
   today = TODAY,
   isFavorite = true,
-}: { today?: RoomMissionResponse; isFavorite?: boolean } = {}) {
+  unreadCount = 0,
+}: { today?: RoomMissionResponse; isFavorite?: boolean; unreadCount?: number } = {}) {
+  vi.mocked(servFetchChatUnreadCount).mockResolvedValue({ unreadCount });
   vi.mocked(servFetchRoomDetail).mockResolvedValue({ ...ROOM, isFavorite });
   vi.mocked(servFetchRoomMissions).mockResolvedValue([today, EMPTY_DAY, PAST_DAY]);
   vi.mocked(servFetchRoomMembers).mockResolvedValue(MEMBERS);
@@ -175,6 +180,16 @@ describe('GroupDetailPage', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('안 읽은 채팅이 있으면 채팅 버튼에 알리고, 누르면 그룹 채팅으로 간다', async () => {
+    const user = userEvent.setup();
+    serveRoom({ unreadCount: 2 });
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: '그룹 채팅, 안 읽은 메시지 있음' }));
+
+    expect(screen.getByText('현재 경로: /groups/r-1/chat')).toBeInTheDocument();
   });
 
   it('즐겨찾기가 아니면 빈 별이고, 누르면 즐겨찾기에 넣고 별이 켜진다', async () => {

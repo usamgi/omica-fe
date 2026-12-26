@@ -9,6 +9,7 @@ import { GroupNameEditPage } from './pages/group-create/GroupNameEditPage';
 import { GroupNicknameEditPage } from './pages/group-create/GroupNicknameEditPage';
 import { GroupNamePage } from './pages/group-create/GroupNamePage';
 import { GroupSharePage } from './pages/group-share/GroupSharePage';
+import { GroupChatPage } from './pages/groups/chat';
 import { GroupDetailPage } from './pages/groups/GroupDetailPage';
 import { GroupListPage } from './pages/groups/GroupListPage';
 import { GroupPhotoDetailPage } from './pages/groups/photo-detail';
@@ -74,6 +75,7 @@ export function App() {
               <Route path="/groups/new" element={<GroupNamePage />} />
               <Route path="/groups/new/emoji" element={<GroupEmojiPage />} />
               <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+              <Route path="/groups/:groupId/chat" element={<GroupChatPage />} />
               <Route path="/groups/:groupId/share/:date" element={<GroupSharePage />} />
               <Route
                 path="/groups/:groupId/photos/:date/:photoId"

@@ -31,7 +31,7 @@ home/
 ├── with-sent-shot.ts         # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
 ├── board/                    # 프레임 보드. index.ts로 Board, BoardViewport, boardRange만 내보낸다
 │   ├── Board.tsx             # 칸 배치와 칸 종류 고르기, 내 칸, 초대 칸, 덮개 물결 지연
-│   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개), 친구 초대
+│   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개는 shared/ui/locked-photo-cover), 친구 초대
 │   ├── BoardGrid.tsx         # 칸 사이 옅은 격자선. 그리는 고리까지만, 바깥 끝은 흐려진다
 │   ├── NameChip.tsx          # 칸 왼쪽 아래 이름표
 │   ├── BoardEdgeFade.tsx     # 화면 네 가장자리에서 보드를 하얗게 흐리는 막
@@ -39,8 +39,7 @@ home/
 │   ├── board-gesture.ts      # 포인터, 휠, 더블클릭 이벤트와 관성, 고무줄, 확대 애니메이션
 │   ├── board-physics.ts      # 고리에 맞춘 이동 한계와 가장 작은 배율, 고무줄, 기준점 확대, 관성 감쇠 (순수 함수)
 │   ├── board-layout.ts       # 61칸 좌표와 나선 순서, 친구 사진 자리, 초대 칸 규칙, 그리는 고리(boardRange) (순수 함수)
-│   ├── add-arrival.ts        # 새 사진을 맨 앞에 넣고 60장을 넘으면 가장 오래된 것을 뺀다
-│   └── clover-mask.ts        # 가려진 칸의 클로버 창 CSS 마스크
+│   └── add-arrival.ts        # 새 사진을 맨 앞에 넣고 60장을 넘으면 가장 오래된 것을 뺀다
 ├── today-word/               # 오늘의 키워드 카드. index.ts로 TodayWord와 TodayWordHandle 타입만 내보낸다
 │   ├── TodayWord.tsx         # 펼친 카드와 접힌 칩 두 모양
 │   ├── use-fold.ts           # 접기와 펼치기, 판을 끄는 동안 숨는 상태, 포커스 이동
