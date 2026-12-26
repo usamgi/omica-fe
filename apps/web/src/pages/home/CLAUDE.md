@@ -83,10 +83,10 @@ HomePage                                서버 보드를 기다리면 HomeLoadin
     │   │       ├── 친구 사진 (PhotoSlot)    사진 id로 그린다. 자리가 바뀌면 미끄러진다
     │   │       └── MySlot                  촬영하기 칸 또는 내 사진
     │   └── BoardEdgeFade                   가장자리 흐림. 끌고 확대해도 제자리에 있다
-    ├── GroupSelect                         그룹을 고르는 동안만. 닫기 막(absolute) + 선택창(fixed, z-20)
     ├── HomeHeader                          absolute top, z-10
     │   ├── HomeTopBar
     │   └── TodayWord
+    ├── GroupSelect                         그룹을 고르는 동안만. HomeHeader를 재므로 그 뒤에 그린다. 닫기 막(absolute) + 선택창(fixed, z-20)
     ├── ShotFlash                           내려앉을 때마다 (landingCount를 key로 다시 마운트)
     ├── AddRoomSheet                        Scrim + 바텀시트 (fixed)
     └── DevPanel                            import.meta.env.DEV일 때만 lazy로 불러온다
