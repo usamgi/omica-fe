@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { CheckMarkIcon } from '@/pages/camera/icons/CheckMarkIcon';
 import { StarIcon } from '@/pages/camera/icons/StarIcon';
+import { CheckIcon } from '@/shared/icons';
 
 import { GroupCard } from './GroupCard';
 import { type GroupSections, sendableIds, type ShareGroup } from './group-order';
@@ -20,7 +20,7 @@ function GroupSection({ label, groups, selectedIds, onToggle }: GroupSectionProp
   return (
     <section className="flex flex-col gap-4">
       {label ? (
-        <h3 className="flex items-center gap-1 text-body-s-medium text-grey-500">{label}</h3>
+        <h3 className="flex items-center gap-1 text-label-m-semibold text-grey-500">{label}</h3>
       ) : null}
       <ul className="flex flex-col gap-2">
         {groups.map((group) => (
@@ -46,9 +46,9 @@ function SelectAllButton({ isSelected, isDisabled, onToggle }: SelectAllButtonPr
       aria-pressed={isSelected}
       disabled={isDisabled}
       onClick={onToggle}
-      className={`flex cursor-pointer items-center p-1 text-body-l-semibold disabled:cursor-default ${isSelected ? 'text-grey-800' : 'text-grey-400'}`}
+      className={`relative flex cursor-pointer items-center gap-1.25 text-body-s-semibold before:absolute before:-inset-2.5 disabled:cursor-default ${isSelected ? 'text-grey-800' : 'text-grey-400'}`}
     >
-      <CheckMarkIcon className={`size-6 ${isSelected ? 'text-grey-700' : 'text-grey-300'}`} />
+      <CheckIcon className="size-6" />
       전체 선택
     </button>
   );
@@ -82,7 +82,7 @@ export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: Gr
   return (
     <div className="flex flex-col gap-4 px-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-body-l-semibold font-medium text-grey-600">공유할 그룹 선택</h2>
+        <h2 className="text-title-month text-grey-500">공유할 그룹 선택</h2>
         {hasGroups ? (
           <SelectAllButton
             isSelected={isAllSelected}
@@ -92,7 +92,7 @@ export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: Gr
         ) : null}
       </div>
       {hasGroups ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-9">
           <GroupSection
             label={
               <>

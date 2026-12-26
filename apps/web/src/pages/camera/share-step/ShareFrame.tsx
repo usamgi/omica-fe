@@ -30,7 +30,7 @@ export function ShareFrame({ isSending, canSend, onBack, onSend, children }: Sha
         className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden"
         aria-busy={isSending}
       >
-        <div className="flex flex-col gap-8 pt-7 pb-40">{children}</div>
+        <div className="flex flex-col gap-6 pt-6 pb-40">{children}</div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
         <BottomCta label="다음" disabled={!canSend || isSending} onClick={onSend} />

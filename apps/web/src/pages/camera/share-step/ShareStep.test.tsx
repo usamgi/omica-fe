@@ -238,7 +238,7 @@ describe('ShareStep', () => {
     expect(sendButton()).toBeDisabled();
   });
 
-  it('보내는 중에는 뒤로 가기와 다시찍기가 막히고, 끝나면 고른 그룹으로 알린다', async () => {
+  it('보내는 중에는 뒤로 가기와 다시 찍기가 막히고, 끝나면 고른 그룹으로 알린다', async () => {
     const { onBack, onRetake, onSent } = renderStep();
 
     await userEvent.click(card('동아리 팀'));
@@ -246,7 +246,7 @@ describe('ShareStep', () => {
 
     expect(sendButton()).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
-    await userEvent.click(screen.getByRole('button', { name: '다시찍기' }));
+    await userEvent.click(screen.getByRole('button', { name: '다시 찍기' }));
     expect(onBack).not.toHaveBeenCalled();
     expect(onRetake).not.toHaveBeenCalled();
 

@@ -89,7 +89,7 @@ describe('AddGroupsPage', () => {
     expect(card('우리 가족')).toHaveTextContent('이미 보냈어요');
     expect(card('회사 동기')).toHaveAttribute('aria-pressed', 'false');
     expect(sendButton()).toBeDisabled();
-    expect(screen.queryByRole('button', { name: '다시찍기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '다시 찍기' })).not.toBeInTheDocument();
   });
 
   it('새로 고른 그룹만 보내고, 끝나면 알린 뒤 홈으로 간다', async () => {

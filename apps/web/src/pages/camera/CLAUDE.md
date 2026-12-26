@@ -80,8 +80,8 @@ PhotoPreview (display: contents)        찍은 뒤
 CameraPage <main> (공유 단계)          relative flex-col h-full bg-grey-50, 위 안전 영역
 └── ShareStep (fragment)
     ├── TopBar (공통, light)            "전송하기". 뒤로 가면 프리뷰로
-    ├── 스크롤 영역                     flex-1 overflow-y-auto, 스크롤바 숨김, 위 28, 사이 32, 아래 160
-    │   ├── ShotSummary                 245 폭 3:4 썸네일, 한마디 칩(공통 CaptionChip), 다시 찍기 칩
+    ├── 스크롤 영역                     flex-1 overflow-y-auto, 스크롤바 숨김, 위 24, 사이 24, 아래 160
+    │   ├── ShotSummary                 245 × 319 썸네일, 한마디 칩(공통 CaptionChip), 다시 찍기 칩
     │   └── GroupPicker                 좌우 16. 제목줄, 즐겨찾기, 다른 그룹
     └── 아래 고정 버튼                  absolute bottom 감싸개 안에 공통 BottomCta. 그라데이션과 아래 여백은 BottomCta가 그린다. 감싸개는 버튼만 터치를 받고 나머지는 아래 카드로 통과시킨다
 ```
