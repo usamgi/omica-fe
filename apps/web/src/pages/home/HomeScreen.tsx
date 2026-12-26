@@ -18,11 +18,12 @@ import { useToast } from '@/shared/ui/toast';
 
 import { isAfterSignup } from './after-signup';
 import { AddRoomSheet } from './AddRoomSheet';
-import { Board, boardRange, BoardViewport } from './board';
+import { Board, boardRange, BoardViewport, type BoardViewportHandle } from './board';
+import { focusFrame, GroupSelect } from './group-select';
 import type { BoardPhoto, HomeBoard, TodayMission } from './home-types';
 import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
-import { photoDetailPath } from './photo-detail-path';
+import { inGroup, photoDetailPath } from './photo-detail-path';
 import { TodayWord, type TodayWordHandle } from './today-word';
 import { useDayChangeCount } from './use-day-change-count';
 import { useDepartingPhotos } from './use-departing-photos';
@@ -73,6 +74,8 @@ function HomeHeader({ ref, mission, hasNewNotification, hasNoFriends, intro }: H
 }
 
 interface BoardAreaProps {
+  /** 누른 사진을 키우는 손잡이 */
+  ref: Ref<BoardViewportHandle>;
   /** 그릴 보드와, 보낸 사진이 이번에 내려앉는지. 내려앉을 때는 보던 자리가 아니라 처음 자리에서 시작합니다. */
   landing: ReturnType<typeof useSentShotLanding>;
   /** 끌거나 확대하기 시작하면 `true`로, 손을 떼면 `false`로 불립니다. */
@@ -81,16 +84,27 @@ interface BoardAreaProps {
   onOpenPhoto: (photo: BoardPhoto) => void;
   /** 친구 초대 칸을 누르면 불립니다. */
   onInvite: () => void;
+  /** 그룹을 고르는 동안 `true`. 보드를 누를 수 없고 반응 뿅이 멈춥니다. */
+  isSelecting: boolean;
 }
 
 /** 끌고 확대하는 화면과 그 안의 프레임 보드. 이동 한계는 친구 사진 수를 따릅니다. */
-function BoardArea({ landing, onPanningChange, onOpenPhoto, onInvite }: BoardAreaProps) {
+function BoardArea({
+  ref,
+  landing,
+  onPanningChange,
+  onOpenPhoto,
+  onInvite,
+  isSelecting,
+}: BoardAreaProps) {
   const navigate = useTransitionNavigate();
   const { landingCount, isLanding } = landing;
   const { board, departingIds } = useDepartingPhotos(landing.shownBoard);
 
   return (
     <BoardViewport
+      ref={ref}
+      isInert={isSelecting}
       canRestoreView={!isLanding}
       range={boardRange(board.friendPhotos.length)}
       onPanningChange={onPanningChange}
@@ -103,6 +117,7 @@ function BoardArea({ landing, onPanningChange, onOpenPhoto, onInvite }: BoardAre
         onOpenPhoto={onOpenPhoto}
         onOpenLockedPhoto={onOpenPhoto}
         onInvite={onInvite}
+        isReactionPaused={isSelecting}
       />
     </BoardViewport>
   );
@@ -191,6 +206,71 @@ function useOpenPhoto(board: HomeBoard) {
   };
 }
 
+/** 그룹이 여럿이거나, 하나여도 다른 그룹에 더 올릴 수 있는 내 사진이면 고르는 창을 띄웁니다. */
+function needsGroupSelect({ groupCount = 0, canAddGroup = false }: BoardPhoto) {
+  return groupCount > 1 || (groupCount === 1 && canAddGroup);
+}
+
+/** 고를 그룹이 있는 사진이면 그룹을 고르게 하고, 아니면 바로 엽니다. `selectingPhoto`는 고르는 중인 사진이고, 고르는 사이 그 사진이 지워지면 `undefined`가 되어 창이 사라집니다. */
+function useSelectingPhoto(board: HomeBoard, openPhoto: (photo: BoardPhoto) => void) {
+  const [photoId, setPhotoId] = useState<string | null>(null);
+  const photos = board.myPhoto ? [board.myPhoto, ...board.friendPhotos] : board.friendPhotos;
+
+  return {
+    selectingPhoto: photos.find(({ id }) => id === photoId),
+    pressPhoto: (photo: BoardPhoto) =>
+      needsGroupSelect(photo) ? setPhotoId(photo.id) : openPhoto(photo),
+    stopSelecting: () => setPhotoId(null),
+  };
+}
+
+/** 내 사진을 다른 그룹에도 올리는 화면으로 갑니다. 가짜 보드의 사진은 서버에 없어 준비 중이라고 알립니다. */
+function useAddGroup() {
+  const navigate = useTransitionNavigate();
+  const showNotReady = useNotReadyToast();
+
+  return (photo: BoardPhoto) => (photo.groups ? showNotReady() : navigate('/camera/add-groups'));
+}
+
+interface PhotoGroupSelectProps {
+  /** 그룹을 고르는 중인 사진. 없으면 아무것도 그리지 않습니다. */
+  photo: BoardPhoto | undefined;
+  boardRef: RefObject<BoardViewportHandle | null>;
+  wordRef: RefObject<TodayWordHandle | null>;
+  onOpenPhoto: (photo: BoardPhoto) => void;
+  onClosed: () => void;
+}
+
+/** 누른 사진을 판에서 키우고 그룹 선택창을 띄웁니다. */
+function PhotoGroupSelect({
+  photo,
+  boardRef,
+  wordRef,
+  onOpenPhoto,
+  onClosed,
+}: PhotoGroupSelectProps) {
+  const addGroup = useAddGroup();
+  if (!photo) return null;
+
+  const zoomIn = (sheetTop: number) => {
+    const word = wordRef.current?.measure() ?? { bottom: 0, isFolded: true };
+    const frame = focusFrame({ wordBottom: word.bottom, isFolded: word.isFolded, sheetTop });
+    boardRef.current?.focusPhoto(photo.id, frame);
+  };
+
+  return (
+    <GroupSelect
+      key={photo.id}
+      photo={photo}
+      onZoomIn={zoomIn}
+      onZoomOut={() => boardRef.current?.releaseFocus()}
+      onSelect={(groupId) => onOpenPhoto(inGroup(photo, groupId))}
+      onAddGroup={photo.canAddGroup ? () => addGroup(photo) : undefined}
+      onClosed={onClosed}
+    />
+  );
+}
+
 /** 그룹 만들기로 들어가는 함수를 돌려줍니다. 만들다 만 입력이 남지 않게 비우고 갑니다. */
 function useStartCreateRoom() {
   const navigate = useTransitionNavigate();
@@ -200,6 +280,19 @@ function useStartCreateRoom() {
     clearInputs();
     navigate('/groups/new');
   };
+}
+
+function HomeAddRoomSheet(props: Pick<ComponentProps<typeof AddRoomSheet>, 'isOpen' | 'onClose'>) {
+  const navigate = useTransitionNavigate();
+  const startCreateRoom = useStartCreateRoom();
+
+  return (
+    <AddRoomSheet
+      {...props}
+      onCreateRoom={startCreateRoom}
+      onJoinWithLink={() => navigate('/groups/join')}
+    />
+  );
 }
 
 interface HomeScreenProps {
@@ -219,26 +312,35 @@ interface HomeScreenProps {
  * @name HomeScreen
  */
 export function HomeScreen({ board, mission, hasNewNotification, keyword }: HomeScreenProps) {
-  const navigate = useTransitionNavigate();
   const { shownBoard, changeBoard } = useDevBoard(board);
   const [shotCount, setShotCount] = useState(0);
   const landing = useSentShotLanding(shownBoard, shotCount);
   const openPhoto = useOpenPhoto(shownBoard);
-  const startCreateRoom = useStartCreateRoom();
+  const { selectingPhoto, pressPhoto, stopSelecting } = useSelectingPhoto(shownBoard, openPhoto);
   const addRoom = useAddRoomSheet();
   const mainRef = useRef<HTMLElement>(null);
   const wordRef = useRef<TodayWordHandle>(null);
+  const boardRef = useRef<BoardViewportHandle>(null);
   const intro = useHomeIntro(mainRef, board.missionDate, landing.isLanding, keyword);
 
   return (
     <main ref={mainRef} className="relative h-full overflow-hidden bg-grey-50">
       <BoardArea
+        ref={boardRef}
+        isSelecting={selectingPhoto !== undefined}
         landing={landing}
         onPanningChange={(isPanning) =>
           isPanning ? wordRef.current?.hide() : wordRef.current?.showFolded()
         }
-        onOpenPhoto={openPhoto}
+        onOpenPhoto={pressPhoto}
         onInvite={addRoom.open}
+      />
+      <PhotoGroupSelect
+        photo={selectingPhoto}
+        boardRef={boardRef}
+        wordRef={wordRef}
+        onOpenPhoto={openPhoto}
+        onClosed={stopSelecting}
       />
       <HomeHeader
         ref={wordRef}
@@ -248,12 +350,7 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
         intro={intro}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
-      <AddRoomSheet
-        isOpen={addRoom.isOpen}
-        onClose={addRoom.close}
-        onCreateRoom={startCreateRoom}
-        onJoinWithLink={() => navigate('/groups/join')}
-      />
+      <HomeAddRoomSheet isOpen={addRoom.isOpen} onClose={addRoom.close} />
       <HomeDevTools
         board={shownBoard}
         onChange={changeBoard}

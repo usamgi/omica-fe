@@ -6,6 +6,8 @@
   --shadow-500: 0 8px 24px #1034661f;
   --shadow-600: 0 12px 32px #10346624;
   --shadow-700: 0 16px 48px #10346629;
+  /* 탭 바 자리에서 떠 있는 선택창 */
+  --shadow-float: 0 6px 24px #1034661a;
   --shadow-sheet: 0 -4px 16px #1034661a;
 
   --blur-100: 4px;

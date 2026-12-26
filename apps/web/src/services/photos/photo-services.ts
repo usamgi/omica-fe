@@ -7,6 +7,7 @@ import type {
   PhotoCreateRequest,
   PhotoCreateResponse,
   PhotoDetailResponse,
+  PhotoRoomResponse,
   ReactionCreateRequest,
   ReactionMoveRequest,
   ReactionResponse,
@@ -67,6 +68,29 @@ export function servFetchPhotoDetail(roomId: string, photoId: string, signal?: A
     `/api/v1/rooms/${encodeURIComponent(roomId)}/photos/${encodeURIComponent(photoId)}`,
     { signal },
   );
+}
+
+/**
+ * @description 사진이 올라간 그룹 중 내가 멤버인 그룹을 읽습니다. 내가 공유한 그룹이 먼저입니다.
+ * @throws {ApiError} 볼 수 있는 그룹이 없으면 `RESOURCE_NOT_FOUND`, 지운 사진이면 `PHOTO_DELETED`
+ * @public
+ */
+export function servFetchPhotoRooms(photoId: string, signal?: AbortSignal) {
+  return apiFetch<PhotoRoomResponse[]>(`/api/v1/photos/${encodeURIComponent(photoId)}/rooms`, {
+    signal,
+  });
+}
+
+/**
+ * @description 이미 올린 오늘 내 사진을 다른 그룹에도 올립니다. 이미 올린 그룹을 다시 보내면 아무 일도 없습니다.
+ * @throws {ApiError} 그 그룹에 오늘 다른 사진을 보냈으면 `PHOTO_ALREADY_SENT`, 자정이 지났으면 `MISSION_NOT_TODAY`, 그 사이 그룹을 나갔으면 `NOT_ROOM_MEMBER`
+ * @public
+ */
+export function servSharePhoto(photoId: string, roomIds: string[]) {
+  return apiFetch<void>(`/api/v1/photos/${encodeURIComponent(photoId)}/rooms`, {
+    method: 'POST',
+    body: { roomIds },
+  });
 }
 
 /** 사진 하나의 댓글 주소 */

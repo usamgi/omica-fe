@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { type Ref, useImperativeHandle, useRef } from 'react';
 
 import type { BoardPhoto } from '@/pages/home/home-types';
+import { inGroup } from '@/pages/home/photo-detail-path';
 
 import type { LoopCard, SlotPoint } from './reaction-loop';
 import { ReactionPop } from './ReactionPop';
@@ -12,14 +13,23 @@ export interface ReactionCard {
   slot: SlotPoint;
 }
 
+/** 카드를 눌렀을 때 그 카드의 뿅을 물어보는 손잡이 */
+export interface ReactionLayerHandle {
+  /** 이 사진 위에 떠 있는(사라지는 중 포함) 반응이 달린 그룹. 없으면 `undefined`입니다. */
+  groupOf: (photoId: string) => string | undefined;
+}
+
 interface ReactionLayerProps {
+  ref?: Ref<ReactionLayerHandle>;
   /** 뿅을 띄울 카드. 친구 카드는 최근 순이라 맨 앞이 새 사진이고, 촬영 후의 내 카드는 맨 뒤에 둡니다. */
   cards: readonly ReactionCard[];
   /** 보이는 카드 수를 셀 때 쓰는 모든 사진 칸. 내 사진이 있으면 내 칸도 넣습니다. */
   photoSlots: readonly SlotPoint[];
   /** 처음 그릴 때 이미 내 사진을 막 올린 뒤이면 `true`. 그러면 2.8초 뒤 시작합니다. */
   isAfterShot: boolean;
-  /** 뿅을 누르면 그 반응이 달린 사진으로 불립니다. 사진의 `groupId`는 반응이 달린 그룹으로 바뀌어 옵니다. */
+  /** 그룹을 고르는 동안 `true`. 떠 있던 뿅을 내보내고 쉽니다. */
+  isPaused: boolean;
+  /** 뿅을 누르면 그 반응이 달린 사진으로 불립니다. 반응이 달린 그룹으로 정해진 사진이 옵니다. */
   onOpen: (photo: BoardPhoto) => void;
 }
 
@@ -35,10 +45,20 @@ function toLoopCard({ photo, slot }: ReactionCard): LoopCard {
  * @internal
  * @name ReactionLayer
  */
-export function ReactionLayer({ cards, photoSlots, isAfterShot, onOpen }: ReactionLayerProps) {
+export function ReactionLayer({
+  ref,
+  cards,
+  photoSlots,
+  isAfterShot,
+  isPaused,
+  onOpen,
+}: ReactionLayerProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const loopCards = cards.map(toLoopCard);
-  const pops = useReactionLoop({ layerRef, cards: loopCards, photoSlots, isAfterShot });
+  const pops = useReactionLoop({ layerRef, cards: loopCards, photoSlots, isAfterShot, isPaused });
+  useImperativeHandle(ref, () => ({
+    groupOf: (photoId) => pops.find((pop) => pop.cardId === photoId)?.reaction.groupId,
+  }));
   const photoById = new Map(cards.map(({ photo }) => [photo.id, photo]));
 
   return (
@@ -50,7 +70,7 @@ export function ReactionLayer({ cards, photoSlots, isAfterShot, onOpen }: Reacti
           <ReactionPop
             key={pop.key}
             pop={pop}
-            onOpen={() => (photo ? onOpen({ ...photo, groupId: pop.reaction.groupId }) : undefined)}
+            onOpen={() => (photo ? onOpen(inGroup(photo, pop.reaction.groupId)) : undefined)}
           />
         );
       })}

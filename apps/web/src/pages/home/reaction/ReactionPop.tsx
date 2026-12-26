@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 
+import { isMotionReduced } from '@/pages/home/is-motion-reduced';
+
 import { REACT_CONFIG } from './react-config';
 import type { ActivePop } from './reaction-loop';
 import { commentLabel } from './reaction-rules';
@@ -12,10 +14,6 @@ const ENTER_FROM_SCALE = 0.2;
 /** 사라질 때는 조금만 줄여, 나타날 때보다 조용히 물러나게 합니다. */
 const LEAVE_TO_SCALE = 0.6;
 
-function prefersReducedMotion() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
-
 function animate(
   element: HTMLElement | null,
   keyframes: Keyframe[],
@@ -27,7 +25,7 @@ function animate(
 }
 
 function enterFrames(): Keyframe[] {
-  if (prefersReducedMotion()) return [{ opacity: 0 }, { opacity: 1 }];
+  if (isMotionReduced()) return [{ opacity: 0 }, { opacity: 1 }];
 
   return [
     { opacity: 0, transform: `scale(${ENTER_FROM_SCALE})` },
@@ -36,7 +34,7 @@ function enterFrames(): Keyframe[] {
 }
 
 function leaveFrames(): Keyframe[] {
-  if (prefersReducedMotion()) return [{ opacity: 1 }, { opacity: 0 }];
+  if (isMotionReduced()) return [{ opacity: 1 }, { opacity: 0 }];
 
   return [
     { opacity: 1, transform: 'scale(1)' },

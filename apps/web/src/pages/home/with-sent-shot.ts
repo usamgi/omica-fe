@@ -30,12 +30,11 @@ export function withSentShot(board: HomeBoard, photoUrl: string, areFriendsOpen:
   return {
     ...board,
     myPhoto: {
+      ...board.myPhoto,
       id: board.myPhoto?.id ?? MY_PHOTO_ID,
       authorName: '나',
       photoUrl,
       isOpen: true,
-      reactions: board.myPhoto?.reactions,
-      groupId: board.myPhoto?.groupId,
     },
     friendPhotos: board.friendPhotos.map((photo) => ({
       ...photo,

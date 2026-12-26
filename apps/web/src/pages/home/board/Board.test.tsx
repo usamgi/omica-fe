@@ -34,6 +34,7 @@ function boardWith(
       onOpenLockedPhoto={vi.fn()}
       onInvite={vi.fn()}
       shotCount={0}
+      isReactionPaused={false}
     />
   );
 }

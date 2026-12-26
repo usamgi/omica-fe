@@ -1,3 +1,5 @@
+import { isMotionReduced } from '@/pages/home/is-motion-reduced';
+
 import type { BoardRange } from './board-layout';
 import {
   type BoardView,
@@ -7,6 +9,7 @@ import {
   VELOCITY_WINDOW_MS,
   ZOOMED_OUT_BELOW,
   clampToBounds,
+  focusView,
   getBounds,
   glideStep,
   homeView,
@@ -34,6 +37,10 @@ const MIN_PANNING_MS = 400;
 /** 한계 밖에서 놓았을 때 제자리로 돌아오는 시간과 모션입니다. */
 const SPRING_BACK_MS = 350;
 const SPRING_BACK_TRANSITION = `transform ${SPRING_BACK_MS}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
+/** 누른 카드를 크게 볼 때와 원래 자리로 돌아올 때의 시간과 모션입니다. */
+const FOCUS_MS = 650;
+const RELEASE_MS = 400;
+const focusTransition = (ms: number) => `transform ${ms}ms cubic-bezier(0.22, 0.8, 0.24, 1)`;
 /** 휠 한 칸(deltaY 1)마다 바뀌는 배율의 지수. 트랙패드 두 손가락 벌리기는 `ctrlKey`가 붙어 더 크게 줍니다. */
 const WHEEL_ZOOM_RATE = 0.0015;
 const PINCH_WHEEL_ZOOM_RATE = 0.01;
@@ -68,6 +75,8 @@ interface GestureState {
   fitScale: number;
   board: HTMLElement;
   view: BoardView;
+  /** 카드를 크게 보기 전의 자리와 배율. 크게 보는 동안에만 있습니다. */
+  viewBeforeFocus: BoardView | null;
   pointers: Map<number, Point>;
   drag: { start: Point; origin: BoardView } | null;
   pinch: { distance: number; zoom: number } | null;
@@ -96,11 +105,11 @@ function localPoint(state: GestureState, event: { clientX: number; clientY: numb
   };
 }
 
-function render(state: GestureState, isSpringBack = false) {
+function render(state: GestureState, transition = 'none') {
   const { x, y, zoom } = state.view;
   const { fitScale } = state;
 
-  state.board.style.transition = isSpringBack ? SPRING_BACK_TRANSITION : 'none';
+  state.board.style.transition = transition;
   state.board.style.transform = `translate(${x * fitScale}px, ${y * fitScale}px) scale(${zoom * fitScale})`;
   state.screen.toggleAttribute('data-zoomed-out', zoom < ZOOMED_OUT_BELOW);
 }
@@ -151,7 +160,7 @@ function springBack(state: GestureState) {
 
   state.view = next;
   state.springUntil = performance.now() + SPRING_BACK_MS;
-  render(state, true);
+  render(state, SPRING_BACK_TRANSITION);
 }
 
 function glide(state: GestureState, initialVelocity: Point) {
@@ -413,7 +422,7 @@ function onFocusIn(state: GestureState, event: FocusEvent) {
   };
   state.view = clampToBounds(shifted, boundsAt(state, shifted.zoom));
   state.springUntil = performance.now() + SPRING_BACK_MS;
-  render(state, true);
+  render(state, SPRING_BACK_TRANSITION);
 }
 
 /** 브라우저가 포커스된 칸을 보이려고 화면을 스크롤하면 되돌립니다. 위치는 `transform`만으로 정합니다. */
@@ -440,14 +449,14 @@ function startView(screen: HTMLElement, fitScale: number, options: BoardGestureO
   return clampToBounds(restored, getBounds(size, restored.zoom, options.range));
 }
 
-function isMotionReduced() {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /** 새 고리가 열리면 한눈에 보이게 줄이며 새 사진 쪽으로 옮깁니다. 손가락이 닿아 있으면 보던 자리를 빼앗지 않고, 한계가 그대로거나 넓어지기만 하면 돌던 확대나 관성을 끊지 않습니다. */
 function changeRange(state: GestureState, range: BoardRange) {
   state.shownRange = range;
   if (state.pointers.size > 0) return;
+  if (state.viewBeforeFocus) {
+    state.range = range;
+    return;
+  }
 
   const previous = state.range;
   const hasNewRing = range.radius > previous.radius;
@@ -465,7 +474,53 @@ function changeRange(state: GestureState, range: BoardRange) {
   const isAnimated = !isMotionReduced();
   state.view = openedRingView(screenSize(state), range);
   if (isAnimated) state.springUntil = performance.now() + SPRING_BACK_MS;
-  render(state, isAnimated);
+  render(state, isAnimated ? SPRING_BACK_TRANSITION : 'none');
+}
+
+/** 다 커진 카드를 또렷하게 다시 그리게 합니다. 보드의 `will-change`가 켜져 있으면 브라우저가 1배로 그린 그림을 늘려 보여 줘서 이름과 사진이 흐립니다. */
+function sharpen(state: GestureState) {
+  if (state.viewBeforeFocus) state.board.style.willChange = 'auto';
+}
+
+function moveTo(state: GestureState, view: BoardView, ms: number) {
+  state.view = view;
+  state.board.style.willChange = '';
+  if (isMotionReduced()) {
+    render(state);
+    sharpen(state);
+    return;
+  }
+
+  state.springUntil = performance.now() + ms;
+  render(state, focusTransition(ms));
+}
+
+/** 화면에 보이는 `card`를 재서 `frame`을 채우게 키웁니다. 이미 크게 보는 중이면 돌아갈 자리는 처음 것을 지킵니다. */
+function focusCard(state: GestureState, card: HTMLElement, frame: FocusFrame) {
+  stopMotion(state);
+  state.viewBeforeFocus ??= state.view;
+
+  const { view } = state;
+  const rect = card.getBoundingClientRect();
+  const center = localPoint(state, {
+    clientX: rect.left + rect.width / 2,
+    clientY: rect.top + rect.height / 2,
+  });
+  const cardCenter = { x: (center.x - view.x) / view.zoom, y: (center.y - view.y) / view.zoom };
+  const top = localPoint(state, { clientX: 0, clientY: frame.top }).y;
+  const bottom = localPoint(state, { clientX: 0, clientY: frame.bottom }).y;
+
+  moveTo(state, focusView(screenSize(state), cardCenter, { top, bottom }), FOCUS_MS);
+}
+
+/** 크게 보기 전의 자리로 돌아갑니다. 그사이 고리가 바뀌었으면 새 한계 안으로 맞춥니다. */
+function releaseFocus(state: GestureState) {
+  if (!state.viewBeforeFocus) return;
+
+  const before = state.viewBeforeFocus;
+  state.viewBeforeFocus = null;
+  const view = zoomAt(before, before.zoom, screenCenter(state), minZoom(state));
+  moveTo(state, clampToBounds(view, boundsAt(state, view.zoom)), RELEASE_MS);
 }
 
 /** 붙인 이벤트를 떼고, 다음 진입에서 이어 보도록 지금 자리와 배율을 남깁니다. */
@@ -473,7 +528,7 @@ function detachBoardGesture(state: GestureState, controller: AbortController) {
   controller.abort();
   cancelAnimationFrame(state.frame);
   clearTimeout(state.panningTimer);
-  lastView = state.view;
+  lastView = state.viewBeforeFocus ?? state.view;
 }
 
 function listen(state: GestureState, signal: AbortSignal) {
@@ -492,9 +547,22 @@ function listen(state: GestureState, signal: AbortSignal) {
     ...options,
     capture: true,
   });
+  state.board.addEventListener(
+    'transitionend',
+    (event) => {
+      if (event.target === state.board) sharpen(state);
+    },
+    options,
+  );
   screen.addEventListener('dragstart', (event) => event.preventDefault(), options);
   screen.addEventListener('focusin', (event) => onFocusIn(state, event), options);
   screen.addEventListener('scroll', () => resetScroll(state), options);
+}
+
+/** 크게 볼 카드가 채울 위아래 끝(뷰포트 기준 px) */
+export interface FocusFrame {
+  top: number;
+  bottom: number;
 }
 
 interface BoardGestureOptions {
@@ -513,7 +581,7 @@ interface BoardGestureOptions {
  * 움직이는 동안 React 상태를 바꾸지 않고 `board`의 `transform`에 바로 씁니다. 끌다가 놓거나 움직이던 프레임 보드를 탭해 멈추면 칸의 클릭을 막습니다. 배율이 작아지면 `screen`에 `data-zoomed-out`을, 끄는 동안 `data-dragging`을, `onPanningChange`가 `true`인 동안 `data-panning`을 붙입니다(하단 탭 바가 보고 숨습니다).
  * @param screen 손가락을 받는 화면. `touch-action: none`이어야 브라우저의 스크롤과 확대가 끼어들지 않습니다. 시안(402px)보다 좁으면 프레임 보드 전체를 폭 비율만큼 줄입니다.
  * @param board 움직일 프레임 보드. `transform-origin`이 왼쪽 위여야 합니다.
- * @returns 붙인 이벤트를 떼며 지금 자리와 배율을 남기는 `detach`, 그리는 고리가 바뀌면 부르는 `changeRange`
+ * @returns 붙인 이벤트를 떼며 지금 자리와 배율을 남기는 `detach`, 그리는 고리가 바뀌면 부르는 `changeRange`, 카드 하나를 크게 보는 `focusCard`와 되돌리는 `releaseFocus`
  * @internal
  */
 export function attachBoardGesture(
@@ -532,6 +600,7 @@ export function attachBoardGesture(
     fitScale,
     board,
     view: startView(screen, fitScale, options),
+    viewBeforeFocus: null,
     pointers: new Map(),
     drag: null,
     pinch: null,
@@ -553,5 +622,7 @@ export function attachBoardGesture(
   return {
     detach: () => detachBoardGesture(state, controller),
     changeRange: (range: BoardRange) => changeRange(state, range),
+    focusCard: (card: HTMLElement, frame: FocusFrame) => focusCard(state, card, frame),
+    releaseFocus: () => releaseFocus(state),
   };
 }

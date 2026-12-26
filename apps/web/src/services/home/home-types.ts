@@ -2,6 +2,8 @@
 export interface MyPhotoResponse {
   photoId: string;
   thumbnailUrl: string;
+  /** 한마디를 달지 않았으면 `null` */
+  caption?: string | null;
   /** 내 사진이 올라간 모든 그룹의 최근 반응(최대 10)과 댓글(최대 5). 빠져도 홈이 깨지지 않게 없을 수 있는 것으로 받습니다. */
   previews?: PreviewResponse[];
   /** 내 모든 그룹. 오늘 내 사진을 올린 그룹만 `shared`가 `true`입니다. */
@@ -34,6 +36,8 @@ export interface FriendPhotoResponse {
   thumbnailUrl: string;
   /** 이 사진이 걸린 내 그룹 중 내가 오늘 올린 그룹이 하나라도 있으면 `true` */
   isOpen: boolean;
+  /** 이 사진이 걸린 내 모든 그룹의 이름. 둘 이상이면 눌렀을 때 그룹을 고릅니다. */
+  roomNames?: string[];
   /** `since`가 거르는 기준과 같은 시각(ISO) */
   uploadedAt: string;
   /**

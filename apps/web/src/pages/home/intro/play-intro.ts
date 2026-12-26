@@ -1,3 +1,5 @@
+import { isMotionReduced } from '@/pages/home/is-motion-reduced';
+
 /** 단어 카드가 펼쳐졌다 접히는 구간의 길이. 카드 키프레임의 시각은 모두 이 안의 비율입니다. */
 const CARD_TIMELINE_MS = 1750;
 /** 펼친 단어 카드는 사진 영역과 같은 3:4라 높이가 폭의 4/3입니다. */
@@ -273,7 +275,7 @@ export function playIntro(root: HTMLElement, onComplete: () => void) {
     rate: 1,
     easing: EASING,
   };
-  const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isReduced = isMotionReduced();
   const skip = (event: Event) => {
     event.stopPropagation();
     run.rate = SKIP_RATE;

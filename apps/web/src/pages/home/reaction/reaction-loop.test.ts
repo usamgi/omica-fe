@@ -177,4 +177,21 @@ describe('createReactionLoop', () => {
     expect(pops).toHaveLength(0);
     loop.stop();
   });
+
+  it('쉬는 동안 떠 있던 것이 사라지고 새로 띄우지 않으며, 다시 시작하면 뜬다', () => {
+    const { loop, current } = startLoop();
+    loop.start(0);
+    vi.advanceTimersByTime(0);
+    expect(current()).toHaveLength(1);
+
+    loop.setPaused(true);
+    loop.arrive('b');
+    vi.advanceTimersByTime(10_000);
+    expect(current()).toHaveLength(0);
+
+    loop.setPaused(false);
+    vi.advanceTimersByTime(1_000);
+    expect(current()).toHaveLength(1);
+    loop.stop();
+  });
 });

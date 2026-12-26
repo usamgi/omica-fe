@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 
+import { AddGroupsPage } from './pages/camera/add-groups';
 import { CameraPage } from './pages/camera/CameraPage';
 import { GroupEmojiEditPage } from './pages/group-create/GroupEmojiEditPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
@@ -57,6 +58,7 @@ export function App() {
                 <Route path="/groups" element={<GroupListPage />} />
               </Route>
               <Route path="/camera" element={<CameraPage />} />
+              <Route path="/camera/add-groups" element={<AddGroupsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/profile/photo-camera" element={<ProfileCameraPage />} />
