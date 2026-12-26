@@ -11,6 +11,7 @@ import { useGoBack } from '@/shared/hooks/use-go-back';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 import { Dialog } from '@/shared/ui/dialog';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
@@ -260,6 +261,7 @@ function PhotoDetail({
       showToast(LIMIT_MESSAGE);
       return;
     }
+    recentEmojiStorage.record(emoji);
     const target = photo.isMine ? '나에게' : `${photo.authorName}님에게`;
     showToast(`${target} 반응을 보냈어요`, { emoji });
   };

@@ -1,8 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { SearchIcon } from '@/shared/icons';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 
-import { EMOJI_TABS, EMOJIS_BY_TAB, searchEmojis, type EmojiTab } from './emoji-catalog';
+import {
+  EMOJI_TABS,
+  EMOJIS_BY_TAB,
+  fillRecentTab,
+  searchEmojis,
+  type EmojiTab,
+} from './emoji-catalog';
 import { EmojiDragGhost } from './EmojiDragGhost';
 import { PhotoSheet } from './PhotoSheet';
 import type { PhotoPoint } from './sticker-placement';
@@ -43,6 +50,13 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
   const [tab, setTab] = useState<EmojiTab>('최근');
   const [query, setQuery] = useState('');
   const [isLowered, setIsLowered] = useState(false);
+  // 열 때마다 최근 기록을 새로 읽고, 열려 있거나 닫히는 동안은 순서를 그대로 둔다
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [recentTab, setRecentTab] = useState(() => fillRecentTab(recentEmojiStorage.read()));
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setRecentTab(fillRecentTab(recentEmojiStorage.read()));
+  }
   const gridRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
   const { drag, startDrag, consumeClick } = useEmojiDrag({
@@ -89,7 +103,11 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
 
   const keyword = query.trim();
   const isSearching = keyword.length > 0;
-  const emojis = isSearching ? searchEmojis(keyword) : EMOJIS_BY_TAB[tab];
+  const emojis = isSearching
+    ? searchEmojis(keyword)
+    : tab === '최근'
+      ? recentTab
+      : EMOJIS_BY_TAB[tab];
 
   const measureMoreBelow = () => {
     const grid = gridRef.current;

@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
+
 import { tokenStorage } from './token-storage';
 
 /**
- * @description 이 기기의 로그인을 끝내는 함수를 돌려줍니다. 로그인 토큰과 화면 데이터 캐시를 모두 지웁니다.
+ * @description 이 기기의 로그인을 끝내는 함수를 돌려줍니다. 로그인 토큰과 화면 데이터 캐시, 최근 쓴 이모티콘을 모두 지웁니다.
  *
  * @remarks
  * 캐시를 지우지 않으면 새로고침 없이 다른 계정으로 로그인했을 때 이전 계정의 데이터가 잠깐 보입니다.
@@ -16,5 +18,6 @@ export function useEndSession() {
   return () => {
     tokenStorage.clear();
     queryClient.clear();
+    recentEmojiStorage.clear();
   };
 }
