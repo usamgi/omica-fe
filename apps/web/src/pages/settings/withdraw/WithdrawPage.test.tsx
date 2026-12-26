@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { servWithdraw } from '@/services/members/member-services';
 import { ApiError } from '@/shared/api/api-fetch';
@@ -19,6 +19,11 @@ beforeEach(() => {
   vi.mocked(servWithdraw).mockReset().mockResolvedValue(undefined);
   useToastStore.setState({ showCount: 0, message: '', hasCheck: true, isOpen: false });
   tokenStorage.clear();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 function renderWithdraw() {

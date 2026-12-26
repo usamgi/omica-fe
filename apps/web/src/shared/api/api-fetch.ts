@@ -188,6 +188,22 @@ function reissueTokens() {
 }
 
 /**
+ * 서버에서 이 기기의 로그인을 끊습니다. 보관함의 refresh 토큰을 읽어 보내므로 보관함을 비우기 전에 부릅니다.
+ *
+ * @remarks
+ * 실패해도 알리지 않습니다. 기기의 토큰은 호출부가 지우므로 사용자는 그대로 로그아웃됩니다.
+ */
+export function revokeSession() {
+  const refreshToken = tokenStorage.getRefreshToken();
+  if (!refreshToken) return;
+  send('/api/v1/auth/logout', {
+    method: 'POST',
+    body: { refreshToken },
+    auth: false,
+  }).catch(() => undefined);
+}
+
+/**
  * 401을 받은 요청이 부릅니다. 재발급하고, 로그인이 끝났으면 `setSessionExpiredHandler`로 정한 함수까지 부릅니다.
  *
  * @remarks

@@ -65,6 +65,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  tokenStorage.clear();
 });
 
 function renderSettings(
@@ -354,7 +356,25 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 
+  it('로그아웃하면 서버에 refresh 토큰을 보내고, 요청이 실패해도 토큰을 지우고 로그인 화면으로 간다', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
+    tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '로그아웃' }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/api\/v1\/auth\/logout$/);
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ refreshToken: 'refresh-1' }));
+    expect(screen.getByRole('alertdialog', { name: '로그아웃했어요' })).toBeInTheDocument();
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+  });
+
   it('로그아웃 팝업에서 로그아웃을 누르면 토큰과 화면 데이터를 지우고 로그인 화면으로 가서 완료 팝업을 띄운다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
     tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
     const { queryClient } = renderSettings();
     await screen.findByRole('switch', { name: '푸시 알림 받기' });
