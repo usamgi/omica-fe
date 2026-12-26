@@ -1,6 +1,7 @@
 import {
   APP_CAMERA_USER_AGENT,
   APP_LOGIN_USER_AGENT,
+  APP_SESSION_USER_AGENT,
   APP_SHARE_USER_AGENT,
   APP_USER_AGENT,
 } from '@mission/shared';
@@ -16,6 +17,7 @@ import { isBrowserUrl } from '@/lib/browser-url';
 import { readStatusBarStyle } from '@/lib/status-bar-message';
 import { hasSocialLogin } from '@/login/social-login';
 import { useLoginBridge } from '@/login/use-login-bridge';
+import { useSessionBridge } from '@/session/use-session-bridge';
 import { useShareBridge } from '@/share/use-share-bridge';
 
 function readWebUrl() {
@@ -33,6 +35,7 @@ const USER_AGENT = [
   `${APP_USER_AGENT}/${Platform.OS}`,
   APP_CAMERA_USER_AGENT,
   APP_SHARE_USER_AGENT,
+  APP_SESSION_USER_AGENT,
   ...(hasSocialLogin ? [APP_LOGIN_USER_AGENT] : []),
 ].join(' ');
 
@@ -55,14 +58,16 @@ export default function WebScreen() {
     useCameraBridge(webViewRef, WEB_URL);
   const applyShareMessage = useShareBridge(webViewRef, WEB_URL);
   const applyLoginMessage = useLoginBridge(webViewRef, WEB_URL);
+  const applySessionMessage = useSessionBridge(webViewRef, WEB_URL);
 
-  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
+  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인, 토큰 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
     const style = readStatusBarStyle(nativeEvent.data);
     if (style) setStatusBarStyle(style);
     applyCameraMessage(nativeEvent);
     void applyShareMessage(nativeEvent);
     void applyLoginMessage(nativeEvent);
+    void applySessionMessage(nativeEvent);
   };
 
   /** 메모리가 부족해 OS가 웹만 종료하면 빈 화면이 남으므로 WebView를 새로 띄웁니다. */

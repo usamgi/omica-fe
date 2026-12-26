@@ -1,3 +1,5 @@
+import { hasAppSession, saveAppSession } from './app-session';
+
 const ACCESS_TOKEN_KEY = 'omica.accessToken';
 const REFRESH_TOKEN_KEY = 'omica.refreshToken';
 
@@ -6,23 +8,41 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+let appAccessToken: string | null = null;
+
+function clearLocalStorage() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
 /**
- * 로그인 토큰 보관함. access, refresh 토큰을 모두 localStorage에 둡니다.
+ * 로그인 토큰 보관함. 어디서 열렸는지에 따라 두는 곳이 다릅니다.
  *
  * @remarks
- * 프리런칭은 휴대폰 브라우저로 열어 네이티브 저장소가 없습니다. 새로고침이나 링크로 연 새 탭에서도
- * 재발급 없이 로그인이 이어지도록 localStorage에 둡니다. 브라우저를 닫아도 남고 페이지 스크립트가 읽을 수 있으므로,
- * 앱(보안 저장소)이나 httpOnly 쿠키로 옮길 때는 이 파일만 고칩니다.
+ * 앱(`hasAppSession`)에서는 refresh 토큰을 기기의 보안 저장소에 맡기고 access 토큰만 메모리에 둡니다. 페이지를 새로 열면 access 토큰이 사라지므로 앱에서 다시 받습니다.
+ * 브라우저와 이전 앱에서는 맡길 곳이 없어 둘 다 localStorage에 둡니다.
  */
 export const tokenStorage = {
-  getAccessToken: () => localStorage.getItem(ACCESS_TOKEN_KEY),
+  getAccessToken: () => (hasAppSession() ? appAccessToken : localStorage.getItem(ACCESS_TOKEN_KEY)),
+  /** 앱에서는 이전 앱이 남겨 아직 보안 저장소로 옮기지 않은 토큰만 나옵니다. */
   getRefreshToken: () => localStorage.getItem(REFRESH_TOKEN_KEY),
-  save(tokens: AuthTokens) {
-    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  save({ accessToken, refreshToken }: AuthTokens) {
+    if (hasAppSession()) {
+      appAccessToken = accessToken;
+      clearLocalStorage();
+      saveAppSession(refreshToken);
+      return;
+    }
+    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   },
+  /** 앱에서 access 토큰만 새로 받았을 때 씁니다. */
+  setAppAccessToken(accessToken: string) {
+    appAccessToken = accessToken;
+  },
+  /** 웹에 있는 토큰만 비웁니다. 앱에 맡긴 토큰은 `endAppSession`이 지웁니다. */
   clear() {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    appAccessToken = null;
+    clearLocalStorage();
   },
 };

@@ -1,3 +1,9 @@
+import {
+  endAppSession,
+  hasAppSession,
+  moveToAppSession,
+  renewAppSession,
+} from '@/shared/auth/app-session';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
 
 import type { ApiErrorCode } from './api-error-code';
@@ -153,38 +159,73 @@ export function setSessionExpiredHandler(handler: (() => void) | null) {
   onSessionExpired = handler;
 }
 
+/** 앱에 맡긴 refresh 토큰으로 새 access 토큰을 받습니다. 이전 앱이 웹에 남긴 토큰이 있으면 먼저 앱으로 옮깁니다. */
+async function renewFromApp(): Promise<ReissueResult> {
+  const leftover = tokenStorage.getRefreshToken();
+  if (leftover) {
+    if (!(await moveToAppSession(leftover))) return 'unavailable';
+    tokenStorage.clear();
+  }
+
+  const reply = await renewAppSession();
+  if (reply?.type === 'renewed') {
+    tokenStorage.setAppAccessToken(reply.accessToken);
+    return 'renewed';
+  }
+  if (reply?.type === 'expired') {
+    tokenStorage.clear();
+    return 'expired';
+  }
+  return 'unavailable';
+}
+
 /**
- * refresh 토큰으로 새 토큰을 받아 보관함에 넣습니다.
+ * 웹에 있는 refresh 토큰으로 새 토큰을 받아 보관함에 넣습니다.
  *
  * @remarks
- * 여러 요청이 한꺼번에 401을 받아도 재발급은 한 번만 보냅니다.
  * 보관함은 백엔드가 refresh 토큰을 거절(400, 401)했을 때만 비웁니다. 네트워크·서버 오류로 지우면 아직 쓸 수 있는 토큰을 잃습니다.
  * 그사이 다른 탭이 새 토큰을 넣었으면 지우지 않고 그 토큰을 씁니다. 탭들이 localStorage를 함께 쓰기 때문입니다.
  */
-function reissueTokens() {
-  reissuing ??= (async (): Promise<ReissueResult> => {
-    const refreshToken = tokenStorage.getRefreshToken();
-    if (!refreshToken) return 'expired';
-    try {
-      const response = await send('/api/v1/auth/reissue', {
-        method: 'POST',
-        body: { refreshToken },
-        auth: false,
-      });
-      tokenStorage.save(await readData<AuthTokens>(response));
-      return 'renewed';
-    } catch (error) {
-      if (tokenStorage.getRefreshToken() !== refreshToken) return 'renewed';
-      if (!(error instanceof ApiError) || error.code === 'NETWORK_ERROR' || error.status >= 500) {
-        return 'unavailable';
-      }
-      tokenStorage.clear();
-      return 'expired';
+async function reissueFromServer(): Promise<ReissueResult> {
+  const refreshToken = tokenStorage.getRefreshToken();
+  if (!refreshToken) return 'expired';
+  try {
+    const response = await send('/api/v1/auth/reissue', {
+      method: 'POST',
+      body: { refreshToken },
+      auth: false,
+    });
+    tokenStorage.save(await readData<AuthTokens>(response));
+    return 'renewed';
+  } catch (error) {
+    if (tokenStorage.getRefreshToken() !== refreshToken) return 'renewed';
+    if (!(error instanceof ApiError) || error.code === 'NETWORK_ERROR' || error.status >= 500) {
+      return 'unavailable';
     }
-  })().finally(() => {
+    tokenStorage.clear();
+    return 'expired';
+  }
+}
+
+/** 새 토큰을 받습니다. 여러 요청이 한꺼번에 401을 받아도 재발급은 한 번만 보냅니다. */
+function reissueTokens() {
+  reissuing ??= (hasAppSession() ? renewFromApp() : reissueFromServer()).finally(() => {
     reissuing = null;
   });
   return reissuing;
+}
+
+/**
+ * @description 이어서 쓸 로그인이 있는지 봅니다. 앱을 열었을 때 갈 화면을 정하는 데 씁니다.
+ *
+ * @remarks
+ * 앱에서는 토큰이 보안 저장소에 있어 앱에 물어봅니다. 네트워크 오류로 알 수 없으면 `true`입니다.
+ */
+export async function hasSession() {
+  if (!hasAppSession()) {
+    return Boolean(tokenStorage.getAccessToken() ?? tokenStorage.getRefreshToken());
+  }
+  return tokenStorage.getAccessToken() !== null || (await reissueTokens()) !== 'expired';
 }
 
 /**
@@ -194,6 +235,7 @@ function reissueTokens() {
  * 실패해도 알리지 않습니다. 기기의 토큰은 호출부가 지우므로 사용자는 그대로 로그아웃됩니다.
  */
 export function revokeSession() {
+  if (hasAppSession()) endAppSession();
   const refreshToken = tokenStorage.getRefreshToken();
   if (!refreshToken) return;
   send('/api/v1/auth/logout', {
@@ -219,14 +261,15 @@ export async function renewAfterUnauthorized(): Promise<ReissueResult> {
  * 백엔드 API를 부르고 응답의 `data`를 돌려줍니다. 실패하면 `ApiError`를 던집니다.
  *
  * @remarks
- * access 토큰이 없고 refresh 토큰만 남아 있으면 먼저 재발급받고 보냅니다.
+ * access 토큰이 없고 refresh 토큰만 남아 있거나 앱에 맡겨 두었으면 먼저 재발급받고 보냅니다.
  * 401이 오면 한 번 재발급하고 다시 보내고, 백엔드가 재발급을 거절하면 `setSessionExpiredHandler`로 정한 함수를 부릅니다.
  * 네트워크·서버 오류로 재발급하지 못하면 토큰을 남긴 채 401 `ApiError`만 던집니다.
  * 삭제처럼 본문 없는 204는 `undefined`를 돌려줍니다. 서버에 닿지 못했거나 시간 상한(기본 10초)이 지나면 `code`가 `NETWORK_ERROR`이고, `signal`로 취소하면 원래 취소 에러를 그대로 던집니다.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const needsAuth = options.auth !== false;
-  if (needsAuth && !tokenStorage.getAccessToken() && tokenStorage.getRefreshToken()) {
+  const canReissue = hasAppSession() || tokenStorage.getRefreshToken() !== null;
+  if (needsAuth && !tokenStorage.getAccessToken() && canReissue) {
     await reissueTokens();
   }
 

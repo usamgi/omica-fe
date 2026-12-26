@@ -10,7 +10,9 @@
 
 ## 토큰
 
-- 토큰은 `shared/auth/token-storage.ts`(localStorage)에만 둔다. 다른 저장소, 주소, 로그에 옮기지 않는다.
+- 토큰은 `shared/auth/token-storage.ts`에만 둔다. 다른 저장소, 주소, 로그에 옮기지 않는다.
+- 앱에서는 리프레시 토큰을 기기의 보안 저장소(`apps/mobile/src/session`)에 두고, 웹은 액세스 토큰만 메모리에 둔다. 브라우저와 이전 앱에서는 둘 다 localStorage에 둔다.
+- 앱은 리프레시 토큰을 웹에 돌려주지 않고, 백엔드 주소를 웹에서 받지 않는다. 둘 중 하나라도 하면 웹의 스크립트가 리프레시 토큰을 빼낼 수 있다.
 - 요청에 토큰을 붙이는 곳은 `apiFetch`와 실시간 연결(`services/home/home-stream.ts`)뿐이다. 저장소 업로드 주소(`photos/photo-storage.ts`)처럼 백엔드가 아닌 곳에는 `Authorization`을 붙이지 않는다.
 - localStorage는 같은 출처의 스크립트가 읽을 수 있다. 아래 "XSS" 항목이 토큰을 지키는 방법이기도 하다.
 
