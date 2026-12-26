@@ -7,7 +7,7 @@ import type { ReportTargetType } from '@/services/reports/report-types';
 import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
-import { useGoBack } from '@/shared/hooks/use-go-back';
+import { useGoBack, useIsFirstScreen } from '@/shared/hooks/use-go-back';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
@@ -113,6 +113,7 @@ export function GroupPhotoDetailPage() {
   const [hasOpened, setHasOpened] = useState(false);
   if (startIndex >= 0 && !hasOpened) setHasOpened(true);
   const goBack = useGoBack(`/groups/${groupId}`);
+  const isFirstScreen = useIsFirstScreen();
   useStatusBarStyle('light');
   const [today] = useState(() => toKstDayKey(Date.now()));
 
@@ -146,7 +147,7 @@ export function GroupPhotoDetailPage() {
       isPastMission={date < today}
       onBack={goBack}
       // 사진 상세를 닫고 카메라로 간다. 카메라에서 뒤로 가면 그룹 상세다
-      onShoot={() => navigate('/camera', { replace: true })}
+      onShoot={() => navigate('/camera', { replace: true, state: { isFirstScreen } })}
     />
   );
 }
