@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 
 import { AddGroupsPage } from './pages/camera/add-groups';
 import { CameraPage } from './pages/camera/CameraPage';
+import { DeleteAccountPage } from './pages/delete-account';
 import { GroupEmojiEditPage } from './pages/group-create/GroupEmojiEditPage';
 import { GroupEmojiPage } from './pages/group-create/GroupEmojiPage';
 import { GroupInvitePage } from './pages/group-create/GroupInvitePage';
@@ -52,6 +53,7 @@ export function App() {
               <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/terms/:termId" element={<TermDetailPage />} />
+              <Route path="/delete-account" element={<DeleteAccountPage />} />
               <Route path="/profile-setup" element={<ProfileSetupPage />} />
               <Route element={<TabLayout />}>
                 <Route path="/home" element={<HomePage />} />
