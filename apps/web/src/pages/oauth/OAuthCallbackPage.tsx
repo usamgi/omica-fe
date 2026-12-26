@@ -63,11 +63,12 @@ export function OAuthCallbackPage() {
       void navigate('/login', { replace: true });
     };
 
-    // 계정 추가 연동은 이미 로그인한 채로 다녀와서, 토큰은 그대로 두고 설정으로 돌아간다
+    // 계정 추가 연동은 이미 로그인한 채로 다녀와서, 토큰은 그대로 두고 설정으로 돌아간다.
+    // 소셜 로그인 페이지에서 새로 열린 화면이라, 뒤로 가기가 그 페이지로 가지 않게 첫 화면으로 표시한다
     if (linkResult) {
       const { message, hasCheck } = linkResultToast(linkResult, linkProvider, error);
       showToast(message, { hasCheck });
-      void navigate('/settings', { replace: true });
+      void navigate('/settings', { replace: true, state: { isFirstScreen: true } });
       return;
     }
 

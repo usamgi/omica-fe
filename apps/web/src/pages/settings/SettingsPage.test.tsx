@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, type MemoryRouterProps } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from '@/pages/login/LoginPage';
@@ -66,14 +66,16 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function renderSettings() {
+function renderSettings(
+  initialEntries: MemoryRouterProps['initialEntries'] = ['/profile', '/settings'],
+) {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/profile', '/settings']} initialIndex={1}>
+      <MemoryRouter initialEntries={initialEntries} initialIndex={initialEntries.length - 1}>
         <Routes>
           <Route path="/profile" element={<p>프로필 화면</p>} />
           <Route path="/settings" element={<SettingsPage />} />
@@ -106,6 +108,14 @@ describe('SettingsPage', () => {
 
   it('뒤로 가기를 누르면 들어오기 전 화면으로 돌아간다', async () => {
     renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('프로필 화면')).toBeInTheDocument();
+  });
+
+  it('소셜 계정 연동에서 돌아와 첫 화면으로 열렸으면 뒤로 가기로 프로필에 간다', async () => {
+    renderSettings([{ pathname: '/settings', state: { isFirstScreen: true } }]);
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
 

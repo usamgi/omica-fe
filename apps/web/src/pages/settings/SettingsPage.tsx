@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import type { LoginPageState } from '@/pages/login/login-state';
 import { useBlockedMembers } from '@/services/blocks/use-blocked-members';
 import { useEndSession } from '@/shared/auth/use-end-session';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { Dialog } from '@/shared/ui/dialog';
 import { ListCard, SettingsLinkRow } from '@/shared/ui/list-card';
 import { TopBar } from '@/shared/ui/top-bar';
@@ -27,6 +28,7 @@ export function SettingsPage() {
   const { data: blockedCount } = useBlockedMembers(countBlockedUsers);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
   const endSession = useEndSession();
+  const goBack = useGoBack('/profile');
 
   const logout = () => {
     // 로그아웃한 뒤 뒤로 가기로 설정에 돌아오지 않도록 기록을 바꿔 넘어간다
@@ -36,7 +38,7 @@ export function SettingsPage() {
 
   return (
     <main className="flex min-h-full flex-col gap-4 bg-grey-50 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <TopBar onBack={() => navigate(-1)} title="설정" />
+      <TopBar onBack={goBack} title="설정" />
       <div className="flex flex-col gap-4 px-4">
         <NotificationCard />
         <AccountCard />
