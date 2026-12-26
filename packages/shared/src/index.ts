@@ -14,6 +14,8 @@ export type {
   AppLoginRequest,
   AppLoginResult,
 } from './login-message';
+export { APP_PUSH_EVENT, APP_PUSH_USER_AGENT } from './push-message';
+export type { AppPushEvent, PushDeviceType, PushTokenRequest } from './push-message';
 export { PHOTO_ASPECT, PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from './photo-spec';
 export { APP_SESSION_EVENT, APP_SESSION_USER_AGENT } from './session-message';
 export type { AppSessionEvent, AppSessionRequest, AppSessionResult } from './session-message';

@@ -36,11 +36,14 @@ import { WithdrawDonePage, WithdrawPage } from './pages/settings/withdraw';
 import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
 import { TermsPage } from './pages/terms/TermsPage';
+import { useAppPushRegistration } from './services/notifications/use-app-push-registration';
 import { SessionExpiredRedirect } from './shared/auth/SessionExpiredRedirect';
 import { TabLayout } from './shared/ui/tab-layout';
 import { Toast } from './shared/ui/toast';
 
 export function App() {
+  useAppPushRegistration();
+
   return (
     <BrowserRouter>
       <SessionExpiredRedirect />

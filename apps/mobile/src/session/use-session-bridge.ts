@@ -5,6 +5,7 @@ import type { WebView } from 'react-native-webview';
 import { createSessionKeeper } from '@/lib/session-keeper';
 import { readSessionRequest } from '@/lib/session-message';
 import { isSameOrigin, webEventScript } from '@/lib/web-message';
+import { readPushToken } from '@/push/push-token';
 
 import { refreshTokenStore } from './refresh-token-store';
 
@@ -22,6 +23,8 @@ function readApiBaseUrl() {
 const sessionKeeper = createSessionKeeper({
   store: refreshTokenStore,
   apiBaseUrl: readApiBaseUrl(),
+  // 로그아웃하면서 권한을 묻지 않도록 이미 허용된 기기의 토큰만 읽는다
+  readPushToken: () => readPushToken(false),
 });
 
 /** WebView가 `onMessage`로 준 메시지와, 메시지를 보낸 페이지의 주소 */
