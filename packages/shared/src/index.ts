@@ -7,7 +7,7 @@
 export { APP_USER_AGENT } from './app-user-agent';
 export { APP_CAMERA_EVENT, APP_CAMERA_USER_AGENT } from './camera-message';
 export type { AppCameraEvent, CameraFacing, CameraFrame, CameraRequest } from './camera-message';
-export { APP_LOGIN_EVENT, APP_LOGIN_USER_AGENT } from './login-message';
+export { APP_APPLE_LOGIN_USER_AGENT, APP_LOGIN_EVENT, APP_LOGIN_USER_AGENT } from './login-message';
 export type {
   AppLoginEvent,
   AppLoginProvider,

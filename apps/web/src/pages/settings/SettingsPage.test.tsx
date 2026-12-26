@@ -254,6 +254,17 @@ describe('SettingsPage', () => {
       expect(redirectTo).not.toHaveBeenCalled();
     });
 
+    it('iOS 앱에서 연결된 애플 계정을 해제할 수 있다', async () => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, { ...KAKAO, provider: 'APPLE' }]);
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '애플 계정 해제' }));
+      await userEvent.click(screen.getByRole('button', { name: '해제' }));
+
+      await waitFor(() => expect(servDeleteSocialAccount).toHaveBeenCalledWith('apple'));
+    });
+
     it('iOS 앱에서 애플 연동을 누르면 아직 준비 중이라고 알린다', async () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();

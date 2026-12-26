@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { getSocialLinkUrl } from '@/shared/api/auth-api';
-import type { ServerSocialProvider } from '@/shared/auth/social-provider';
+import type { WebSocialProvider } from '@/shared/auth/social-provider';
 import { redirectTo } from '@/shared/lib/redirect-to';
 
 import { servCreateLinkToken } from './member-services';
@@ -15,7 +15,7 @@ import { servCreateLinkToken } from './member-services';
  */
 export function useLinkSocialAccount() {
   return useMutation({
-    mutationFn: async (provider: ServerSocialProvider) => {
+    mutationFn: async (provider: WebSocialProvider) => {
       const { linkToken } = await servCreateLinkToken();
       redirectTo(getSocialLinkUrl(provider, linkToken));
     },

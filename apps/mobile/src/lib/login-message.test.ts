@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isKakaoCancel, readLoginRequest } from './login-message';
 
 describe('readLoginRequest', () => {
-  it.each(['kakao', 'google'])('%s 로그인 요청을 session과 함께 돌려준다', (provider) => {
+  it.each(['kakao', 'google', 'apple'])('%s 로그인 요청을 session과 함께 돌려준다', (provider) => {
     const request = { type: 'social-login', session: 's1', provider };
 
     expect(readLoginRequest(JSON.stringify(request))).toEqual(request);
@@ -15,7 +15,7 @@ describe('readLoginRequest', () => {
 
   it('모르는 공급자이거나 공급자가 없으면 무시한다', () => {
     expect(
-      readLoginRequest('{"type":"social-login","session":"s1","provider":"apple"}'),
+      readLoginRequest('{"type":"social-login","session":"s1","provider":"naver"}'),
     ).toBeNull();
     expect(readLoginRequest('{"type":"social-login","session":"s1"}')).toBeNull();
   });

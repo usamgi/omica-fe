@@ -1,18 +1,26 @@
 import type { AppLoginProvider, AppLoginResult } from '@mission/shared';
 
+import { Platform } from 'react-native';
+
 import { isKakaoCancel } from '@/lib/login-message';
 
 const KAKAO_APP_KEY = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
-/** SDK 키가 모두 들어간 빌드인지. 조건은 `app.config.ts`가 SDK를 설정하는 조건과 같아야 합니다. */
+/** 카카오, 구글 SDK 키가 모두 들어간 빌드인지. 조건은 `app.config.ts`가 SDK를 설정하는 조건과 같아야 합니다. */
 export const hasSocialLogin = Boolean(
   KAKAO_APP_KEY && GOOGLE_IOS_CLIENT_ID && GOOGLE_WEB_CLIENT_ID,
 );
 
+/** Apple은 iOS에 들어 있는 로그인이라 키가 필요 없습니다. */
+export const hasAppleLogin = Platform.OS === 'ios';
+
 // SDK를 파일 위에서 import하면 SDK가 없는 이전 개발 빌드가 켜지자마자 죽는다
 async function loginWithKakao(): Promise<AppLoginResult> {
+  // 카카오 라이브러리는 Android에 자기 예제 앱의 키를 기본값으로 넣어 둬서, 막지 않으면 남의 카카오 앱으로 로그인한다
+  if (!hasSocialLogin) return { type: 'failed', provider: 'kakao' };
+
   const { login } = await import('@react-native-seoul/kakao-login');
   try {
     const { accessToken } = await login();
@@ -26,6 +34,8 @@ async function loginWithKakao(): Promise<AppLoginResult> {
 }
 
 async function loginWithGoogle(): Promise<AppLoginResult | null> {
+  if (!hasSocialLogin) return { type: 'failed', provider: 'google' };
+
   const { GoogleSignin, isErrorWithCode, statusCodes } =
     await import('@react-native-google-signin/google-signin');
   GoogleSignin.configure({ iosClientId: GOOGLE_IOS_CLIENT_ID, webClientId: GOOGLE_WEB_CLIENT_ID });
@@ -44,6 +54,28 @@ async function loginWithGoogle(): Promise<AppLoginResult | null> {
   }
 }
 
+async function loginWithApple(): Promise<AppLoginResult> {
+  const { AppleAuthenticationScope, signInAsync } = await import('expo-apple-authentication');
+  try {
+    const { identityToken, authorizationCode } = await signInAsync({
+      requestedScopes: [AppleAuthenticationScope.EMAIL],
+    });
+    if (!identityToken || !authorizationCode) throw new Error('Apple이 토큰을 주지 않았다');
+    return { type: 'success', provider: 'apple', identityToken, authorizationCode };
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_REQUEST_CANCELED') {
+      return { type: 'cancelled', provider: 'apple' };
+    }
+    throw error;
+  }
+}
+
+const LOGINS: Record<AppLoginProvider, () => Promise<AppLoginResult | null>> = {
+  kakao: loginWithKakao,
+  google: loginWithGoogle,
+  apple: loginWithApple,
+};
+
 /**
  * @description 공급자의 네이티브 SDK로 로그인하고 웹에 알릴 결과를 돌려줍니다.
  *
@@ -51,11 +83,8 @@ async function loginWithGoogle(): Promise<AppLoginResult | null> {
  * @internal
  */
 export async function loginWithSdk(provider: AppLoginProvider): Promise<AppLoginResult | null> {
-  // 카카오 라이브러리는 Android에 자기 예제 앱의 키를 기본값으로 넣어 둬서, 막지 않으면 남의 카카오 앱으로 로그인한다
-  if (!hasSocialLogin) return { type: 'failed', provider };
-
   try {
-    return await (provider === 'kakao' ? loginWithKakao() : loginWithGoogle());
+    return await LOGINS[provider]();
   } catch (error) {
     console.warn(`${provider} 로그인 실패`, error);
     return { type: 'failed', provider };

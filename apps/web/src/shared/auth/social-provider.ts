@@ -10,10 +10,10 @@ export const SOCIAL_PROVIDER_NAMES: Record<SocialProvider, string> = {
   apple: '애플',
 };
 
-/** 백엔드에 로그인·연동 API가 있는 공급자. 백엔드에 Apple이 생기면 여기서 `Exclude`를 푼다 */
-export type ServerSocialProvider = Exclude<SocialProvider, 'apple'>;
+/** 웹 페이지를 옮겨 로그인하고 연동할 수 있는 공급자. Apple은 백엔드에 앱 로그인 API만 있다 */
+export type WebSocialProvider = Exclude<SocialProvider, 'apple'>;
 
-export function isServerSocialProvider(provider: SocialProvider): provider is ServerSocialProvider {
+export function isWebSocialProvider(provider: SocialProvider): provider is WebSocialProvider {
   return provider !== 'apple';
 }
 

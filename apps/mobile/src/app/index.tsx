@@ -1,4 +1,5 @@
 import {
+  APP_APPLE_LOGIN_USER_AGENT,
   APP_CAMERA_USER_AGENT,
   APP_LOGIN_USER_AGENT,
   APP_SESSION_USER_AGENT,
@@ -15,7 +16,7 @@ import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
 import { readStatusBarStyle } from '@/lib/status-bar-message';
-import { hasSocialLogin } from '@/login/social-login';
+import { hasAppleLogin, hasSocialLogin } from '@/login/social-login';
 import { useLoginBridge } from '@/login/use-login-bridge';
 import { useSessionBridge } from '@/session/use-session-bridge';
 import { useShareBridge } from '@/share/use-share-bridge';
@@ -30,13 +31,14 @@ function readWebUrl() {
 
 const WEB_URL = readWebUrl();
 
-/** 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)과 앱이 가진 네이티브 기능을 고르게 합니다. */
+/** 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 앱이 가진 네이티브 기능을 고르게 합니다. */
 const USER_AGENT = [
   `${APP_USER_AGENT}/${Platform.OS}`,
   APP_CAMERA_USER_AGENT,
   APP_SHARE_USER_AGENT,
   APP_SESSION_USER_AGENT,
   ...(hasSocialLogin ? [APP_LOGIN_USER_AGENT] : []),
+  ...(hasAppleLogin ? [APP_APPLE_LOGIN_USER_AGENT] : []),
 ].join(' ');
 
 /**

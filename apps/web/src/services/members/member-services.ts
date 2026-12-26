@@ -1,6 +1,6 @@
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
-import type { ServerSocialProvider } from '@/shared/auth/social-provider';
+import type { SocialProvider } from '@/shared/auth/social-provider';
 
 import type {
   LinkTokenResponse,
@@ -136,7 +136,7 @@ export function servCreateLinkToken() {
  * @param provider 끊을 공급자
  * @public
  */
-export function servDeleteSocialAccount(provider: ServerSocialProvider) {
+export function servDeleteSocialAccount(provider: SocialProvider) {
   return apiFetch<void>(`/api/v1/members/me/social-accounts/${encodeURIComponent(provider)}`, {
     method: 'DELETE',
   });

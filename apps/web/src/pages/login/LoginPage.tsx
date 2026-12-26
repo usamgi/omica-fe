@@ -1,17 +1,12 @@
 import { useLocation, useNavigate } from 'react-router';
 
-import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { getSocialLoginUrl } from '@/shared/api/auth-api';
-import {
-  isProviderVisible,
-  isServerSocialProvider,
-  type SocialProvider,
-} from '@/shared/auth/social-provider';
+import { isWebSocialProvider, type SocialProvider } from '@/shared/auth/social-provider';
 import { redirectTo } from '@/shared/lib/redirect-to';
 import { OmicaLogoIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 
-import { hasAppLogin } from './app-login';
+import { hasAppleLogin, hasAppLogin } from './app-login';
 import type { LoginPageState } from './login-state';
 import { OnboardingCarousel } from './onboarding/OnboardingCarousel';
 import { SocialLoginButtons } from './SocialLoginButtons';
@@ -22,7 +17,7 @@ import { useAppLogin } from './use-app-login';
  *
  * @remarks
  * 카카오, Google을 누르면 앱에서는 네이티브 SDK로 로그인하고, 브라우저와 이전 앱에서는 백엔드 소셜 로그인으로 넘어갔다가 `/oauth/callback`으로 돌아옵니다.
- * Apple은 아직 연동하지 않아 약관 동의로만 넘어갑니다. 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을, 이메일을 받지 못해 돌아오면 이메일 동의 안내 팝업을 띄웁니다.
+ * Apple은 네이티브 로그인이 있는 iOS 앱에서만 보입니다. 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을, 이메일을 받지 못해 돌아오면 이메일 동의 안내 팝업을 띄웁니다.
  * @name LoginPage
  */
 export function LoginPage() {
@@ -32,9 +27,7 @@ export function LoginPage() {
   const loginInApp = useAppLogin();
 
   const login = (provider: SocialProvider) => {
-    if (!isServerSocialProvider(provider)) {
-      void navigate('/terms', { state: TERMS_FROM_LOGIN_STATE });
-    } else if (hasAppLogin(navigator.userAgent)) {
+    if (!isWebSocialProvider(provider) || hasAppLogin(navigator.userAgent)) {
       loginInApp(provider);
     } else {
       redirectTo(getSocialLoginUrl(provider));
@@ -52,10 +45,7 @@ export function LoginPage() {
       <div className="min-h-0 flex-1">
         <OnboardingCarousel />
       </div>
-      <SocialLoginButtons
-        showApple={isProviderVisible('apple', navigator.userAgent)}
-        onLogin={login}
-      />
+      <SocialLoginButtons showApple={hasAppleLogin(navigator.userAgent)} onLogin={login} />
       <Dialog
         isOpen={pageState?.isLoggedOut === true}
         onClose={closeDialog}
