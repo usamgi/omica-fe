@@ -19,11 +19,11 @@ export function Toast() {
       <div
         aria-hidden
         style={{ bottom: `calc(env(safe-area-inset-bottom) + ${bottomOffset}px)` }}
-        className={`pointer-events-none fixed left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-grey-900 py-2.5 pr-4 pl-3.5 whitespace-nowrap inset-ring inset-ring-grey-600 transition-[opacity,translate,scale] duration-[320ms,380ms,380ms] ease-[ease,var(--ease-bounce),var(--ease-bounce)] ${isOpen ? 'opacity-100' : 'translate-y-4 scale-96 opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100'}`}
+        className={`pointer-events-none fixed left-1/2 z-50 flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1.5 rounded-3xl bg-grey-900 py-2.5 pr-4 pl-3.5 inset-ring inset-ring-grey-600 transition-[opacity,translate,scale] duration-[320ms,380ms,380ms] ease-[ease,var(--ease-bounce),var(--ease-bounce)] ${isOpen ? 'opacity-100' : 'translate-y-4 scale-96 opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100'}`}
       >
-        {hasCheck ? <CheckIcon className="size-4 text-salmon-600" /> : null}
-        {hasError ? <ErrorIcon className="size-4 text-red-500" /> : null}
-        <span className="text-body-s-semibold text-white">{message}</span>
+        {hasCheck ? <CheckIcon className="size-4 shrink-0 text-salmon-600" /> : null}
+        {hasError ? <ErrorIcon className="size-4 shrink-0 text-red-500" /> : null}
+        <span className="text-body-s-semibold break-keep text-white">{message}</span>
       </div>
     </>
   );
