@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { HomeBoard } from './home-types';
+import type { HomeBoard } from '@/pages/home/home-types';
+
 import { isSentShotOfDay, withSentShot } from './with-sent-shot';
 
 const BOARD: HomeBoard = {

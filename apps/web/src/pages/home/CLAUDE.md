@@ -25,10 +25,8 @@ home/
 ├── shared-groups-message.ts  # "대학 동기방 외 3곳에 올렸어요" 알림 문구
 ├── photo-detail-path.ts      # 누른 사진의 상세 주소 (순수 함수)
 ├── is-motion-reduced.ts      # 움직임 줄이기 설정. 홈의 Web Animations 모션이 함께 쓴다
-├── use-sent-shot-landing.ts  # 촬영 화면에서 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
 ├── use-home-overlay.ts       # 홈 위의 창(그룹 추가, 그룹 고르기)을 방문 기록에 쌓아 뒤로 가기로 닫는다
 ├── use-departing-photos.ts   # 친구가 지운 사진을 사라지는 모션 동안 남겨 둔다
-├── with-sent-shot.ts         # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
 ├── board/                    # 프레임 보드. index.ts로 Board, BoardViewport, boardRange만 내보낸다
 │   ├── Board.tsx             # 칸 배치와 칸 종류 고르기, 내 칸, 초대 칸, 덮개 물결 지연
 │   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개는 shared/ui/locked-photo-cover), 친구 초대
@@ -40,6 +38,13 @@ home/
 │   ├── board-physics.ts      # 고리에 맞춘 이동 한계와 가장 작은 배율, 고무줄, 기준점 확대, 관성 감쇠 (순수 함수)
 │   ├── board-layout.ts       # 61칸 좌표와 나선 순서, 친구 사진 자리, 초대 칸 규칙, 그리는 고리(boardRange) (순수 함수)
 │   └── add-arrival.ts        # 새 사진을 맨 앞에 넣고 60장을 넘으면 가장 오래된 것을 뺀다
+├── day-change/               # 자정에 날짜가 바뀔 때. index.ts로 훅 셋을 내보낸다
+│   ├── use-midnight-refresh.ts # 한국 시간 자정에 홈 보드와 오늘 미션을 다시 읽는다
+│   ├── use-waits-for-today.ts  # 캐시의 보드가 지난 날 것이면 한 번 다시 받는 동안 기다리게 한다
+│   └── use-day-change-count.ts # 새 날 보드가 온 횟수. 단어 카드와 인트로를 다시 튼다
+├── sent-shot/                # 촬영 화면에서 보낸 사진. index.ts로 useSentShotLanding만 내보낸다
+│   ├── use-sent-shot-landing.ts # 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
+│   └── with-sent-shot.ts     # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
 ├── today-word/               # 오늘의 키워드 카드. index.ts로 TodayWord와 TodayWordHandle 타입만 내보낸다
 │   ├── TodayWord.tsx         # 펼친 카드와 접힌 칩 두 모양
 │   ├── use-fold.ts           # 접기와 펼치기, 판을 끄는 동안 숨는 상태, 포커스 이동
