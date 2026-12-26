@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 
 import { revokeSession } from '@/shared/api/api-fetch';
+import { stopAppPush } from '@/shared/push/app-push';
 import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 
 import { tokenStorage } from './token-storage';
@@ -18,6 +19,7 @@ export function useEndSession() {
 
   return () => {
     revokeSession();
+    stopAppPush();
     tokenStorage.clear();
     queryClient.clear();
     recentEmojiStorage.clear();

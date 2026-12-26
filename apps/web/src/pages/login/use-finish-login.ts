@@ -8,6 +8,7 @@ import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
 import { useTermsAgreementStore } from '@/pages/terms/terms-store';
 import type { LoginResult } from '@/shared/api/auth-api';
 import { tokenStorage } from '@/shared/auth/token-storage';
+import { requestAppPushToken } from '@/shared/push/app-push';
 import { useTodayShotStore } from '@/shared/stores/today-shot';
 
 function resetStores() {
@@ -32,6 +33,7 @@ export function useFinishLogin() {
     queryClient.clear();
     resetStores();
     tokenStorage.save({ accessToken, refreshToken });
+    requestAppPushToken(true);
 
     if (isNewMember) {
       void navigate('/terms', { replace: true, state: TERMS_FROM_LOGIN_STATE });

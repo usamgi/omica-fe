@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 
 import { getErrorMessage, isRetryableError } from '@/shared/api/error-message';
@@ -8,6 +9,7 @@ import { useHomeRealtime } from '@/services/home/use-home-realtime';
 import { useMarkTodayMissionSeen } from '@/services/missions/use-mark-today-mission-seen';
 import { useTodayMission } from '@/services/missions/use-today-mission';
 import { useHasUnreadNotification } from '@/services/notifications/use-has-unread-notification';
+import { refreshAppPushToken } from '@/shared/push/app-push';
 import { useToast } from '@/shared/ui/toast';
 
 import { arrivalMessage } from './arrival-message';
@@ -55,6 +57,7 @@ function ServerHome() {
   const waitsForToday = useWaitsForToday(data?.board.missionDate, refetch);
 
   useMidnightRefresh();
+  useEffect(refreshAppPushToken, []);
   useHomeRealtime((authorName) => {
     if (!data?.mission) return;
 

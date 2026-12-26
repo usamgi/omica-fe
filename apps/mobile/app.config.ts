@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { withPodfileProperties } from 'expo/config-plugins';
 
@@ -12,14 +15,53 @@ function withoutIosNetworkInspector(config: ExpoConfig): ExpoConfig {
 }
 
 /**
+ * 푸시(FCM)에 필요한 Firebase 설정을 더합니다.
+ * EAS 빌드는 파일 환경변수(`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`)로, 로컬 빌드는 이 폴더의 파일로 받습니다. 두 파일은 커밋하지 않습니다.
+ * 파일이 없으면 Firebase 플러그인이 prebuild를 멈추므로 둘 다 있을 때만 넣습니다. 앱은 `src/push/push-token.ts`의 `hasPush`로 같은 조건을 봅니다.
+ */
+function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
+  const androidFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
+  const iosFile = process.env.GOOGLE_SERVICE_INFO_PLIST ?? './GoogleService-Info.plist';
+  if (
+    !existsSync(resolve(projectRoot, androidFile)) ||
+    !existsSync(resolve(projectRoot, iosFile))
+  ) {
+    return config;
+  }
+
+  const backgroundModes = (config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? [];
+  return {
+    ...config,
+    ios: {
+      ...config.ios,
+      googleServicesFile: iosFile,
+      // SDK 51부터 Expo가 알림 권한 항목을 늘 넣지 않아 직접 넣는다
+      entitlements: { ...config.ios?.entitlements, 'aps-environment': 'production' },
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        UIBackgroundModes: [...backgroundModes, 'remote-notification'],
+      },
+    },
+    android: { ...config.android, googleServicesFile: androidFile },
+    plugins: [
+      ...(config.plugins ?? []),
+      '@react-native-firebase/app',
+      '@react-native-firebase/messaging',
+      // React Native Firebase(v27)는 iOS에서 dynamic 프레임워크가 필요하다. static이면 pod install이 실패한다
+      ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+    ],
+  };
+}
+
+/**
  * `app.json`에 소셜 로그인 SDK 설정을 더합니다.
  * 키가 없으면 SDK 플러그인이 prebuild를 멈추므로, 키가 모두 있을 때만 넣습니다. 조건은 `src/login/social-login.ts`의 `hasSocialLogin`과 같아야 합니다.
  */
-export default function appConfig({ config }: ConfigContext): ExpoConfig {
+export default function appConfig({ config, projectRoot }: ConfigContext): ExpoConfig {
   const kakaoAppKey = process.env.EXPO_PUBLIC_KAKAO_NATIVE_APP_KEY;
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  const baseConfig = config as ExpoConfig;
+  const baseConfig = withPush(config as ExpoConfig, projectRoot);
 
   if (!kakaoAppKey || !googleIosClientId || !googleWebClientId) return baseConfig;
 

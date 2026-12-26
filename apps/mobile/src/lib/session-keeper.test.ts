@@ -118,6 +118,36 @@ describe('createSessionKeeper', () => {
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBe('{"refreshToken":"refresh-2"}');
   });
 
+  it('푸시 토큰이 있으면 로그아웃할 때 함께 보내 이 기기의 푸시 등록도 지우게 한다', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const keeper = createSessionKeeper({
+      store,
+      apiBaseUrl: 'https://api.test',
+      readPushToken: () => Promise.resolve('fcm-1'),
+    });
+
+    await keeper.end();
+
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
+      '{"refreshToken":"refresh-1","fcmToken":"fcm-1"}',
+    );
+    expect(stored).toBeNull();
+  });
+
+  it('푸시 토큰을 읽지 못해도 로그아웃은 보낸다', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const keeper = createSessionKeeper({
+      store,
+      apiBaseUrl: 'https://api.test',
+      readPushToken: () => Promise.reject(new Error('토큰을 받지 못함')),
+    });
+
+    await keeper.end();
+
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe('{"refreshToken":"refresh-1"}');
+    expect(stored).toBeNull();
+  });
+
   it('로그아웃 응답을 기다리지 않고 다음 로그인을 저장한다', async () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
     const keeper = createKeeper();
