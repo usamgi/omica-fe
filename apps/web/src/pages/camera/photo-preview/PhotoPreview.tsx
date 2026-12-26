@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 
 import { VIEWFINDER } from '@/pages/camera/viewfinder';
-import { useKeyboardHeight } from '@/shared/hooks/use-keyboard-height';
 
 import { CaptionInput } from './CaptionInput';
 import { photoRaise } from './photo-offset';
+import { useCaptionKeyboard } from './use-caption-keyboard';
 
 interface PhotoPreviewProps {
   /** 방금 찍은 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
@@ -26,7 +26,7 @@ interface PhotoPreviewProps {
  * @name PhotoPreview
  */
 export function PhotoPreview({ photoUrl, caption, onCaptionChange, onDone }: PhotoPreviewProps) {
-  const keyboardHeight = useKeyboardHeight();
+  const keyboardHeight = useCaptionKeyboard();
   const rootRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
@@ -37,12 +37,8 @@ export function PhotoPreview({ photoUrl, caption, onCaptionChange, onDone }: Pho
     const photo = photoRef.current;
     if (!root || !slot || !photo) return;
 
-    const top = slot.getBoundingClientRect().top;
-    const raise = photoRaise(
-      { top, bottom: top + photo.offsetHeight },
-      window.innerHeight,
-      keyboardHeight,
-    );
+    const photoBottom = slot.getBoundingClientRect().top + photo.offsetHeight;
+    const raise = photoRaise(photoBottom, document.documentElement.clientHeight, keyboardHeight);
 
     photo.style.translate = `0 ${-raise}px`;
     root.toggleAttribute('data-raised', raise > 0);
