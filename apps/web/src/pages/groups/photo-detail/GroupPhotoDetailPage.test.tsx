@@ -16,6 +16,7 @@ import {
 } from '@/services/photos/photo-services';
 import { servCreateReport } from '@/services/reports/report-services';
 import { ApiError } from '@/shared/api/api-fetch';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 
 import { GroupPhotoDetailPage } from './GroupPhotoDetailPage';
 import { getMockGroupPhotos } from './mock/group-photos';
@@ -86,6 +87,7 @@ beforeEach(() => {
 
 afterEach(() => {
   dataState.override = null;
+  recentEmojiStorage.clear();
   vi.useRealTimers();
 });
 
@@ -392,6 +394,43 @@ describe('GroupPhotoDetailPage', () => {
     );
     expect(currentSlide()).toHaveTextContent('🐶');
     expect(screen.getByText('내 이모티콘 2 / 5')).toBeInTheDocument();
+  });
+
+  it('붙인 이모티콘은 다음에 시트를 열면 최근 탭 왼쪽 위에 나온다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    const sheet = screen.getByRole('dialog', { name: '이모티콘 더보기' });
+    const firstInSheet = () => within(sheet).getAllByRole('button', { name: /붙이기$/ })[0];
+    expect(firstInSheet()).toHaveAccessibleName('😍 붙이기');
+    await user.click(within(sheet).getByRole('button', { name: '동물' }));
+
+    await user.click(within(sheet).getByRole('button', { name: '🐶 붙이기' }));
+    await waitFor(() => expect(currentSlide()).toHaveTextContent('🐶'));
+    await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    // 닫고 0.3초 안에 다시 열면 보던 탭이 남아 있으므로 최근 탭을 직접 고른다
+    await user.click(within(sheet).getByRole('button', { name: '최근' }));
+
+    const names = within(sheet)
+      .getAllByRole('button', { name: /붙이기$/ })
+      .slice(0, 3)
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toEqual(['🔥 붙이기', '🐶 붙이기', '😍 붙이기']);
+  });
+
+  it('한도가 차서 붙이지 못한 이모티콘은 최근에 넣지 않는다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    const fire = screen.getByRole('button', { name: '🔥 붙이기' });
+    for (let i = 0; i < 4; i += 1) await user.click(fire);
+
+    await user.click(screen.getByRole('button', { name: '😂 붙이기' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '이모티콘은 한 사진에 5개까지 붙일 수 있어요',
+    );
+    expect(recentEmojiStorage.read()).toEqual(['🔥']);
   });
 
   it('시트 제목을 누르면 아무것도 붙이지 않고 닫힌다', async () => {

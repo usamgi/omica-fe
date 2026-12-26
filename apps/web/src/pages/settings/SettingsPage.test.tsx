@@ -18,6 +18,7 @@ import { servGetBlockedMembers } from '@/services/blocks/block-services';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
 import { tokenStorage } from '@/shared/auth/token-storage';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 import { redirectTo } from '@/shared/lib/redirect-to';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
@@ -368,6 +369,17 @@ describe('SettingsPage', () => {
     expect(tokenStorage.getRefreshToken()).toBeNull();
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
     expect(servGetNotificationSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('로그아웃하면 이 기기의 최근 쓴 이모티콘도 지운다', async () => {
+    recentEmojiStorage.record('🔥');
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '로그아웃' }));
+
+    expect(recentEmojiStorage.read()).toEqual([]);
   });
 
   it('탈퇴하기를 누르면 회원 탈퇴 화면으로 간다', async () => {
