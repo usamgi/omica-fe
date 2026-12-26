@@ -76,7 +76,7 @@ export function EmojiDock({
         </p>
       )}
       <div
-        className={`flex h-15 items-center justify-between rounded-[1.875rem] p-2 ${GLASS} transition-opacity duration-200 ${isFull ? 'opacity-40' : ''}`}
+        className={`pointer-events-auto flex h-15 items-center justify-between rounded-[1.875rem] p-2 ${GLASS} transition-opacity duration-200 ${isFull ? 'opacity-40' : ''}`}
       >
         {RECENT_EMOJIS.map((emoji) => (
           <button
