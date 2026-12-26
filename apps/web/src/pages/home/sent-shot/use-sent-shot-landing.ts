@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import type { HomeBoard } from '@/pages/home/home-types';
 import { useTodayShotStore } from '@/shared/stores/today-shot';
 
-import type { HomeBoard } from './home-types';
 import { isSentShotOfDay, withSentShot } from './with-sent-shot';
 
 /**
