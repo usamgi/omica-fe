@@ -11,28 +11,33 @@ import { redirectTo } from '@/shared/lib/redirect-to';
 import { OmicaLogoIcon } from '@/shared/icons';
 import { Dialog } from '@/shared/ui/dialog';
 
+import { hasAppLogin } from './app-login';
 import type { LoginPageState } from './login-state';
 import { OnboardingCarousel } from './onboarding/OnboardingCarousel';
 import { SocialLoginButtons } from './SocialLoginButtons';
+import { useAppLogin } from './use-app-login';
 
 /**
  * @description 스플래시 다음에 오는 로그인 화면. 위에 로고, 가운데에 소개 슬라이드, 아래에 로그인 버튼을 둡니다.
  *
  * @remarks
- * 카카오, Google을 누르면 백엔드 소셜 로그인으로 넘어갔다가 `/oauth/callback`으로 돌아옵니다.
- * Apple은 백엔드에 아직 없어 약관 동의로만 넘어갑니다. 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을, 이메일을 받지 못해 돌아오면 이메일 동의 안내 팝업을 띄웁니다.
+ * 카카오, Google을 누르면 앱에서는 네이티브 SDK로 로그인하고, 브라우저와 이전 앱에서는 백엔드 소셜 로그인으로 넘어갔다가 `/oauth/callback`으로 돌아옵니다.
+ * Apple은 아직 연동하지 않아 약관 동의로만 넘어갑니다. 설정에서 로그아웃하고 넘어오면 로그아웃 완료 팝업을, 이메일을 받지 못해 돌아오면 이메일 동의 안내 팝업을 띄웁니다.
  * @name LoginPage
  */
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const pageState = location.state as LoginPageState | null;
+  const loginInApp = useAppLogin();
 
   const login = (provider: SocialProvider) => {
-    if (isServerSocialProvider(provider)) {
-      redirectTo(getSocialLoginUrl(provider));
-    } else {
+    if (!isServerSocialProvider(provider)) {
       void navigate('/terms', { state: TERMS_FROM_LOGIN_STATE });
+    } else if (hasAppLogin(navigator.userAgent)) {
+      loginInApp(provider);
+    } else {
+      redirectTo(getSocialLoginUrl(provider));
     }
   };
 

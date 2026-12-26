@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import { FROM_INVITE_LINK_STATE } from '@/pages/group-join/invite-code';
-import { pendingInvite } from '@/pages/group-join/pending-invite';
+import { LOGIN_CANCELLED_MESSAGE, LOGIN_FAILED_MESSAGE } from '@/pages/login/login-notice';
 import type { LoginPageState } from '@/pages/login/login-state';
-import { TERMS_FROM_LOGIN_STATE } from '@/pages/terms/from-login';
+import { useFinishLogin } from '@/pages/login/use-finish-login';
 import { exchangeLoginCode } from '@/shared/api/auth-api';
 import {
   SOCIAL_PROVIDER_NAMES,
   toSocialProvider,
   type SocialProvider,
 } from '@/shared/auth/social-provider';
-import { tokenStorage } from '@/shared/auth/token-storage';
 import { useToast } from '@/shared/ui/toast';
 
 /** 백엔드가 소셜 로그인 뒤 일회용 코드를 붙여 돌려보내는 쿼리 이름 */
@@ -40,12 +38,13 @@ function linkResultToast(result: string, provider: SocialProvider | null, error:
 /**
  * @description 소셜 로그인을 마치고 돌아오는 화면. 주소의 일회용 코드를 토큰으로 바꾼 뒤 다음 화면으로 보냅니다.
  *
- * @remarks 설정에서 계정을 더 연결하고 돌아왔으면(`linkResult`) 결과를 토스트로 알리고 설정으로 돌아갑니다. 로그인이면 새 회원은 약관 동의로, 기존 회원은 홈으로 갑니다. 초대 링크로 들어와 로그인했으면 홈 대신 그룹 참여 확인으로 갑니다. 실패하면 이유를 토스트로 알리고 로그인으로 돌아가며, 이메일을 받지 못했으면 토스트 대신 로그인 화면의 팝업으로 안내합니다.
+ * @remarks 설정에서 계정을 더 연결하고 돌아왔으면(`linkResult`) 결과를 토스트로 알리고 설정으로 돌아갑니다. 로그인했으면 다음 화면은 `useFinishLogin`이 정합니다. 실패하면 이유를 토스트로 알리고 로그인으로 돌아가며, 이메일을 받지 못했으면 토스트 대신 로그인 화면의 팝업으로 안내합니다.
  * @name OAuthCallbackPage
  */
 export function OAuthCallbackPage() {
   const navigate = useNavigate();
   const showToast = useToast();
+  const finishLogin = useFinishLogin();
   const [searchParams] = useSearchParams();
   const code = searchParams.get(LOGIN_CODE_PARAM);
   const error = searchParams.get(ERROR_PARAM);
@@ -58,7 +57,7 @@ export function OAuthCallbackPage() {
     if (hasExchanged.current) return;
     hasExchanged.current = true;
 
-    const failLogin = (message = '로그인하지 못했어요. 다시 시도해 주세요') => {
+    const failLogin = (message = LOGIN_FAILED_MESSAGE) => {
       showToast(message, { hasCheck: false });
       void navigate('/login', { replace: true });
     };
@@ -79,7 +78,7 @@ export function OAuthCallbackPage() {
     }
 
     if (error === ACCESS_DENIED_ERROR) {
-      failLogin('로그인을 취소했어요');
+      failLogin(LOGIN_CANCELLED_MESSAGE);
       return;
     }
 
@@ -89,21 +88,9 @@ export function OAuthCallbackPage() {
     }
 
     exchangeLoginCode(code)
-      .then(({ accessToken, refreshToken, isNewMember }) => {
-        tokenStorage.save({ accessToken, refreshToken });
-        if (isNewMember) {
-          void navigate('/terms', { replace: true, state: TERMS_FROM_LOGIN_STATE });
-        } else {
-          const invitePath = pendingInvite.takeConfirmPath();
-          if (invitePath) {
-            void navigate(invitePath, { replace: true, state: FROM_INVITE_LINK_STATE });
-          } else {
-            void navigate('/home', { replace: true });
-          }
-        }
-      })
+      .then(finishLogin)
       .catch(() => failLogin());
-  }, [code, error, linkResult, linkProvider, navigate, showToast]);
+  }, [code, error, linkResult, linkProvider, finishLogin, navigate, showToast]);
 
   return (
     <main className="flex h-full items-center justify-center bg-grey-50">

@@ -1,8 +1,8 @@
-import { APP_LOGIN_EVENT } from '@mission/shared';
+import { APP_LOGIN_EVENT, type AppLoginEvent } from '@mission/shared';
 import type { RefObject } from 'react';
 import type { WebView } from 'react-native-webview';
 
-import { readLoginProvider } from '@/lib/login-message';
+import { readLoginRequest } from '@/lib/login-message';
 import { isSameOrigin, webEventScript } from '@/lib/web-message';
 
 import { loginWithSdk } from './social-login';
@@ -23,11 +23,12 @@ interface WebMessage {
  */
 export function useLoginBridge(webViewRef: RefObject<WebView<object> | null>, webUrl: string) {
   return async ({ data, url }: WebMessage) => {
-    const provider = readLoginProvider(data);
-    if (!provider || !isSameOrigin(url, webUrl)) return;
+    const request = readLoginRequest(data);
+    if (!request || !isSameOrigin(url, webUrl)) return;
 
-    const event = await loginWithSdk(provider);
-    if (event) {
+    const result = await loginWithSdk(request.provider);
+    if (result) {
+      const event: AppLoginEvent = { session: request.session, ...result };
       webViewRef.current?.injectJavaScript(webEventScript(APP_LOGIN_EVENT, event, webUrl));
     }
   };

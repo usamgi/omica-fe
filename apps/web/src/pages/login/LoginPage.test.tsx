@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render as renderUi, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isFromLogin } from '@/pages/terms/from-login';
+import { createQueryClient } from '@/shared/api/query-client';
 import { redirectTo } from '@/shared/lib/redirect-to';
 
 import { LoginPage } from './LoginPage';
@@ -16,6 +18,9 @@ function TermsStateProbe() {
   const { state } = useLocation();
   return <p>약관 동의: {isFromLogin(state) ? '로그인 직후' : '그냥 들어옴'}</p>;
 }
+
+const render = (ui: ReactNode) =>
+  renderUi(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>);
 
 const renderWithRouter = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
