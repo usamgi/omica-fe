@@ -1,4 +1,9 @@
-import { APP_CAMERA_USER_AGENT, APP_SHARE_USER_AGENT, APP_USER_AGENT } from '@mission/shared';
+import {
+  APP_CAMERA_USER_AGENT,
+  APP_LOGIN_USER_AGENT,
+  APP_SHARE_USER_AGENT,
+  APP_USER_AGENT,
+} from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useRef, useState } from 'react';
@@ -9,6 +14,8 @@ import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
 import { readStatusBarStyle } from '@/lib/status-bar-message';
+import { hasSocialLogin } from '@/login/social-login';
+import { useLoginBridge } from '@/login/use-login-bridge';
 import { useShareBridge } from '@/share/use-share-bridge';
 
 function readWebUrl() {
@@ -20,6 +27,14 @@ function readWebUrl() {
 }
 
 const WEB_URL = readWebUrl();
+
+/** 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)과 앱이 가진 네이티브 기능을 고르게 합니다. */
+const USER_AGENT = [
+  `${APP_USER_AGENT}/${Platform.OS}`,
+  APP_CAMERA_USER_AGENT,
+  APP_SHARE_USER_AGENT,
+  ...(hasSocialLogin ? [APP_LOGIN_USER_AGENT] : []),
+].join(' ');
 
 /**
  * 웹이 새 창으로 연 주소(피드백 구글폼 등)를 앱 안이 아니라 기기 기본 브라우저로 엽니다.
@@ -39,13 +54,15 @@ export default function WebScreen() {
   const { cameraRequest, cameraRef, sendCameraEvent, applyCameraMessage, closeCamera } =
     useCameraBridge(webViewRef, WEB_URL);
   const applyShareMessage = useShareBridge(webViewRef, WEB_URL);
+  const applyLoginMessage = useLoginBridge(webViewRef, WEB_URL);
 
-  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
+  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
     const style = readStatusBarStyle(nativeEvent.data);
     if (style) setStatusBarStyle(style);
     applyCameraMessage(nativeEvent);
     void applyShareMessage(nativeEvent);
+    void applyLoginMessage(nativeEvent);
   };
 
   /** 메모리가 부족해 OS가 웹만 종료하면 빈 화면이 남으므로 WebView를 새로 띄웁니다. */
@@ -63,8 +80,7 @@ export default function WebScreen() {
         ref={webViewRef}
         source={{ uri: WEB_URL }}
         style={StyleSheet.absoluteFill}
-        // 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 플랫폼별 로그인 버튼(iOS의 Apple)을 고르게 한다
-        applicationNameForUserAgent={`${APP_USER_AGENT}/${Platform.OS} ${APP_CAMERA_USER_AGENT} ${APP_SHARE_USER_AGENT}`}
+        applicationNameForUserAgent={USER_AGENT}
         allowsInlineMediaPlayback
         mediaPlaybackRequiresUserAction={false}
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"

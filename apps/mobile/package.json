@@ -5,6 +5,8 @@
   "dependencies": {
     "@expo/ui": "~58.1.2",
     "@mission/shared": "workspace:*",
+    "@react-native-google-signin/google-signin": "17.0.0",
+    "@react-native-seoul/kakao-login": "7.1.0",
     "expo": "~58.1.3",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
