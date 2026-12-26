@@ -409,6 +409,8 @@ describe('GroupPhotoDetailPage', () => {
     await waitFor(() => expect(currentSlide()).toHaveTextContent('🐶'));
     await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
     await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    // 닫고 0.3초 안에 다시 열면 보던 탭이 남아 있으므로 최근 탭을 직접 고른다
+    await user.click(within(sheet).getByRole('button', { name: '최근' }));
 
     const names = within(sheet)
       .getAllByRole('button', { name: /붙이기$/ })
