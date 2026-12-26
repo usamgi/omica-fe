@@ -1,3 +1,4 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { isFromLogin } from '@/pages/terms/from-login';
 import { useIsFirstScreen } from '@/shared/hooks/use-go-back';
 import { ApiError } from '@/shared/api/api-fetch';
 import { exchangeLoginCode, type LoginResult } from '@/shared/api/auth-api';
+import { createQueryClient } from '@/shared/api/query-client';
 import { tokenStorage } from '@/shared/auth/token-storage';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
@@ -45,16 +47,18 @@ function InviteConfirmProbe() {
 
 function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
-        <Route path="/terms" element={<TermsProbe />} />
-        <Route path="/home" element={<p>홈</p>} />
-        <Route path="/login" element={<LoginProbe />} />
-        <Route path="/settings" element={<SettingsProbe />} />
-        <Route path="/groups/join/confirm" element={<InviteConfirmProbe />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
+          <Route path="/terms" element={<TermsProbe />} />
+          <Route path="/home" element={<p>홈</p>} />
+          <Route path="/login" element={<LoginProbe />} />
+          <Route path="/settings" element={<SettingsProbe />} />
+          <Route path="/groups/join/confirm" element={<InviteConfirmProbe />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

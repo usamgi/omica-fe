@@ -1,4 +1,4 @@
-/** 백엔드 `ErrorCode.java`의 코드. 2026-12-11 기준 32개이고, 백엔드를 받을 때마다 비교합니다. */
+/** 백엔드 `ErrorCode.java`의 코드. 2026-12-26 기준 43개이고, 백엔드를 받을 때마다 비교합니다. */
 export type BackendErrorCode =
   | 'INVALID_INPUT_FORMAT'
   | 'INVALID_INPUT_VALUE'
@@ -31,6 +31,17 @@ export type BackendErrorCode =
   | 'REACTION_LIMIT_EXCEEDED'
   | 'RATE_LIMIT_EXCEEDED'
   | 'DEPENDENCY_UNAVAILABLE'
+  | 'METHOD_NOT_ALLOWED'
+  | 'EMAIL_REQUIRED'
+  | 'ACCOUNT_SUSPENDED'
+  | 'ROOM_DELETED'
+  | 'TEXT_NOT_ALLOWED'
+  | 'PHOTO_NOT_ALLOWED'
+  | 'PHOTO_ALREADY_SENT'
+  | 'PHOTO_UPLOAD_IN_PROGRESS'
+  | 'CHAT_DELETE_EXPIRED'
+  | 'COMMUNITY_DAY_LOCKED'
+  | 'COMMUNITY_LEGACY_PHOTO_KEY'
   | 'INTERNAL_SERVER_ERROR';
 
 /**

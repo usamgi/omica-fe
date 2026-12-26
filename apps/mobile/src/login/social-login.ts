@@ -1,4 +1,4 @@
-import type { AppLoginEvent, AppLoginProvider } from '@mission/shared';
+import type { AppLoginProvider, AppLoginResult } from '@mission/shared';
 
 import { isKakaoCancel } from '@/lib/login-message';
 
@@ -12,7 +12,7 @@ export const hasSocialLogin = Boolean(
 );
 
 // SDK를 파일 위에서 import하면 SDK가 없는 이전 개발 빌드가 켜지자마자 죽는다
-async function loginWithKakao(): Promise<AppLoginEvent> {
+async function loginWithKakao(): Promise<AppLoginResult> {
   const { login } = await import('@react-native-seoul/kakao-login');
   try {
     const { accessToken } = await login();
@@ -25,7 +25,7 @@ async function loginWithKakao(): Promise<AppLoginEvent> {
   }
 }
 
-async function loginWithGoogle(): Promise<AppLoginEvent | null> {
+async function loginWithGoogle(): Promise<AppLoginResult | null> {
   const { GoogleSignin, isErrorWithCode, statusCodes } =
     await import('@react-native-google-signin/google-signin');
   GoogleSignin.configure({ iosClientId: GOOGLE_IOS_CLIENT_ID, webClientId: GOOGLE_WEB_CLIENT_ID });
@@ -50,7 +50,7 @@ async function loginWithGoogle(): Promise<AppLoginEvent | null> {
  * @returns 이미 로그인 창이 열려 있어 따로 알릴 것이 없으면 `null`
  * @internal
  */
-export async function loginWithSdk(provider: AppLoginProvider): Promise<AppLoginEvent | null> {
+export async function loginWithSdk(provider: AppLoginProvider): Promise<AppLoginResult | null> {
   // 카카오 라이브러리는 Android에 자기 예제 앱의 키를 기본값으로 넣어 둬서, 막지 않으면 남의 카카오 앱으로 로그인한다
   if (!hasSocialLogin) return { type: 'failed', provider };
 

@@ -1,23 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { isKakaoCancel, readLoginProvider } from './login-message';
+import { isKakaoCancel, readLoginRequest } from './login-message';
 
-describe('readLoginProvider', () => {
-  it('카카오와 구글 로그인 요청에서 공급자를 돌려준다', () => {
-    expect(readLoginProvider('{"type":"social-login","provider":"kakao"}')).toBe('kakao');
-    expect(readLoginProvider('{"type":"social-login","provider":"google"}')).toBe('google');
+describe('readLoginRequest', () => {
+  it.each(['kakao', 'google'])('%s 로그인 요청을 session과 함께 돌려준다', (provider) => {
+    const request = { type: 'social-login', session: 's1', provider };
+
+    expect(readLoginRequest(JSON.stringify(request))).toEqual(request);
+  });
+
+  it('session이 없으면 무시한다', () => {
+    expect(readLoginRequest('{"type":"social-login","provider":"kakao"}')).toBeNull();
   });
 
   it('모르는 공급자이거나 공급자가 없으면 무시한다', () => {
-    expect(readLoginProvider('{"type":"social-login","provider":"apple"}')).toBeNull();
-    expect(readLoginProvider('{"type":"social-login"}')).toBeNull();
+    expect(
+      readLoginRequest('{"type":"social-login","session":"s1","provider":"apple"}'),
+    ).toBeNull();
+    expect(readLoginRequest('{"type":"social-login","session":"s1"}')).toBeNull();
   });
 
   it('로그인 요청이 아니거나 JSON 객체가 아니면 무시한다', () => {
-    expect(readLoginProvider('{"type":"camera-close","provider":"kakao"}')).toBeNull();
-    expect(readLoginProvider('null')).toBeNull();
-    expect(readLoginProvider('kakao')).toBeNull();
-    expect(readLoginProvider('')).toBeNull();
+    expect(
+      readLoginRequest('{"type":"camera-close","session":"s1","provider":"kakao"}'),
+    ).toBeNull();
+    expect(readLoginRequest('null')).toBeNull();
+    expect(readLoginRequest('kakao')).toBeNull();
+    expect(readLoginRequest('')).toBeNull();
   });
 });
 
