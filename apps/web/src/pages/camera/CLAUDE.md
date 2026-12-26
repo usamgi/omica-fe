@@ -154,7 +154,8 @@ ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹)
 
 ### 모션
 
-- 홈과 촬영 사이 이동은 `useTransitionNavigate`(`shared/hooks`)로 한다. 브라우저 화면 전환(View Transitions)이 이전 화면을 붙잡아 두어, 들어올 때는 촬영 화면이 홈 위로 오른쪽 24px에서 밀려 들어오며 나타나고, 뒤로 갈 때는 촬영 화면이 오른쪽으로 밀려나며 홈이 드러난다. 값은 디자이너 프로토타입과 같고 `styles/tokens/effects.css`에 있다. 그냥 `navigate`로 이동하면 효과가 없다.
+- 뒤로 버튼은 `/home`을 새로 열지 않고 들어오기 전 화면으로 돌아간다(`useGoBack`). 보낸 뒤에는 촬영의 방문 기록을 홈으로 바꿔 끼운다. `navigate('/home')`으로 가면 기록에 촬영이 남아, 홈에서 휴대폰의 뒤로 가기를 눌렀을 때 촬영이 다시 나온다.
+- 홈과 촬영 사이 이동은 화면 전환(`useTransitionNavigate`, `startScreenTransition`)으로 한다. 브라우저 화면 전환(View Transitions)이 이전 화면을 붙잡아 두어, 들어올 때는 촬영 화면이 홈 위로 오른쪽 24px에서 밀려 들어오며 나타나고, 뒤로 갈 때는 촬영 화면이 오른쪽으로 밀려나며 홈이 드러난다. 값은 디자이너 프로토타입과 같고 `styles/tokens/effects.css`에 있다. 그냥 `navigate`로 이동하면 효과가 없다.
 - 카메라 영상은 준비되면 서서히 나타난다.
 - 전환 버튼을 누를 때마다 아이콘이 같은 방향으로 반 바퀴 돈다. 방향은 누른 횟수(`flipCount`)의 홀짝으로 정한다.
 - 움직임은 `motion-safe:`와 `motion-reduce:`로 움직임 줄이기 설정을 따른다.

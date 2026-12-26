@@ -4,7 +4,7 @@ import { GroupPicker, ShareFrame, ShotSummary, useGroupSelection } from '@/pages
 import { useHomeBoard } from '@/services/home/use-home-board';
 import { useSharePhoto } from '@/services/photos/use-share-photo';
 import { useMyRooms } from '@/services/rooms/use-my-rooms';
-import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { QueryFallback } from '@/shared/ui/query-fallback';
 import { useToast } from '@/shared/ui/toast';
 
@@ -13,15 +13,15 @@ import { toAddableGroups, toMyTodayPhoto } from './add-groups-mapper';
 /** 처음에는 아무 그룹도 더 고르지 않습니다. 이미 올린 그룹만 잠긴 채 골라져 있습니다. */
 const NOTHING_PICKED: readonly string[] = [];
 
-/** 고른 그룹에 사진을 더 올리고, 끝나면 알린 뒤 홈으로 갑니다. */
+/** 고른 그룹에 사진을 더 올리고, 끝나면 알린 뒤 들어오기 전 화면으로 돌아갑니다. */
 function useAddGroups(photoId: string | undefined) {
-  const navigate = useTransitionNavigate();
+  const goBack = useGoBack('/home', { hasTransition: true });
   const showToast = useToast();
   const { mutate, isPending, isSuccess } = useSharePhoto();
 
   return {
     isSending: isPending || isSuccess,
-    goHome: () => navigate('/home', 'back'),
+    goBack,
     send: (roomIds: string[]) => {
       if (!photoId) return;
 
@@ -30,7 +30,7 @@ function useAddGroups(photoId: string | undefined) {
         {
           onSuccess: () => {
             showToast(`그룹 ${roomIds.length}곳에 더 올렸어요`);
-            navigate('/home', 'back');
+            goBack();
           },
         },
       );
@@ -53,7 +53,7 @@ export function AddGroupsPage() {
     rooms.data?.addableIds ?? NOTHING_PICKED,
     NOTHING_PICKED,
   );
-  const { isSending, goHome, send } = useAddGroups(board.data?.id);
+  const { isSending, goBack, send } = useAddGroups(board.data?.id);
   const failed = board.data ? rooms : board;
 
   if (board.data === null) return <Navigate to="/home" replace />;
@@ -63,7 +63,7 @@ export function AddGroupsPage() {
       <ShareFrame
         isSending={isSending}
         canSend={board.data !== undefined && selectedIds.size > 0}
-        onBack={goHome}
+        onBack={goBack}
         onSend={() => send([...selectedIds])}
       >
         {board.data ? (
