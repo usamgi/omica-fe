@@ -39,7 +39,7 @@ function Block({ block }: { block: TermBlock }) {
         {block.table.rows.map((row) => (
           <tr key={row[0]}>
             {row.map((cell) => (
-              <td key={cell} className="border border-grey-100 px-2 py-1.5">
+              <td key={cell} className="border border-grey-100 px-2 py-1.5 not-first:wrap-anywhere">
                 {cell}
               </td>
             ))}
