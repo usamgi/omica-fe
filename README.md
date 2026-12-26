@@ -30,7 +30,7 @@ pnpm mobile:reset:ios      # iOS만 새로 만들어 실행
 pnpm mobile:reset:android  # Android만 새로 만들어 실행
 pnpm mobile:install        # 앱에 네이티브 라이브러리 설치. 뒤에 패키지 이름을 붙인다
 pnpm mobile:testflight     # iOS staging 빌드를 TestFlight에 올리기 (docs/ios-release.md)
-pnpm mobile:apk            # 팀 테스트용 Android APK 빌드
+pnpm mobile:apk            # 팀 테스트용 Android APK 빌드 (docs/android-release.md)
 pnpm mobile:eas            # 그 밖의 EAS 명령. 뒤에 명령을 붙인다 (예: build:list -p ios)
 pnpm web                   # 웹 개발 서버 (http://localhost:5173)
 pnpm web:build             # 웹 배포용 빌드
@@ -91,3 +91,4 @@ EOF
 - iOS 시뮬레이터 개발 환경은 `docs/ios-simulator.md`
 - 앱에서 웹 변경을 확인하는 방법(Android 포함)은 `docs/device-testing.md`
 - iOS 배포는 `docs/ios-release.md`
+- Android 배포는 `docs/android-release.md`
