@@ -117,6 +117,16 @@ function CameraLayout({ status, onRetry, children, ...controller }: CameraLayout
   );
 }
 
+/** 영상이 자리 잡을 때까지 덮는 막입니다. 영상을 투명하게 해서 숨기면 사파리가 보일 때에야 그리기 시작해, 작은 영상이 다시 보일 수 있습니다. 서서히 덮으면 전환하는 동안 이전 영상이 비쳐서, 덮을 때는 바로 덮고 걷을 때만 서서히 걷습니다. */
+function VideoCover({ isShown }: { isShown: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-0 bg-grey-1000 ${isShown ? 'opacity-100' : 'opacity-0 transition-opacity duration-300 motion-reduce:transition-none'}`}
+    />
+  );
+}
+
 /** 브라우저의 카메라 영상을 띄우고, 영상의 한 장면을 사진으로 만듭니다. */
 function WebCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
   const [attempt, setAttempt] = useState(0);
@@ -150,8 +160,9 @@ function WebCamera({ flipCount, onFlip, onCapture }: CameraSourceProps) {
         autoPlay
         muted
         playsInline
-        className={`size-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${isMirrored ? '-scale-x-100' : ''} ${status === 'ready' ? 'opacity-100' : 'opacity-0'}`}
+        className={`size-full object-cover ${isMirrored ? '-scale-x-100' : ''}`}
       />
+      <VideoCover isShown={status !== 'ready'} />
     </CameraLayout>
   );
 }

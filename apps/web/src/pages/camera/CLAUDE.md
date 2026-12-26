@@ -100,7 +100,7 @@ CameraView ─ facing, attempt ─▶ useCamera ─ getUserMedia ─▶ <video>.
 ```
 
 - 권한은 OS 기본 팝업으로 묻는다. 사전 안내 화면은 없다. 거부하면 뷰파인더 안에 안내와 "다시 시도"를 띄운다.
-- 방향(`facing`)이나 다시 시도 횟수(`attempt`)가 바뀌면 effect가 이전 트랙을 멈추고 새로 연다. 새 카메라의 `loadedmetadata`가 올 때까지 `status`는 `starting`이다.
+- 방향(`facing`)이나 다시 시도 횟수(`attempt`)가 바뀌면 effect가 이전 트랙을 멈추고 새로 연다. 새 카메라의 영상 크기가 0.4초 동안 바뀌지 않을 때까지 `status`는 `starting`이다. 아이폰 사파리는 영상을 가로로 놓았다가 세로로 고쳐서, `loadedmetadata`에 바로 보여 주면 가운데에 작게 떴다가 커진다.
 - 상태는 `sessionKey`(`facing-attempt`)와 함께 저장하고, 지금 키와 다르면 렌더 중에 `starting`으로 계산한다. 그래서 버튼을 새로 그리지 않아도 바꾸는 동안 촬영 버튼이 꺼지고, 누른 버튼의 포커스가 남는다.
 - 권한 응답이 화면을 떠난 뒤에 오면 받은 스트림을 바로 멈춘다(`isCancelled`).
 
@@ -156,7 +156,7 @@ ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹)
 
 - 뒤로 버튼은 `/home`을 새로 열지 않고 들어오기 전 화면으로 돌아간다(`useGoBack`). 보낸 뒤에는 촬영의 방문 기록을 홈으로 바꿔 끼운다. `navigate('/home')`으로 가면 기록에 촬영이 남아, 홈에서 휴대폰의 뒤로 가기를 눌렀을 때 촬영이 다시 나온다.
 - 홈과 촬영 사이 이동은 화면 전환(`useTransitionNavigate`, `startScreenTransition`)으로 한다. 브라우저 화면 전환(View Transitions)이 이전 화면을 붙잡아 두어, 들어올 때는 촬영 화면이 홈 위로 오른쪽 24px에서 밀려 들어오며 나타나고, 뒤로 갈 때는 촬영 화면이 오른쪽으로 밀려나며 홈이 드러난다. 값은 디자이너 프로토타입과 같고 `styles/tokens/effects.css`에 있다. 그냥 `navigate`로 이동하면 효과가 없다.
-- 카메라 영상은 준비되면 서서히 나타난다.
+- 카메라 영상은 준비되면 덮고 있던 어두운 막(`VideoCover`)이 걷히며 서서히 나타난다. 전환할 때는 막이 바로 덮는다. 영상의 투명도로 숨기지 않는다.
 - 전환 버튼을 누를 때마다 아이콘이 같은 방향으로 반 바퀴 돈다. 방향은 누른 횟수(`flipCount`)의 홀짝으로 정한다.
 - 움직임은 `motion-safe:`와 `motion-reduce:`로 움직임 줄이기 설정을 따른다.
 
