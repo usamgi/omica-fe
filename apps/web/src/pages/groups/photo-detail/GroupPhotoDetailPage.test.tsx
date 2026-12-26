@@ -318,6 +318,32 @@ describe('GroupPhotoDetailPage', () => {
     expect(within(sheet).queryByRole('button', { name: '🍔 붙이기' })).not.toBeInTheDocument();
   });
 
+  it('아래로 더 내릴 이모티콘이 있을 때만 그리드 아래 끝을 흐리게 한다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+    const sheet = screen.getByRole('dialog', { name: '이모티콘 더보기' });
+    // jsdom은 크기를 재지 않으므로, 한 줄 7개 × 50px로 3줄이 보이는 그리드를 흉내 낸다
+    const grid = sheet.querySelector<HTMLElement>('[data-sheet-scroll]')!;
+    const ROW = 50;
+    Object.defineProperty(grid, 'clientHeight', { value: ROW * 3 });
+    Object.defineProperty(grid, 'scrollHeight', {
+      get: () => Math.ceil(grid.querySelectorAll('button').length / 7) * ROW,
+    });
+    const fade = sheet.querySelector('[data-more-below]')!;
+
+    await user.click(within(sheet).getByRole('button', { name: '동물' }));
+    expect(fade).toHaveAttribute('data-more-below', 'true');
+
+    await user.click(within(sheet).getByRole('button', { name: '최근' }));
+    expect(fade).toHaveAttribute('data-more-below', 'false');
+
+    await user.click(within(sheet).getByRole('button', { name: '동물' }));
+    grid.scrollTop = ROW * 3;
+    fireEvent.scroll(grid);
+    expect(fade).toHaveAttribute('data-more-below', 'false');
+  });
+
   it('검색하면 이름에 검색어가 든 이모티콘만 보이고, 지우면 고른 탭으로 돌아간다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');

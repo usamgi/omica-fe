@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { SearchIcon } from '@/shared/icons';
 
@@ -8,8 +8,8 @@ import { PhotoSheet } from './PhotoSheet';
 import type { PhotoPoint } from './sticker-placement';
 import { useEmojiDrag, type CanStartDrag } from './use-emoji-drag';
 
-/** 시안의 시트 높이(px) */
-const SHEET_HEIGHT = 486;
+/** 시트 높이(px). 3번째 줄이 아래 이모티콘 줄과 붙어 보이지 않도록 시안(486)보다 12px 높입니다. */
+const SHEET_HEIGHT = 498;
 /** 끄는 손가락이 시트 위 끝보다 이만큼 위로 가면 시트를 내리고, 돌아오면 다시 올립니다. */
 const LOWER_MARGIN = 6;
 /** 터치 화면은 이만큼(ms) 누르고 있어야 집힙니다. 그 전에 움직이면 목록 스크롤입니다. */
@@ -44,6 +44,7 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
   const [query, setQuery] = useState('');
   const [isLowered, setIsLowered] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
   const { drag, startDrag, consumeClick } = useEmojiDrag({
     onPick: () => {
       setIsLowered(false);
@@ -90,6 +91,14 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
   const isSearching = keyword.length > 0;
   const emojis = isSearching ? searchEmojis(keyword) : EMOJIS_BY_TAB[tab];
 
+  const measureMoreBelow = () => {
+    const grid = gridRef.current;
+    if (grid) setHasMoreBelow(grid.scrollHeight - grid.scrollTop - grid.clientHeight > 1);
+  };
+
+  // 탭이나 검색어가 바뀌면 목록 길이가 달라지므로 아래에 더 있는지 다시 잰다
+  useLayoutEffect(measureMoreBelow, [tab, keyword]);
+
   const chooseTab = (next: EmojiTab) => {
     setTab(next);
     setQuery('');
@@ -108,7 +117,7 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
       title="이모티콘 더보기"
       isLowered={isSheetLowered}
     >
-      <div className="flex h-104.5 flex-col gap-2">
+      <div className="flex h-107.5 flex-col">
         {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 여백은 탭 줄이 아니라 이 묶음에 둔다 */}
         <div className="flex shrink-0 flex-col gap-3 px-4">
           <label className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white-opacity-100 pr-4 pl-3 text-grey-400 inset-ring inset-ring-white-opacity-100">
@@ -141,31 +150,40 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
             })}
           </div>
         </div>
-        <div
-          ref={gridRef}
-          data-sheet-scroll
-          className="h-37.5 shrink-0 [scrollbar-width:none] overflow-y-auto"
-        >
-          {emojis.length > 0 ? (
-            <div className="grid grid-cols-7 px-4">
-              {emojis.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={`${emoji} 붙이기`}
-                  onPointerDown={(event) => startDrag(emoji, event, canStartDrag)}
-                  onClick={() => pick(emoji)}
-                  className={`flex h-12.5 touch-pan-y items-center justify-center text-[30px] leading-none transition-transform duration-120 select-none ${drag?.emoji === emoji ? 'scale-118' : ''}`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="pt-11 text-center text-body-s-medium text-grey-400">
-              &apos;{keyword}&apos;에 맞는 이모티콘이 없어요
-            </p>
-          )}
+        {/* 시트 위에 뜬 이모티콘 줄이 그리드 아래를 덮지 않도록 탭 줄 바로 밑에 붙인다 */}
+        <div className="relative shrink-0">
+          <div
+            ref={gridRef}
+            data-sheet-scroll
+            onScroll={measureMoreBelow}
+            className="h-37.5 [scrollbar-width:none] overflow-y-auto"
+          >
+            {emojis.length > 0 ? (
+              <div className="grid grid-cols-7 px-4">
+                {emojis.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`${emoji} 붙이기`}
+                    onPointerDown={(event) => startDrag(emoji, event, canStartDrag)}
+                    onClick={() => pick(emoji)}
+                    className={`flex h-12.5 touch-pan-y items-center justify-center text-[30px] leading-none transition-transform duration-120 select-none ${drag?.emoji === emoji ? 'scale-118' : ''}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="pt-11 text-center text-body-s-medium text-grey-400">
+                &apos;{keyword}&apos;에 맞는 이모티콘이 없어요
+              </p>
+            )}
+          </div>
+          <div
+            aria-hidden
+            data-more-below={hasMoreBelow}
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-grey-800 to-transparent transition-opacity duration-200 ${hasMoreBelow ? '' : 'opacity-0'}`}
+          />
         </div>
       </div>
       <EmojiDragGhost drag={drag} />
