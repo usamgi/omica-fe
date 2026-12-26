@@ -507,9 +507,10 @@ function PhotoDetail({
         <PageIndicator count={photos.length} current={currentIndex} />
       </div>
       {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. 댓글 시트가 열리면 사라진다 (ROM-04d) */}
+      {/* 이 묶음이 더보기 시트의 아래 줄을 덮으므로, 빈 자리는 누르기를 시트로 넘기고 이모티콘 줄과 입력 줄만 받는다 */}
       <div
         inert={isCommentsOpen}
-        className={`relative z-60 px-4 transition-opacity duration-200 ${isCommentsOpen ? 'opacity-0' : ''}`}
+        className={`pointer-events-none relative z-60 px-4 transition-opacity duration-200 ${isCommentsOpen ? 'opacity-0' : ''}`}
       >
         {/* 내 이모티콘을 끄는 동안은 휴지통이 잘 보이게 흐려진다 (ROM-04c) */}
         <div
@@ -530,13 +531,15 @@ function PhotoDetail({
               onMore={openPicker}
             />
           </div>
-          <PhotoInputBar
-            commentCount={comments.length + previousCommentCount}
-            onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
-            onComments={openComments}
-            onSend={sendComment}
-            onRaisedChange={setIsRaised}
-          />
+          <div className="pointer-events-auto">
+            <PhotoInputBar
+              commentCount={comments.length + previousCommentCount}
+              onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
+              onComments={openComments}
+              onSend={sendComment}
+              onRaisedChange={setIsRaised}
+            />
+          </div>
         </div>
         {stickerPress.drag ? <StickerTrash ref={trashRef} nearness={trash} /> : null}
       </div>
