@@ -1,2 +1,2 @@
-export { focusFrame } from './focus-frame';
-export { GroupSelect } from './GroupSelect';
+export { PhotoGroupSelect } from './PhotoGroupSelect';
+export { useSelectingPhoto } from './use-selecting-photo';

@@ -6,44 +6,30 @@ import {
   lazy,
   type SetStateAction,
   Suspense,
-  useEffect,
-  useEffectEvent,
   useRef,
   useState,
 } from 'react';
-import { useLocation, useNavigate } from 'react-router';
 
-import { useGroupCreateStore } from '@/pages/group-create/group-create-store';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
-import { useToast } from '@/shared/ui/toast';
 
-import { isAfterSignup } from './after-signup';
-import { AddRoomSheet } from './AddRoomSheet';
+import { HomeAddRoomSheet, useAddRoomSheet } from './add-room';
 import { Board, boardRange, BoardViewport, type BoardViewportHandle } from './board';
 import { useDayChangeCount } from './day-change';
-import { focusFrame, GroupSelect } from './group-select';
+import { PhotoGroupSelect, useSelectingPhoto } from './group-select';
 import type { BoardPhoto, HomeBoard, TodayMission } from './home-types';
 import { HomeTopBar } from './HomeTopBar';
 import { useIntro, willPlayIntro } from './intro';
-import { inGroup, photoDetailPath } from './photo-detail-path';
+import { photoDetailPath } from './photo-detail-path';
 import { useSentShotLanding } from './sent-shot';
 import { TodayWord, type TodayWordHandle } from './today-word';
 import { useDepartingPhotos } from './use-departing-photos';
-import { useHomeOverlay } from './use-home-overlay';
-
-/** 가짜 데이터처럼 들어갈 사진 상세가 없을 때 이동하는 대신 띄우는 안내입니다. 이동하면 "찾을 수 없어요" 화면이 됩니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
+import { type HomeOverlayControl, useHomeOverlay } from './use-home-overlay';
+import { useNotReadyToast } from './use-not-ready-toast';
 
 /** 로컬 개발 서버에서만 불러옵니다. 위에서 정적으로 import하면 운영 번들에 개발용 패널이 실립니다. */
 const DevPanel = import.meta.env.DEV
   ? lazy(() => import('./dev/DevPanel').then((module) => ({ default: module.DevPanel })))
   : null;
-
-function useNotReadyToast() {
-  const showToast = useToast();
-
-  return () => showToast(NOT_READY_MESSAGE, { hasCheck: false });
-}
 
 interface HomeHeaderProps {
   /** 판을 끄는 동안 단어 카드를 숨기는 손잡이 */
@@ -151,32 +137,6 @@ function HomeDevTools(props: ComponentProps<NonNullable<typeof DevPanel>>) {
   );
 }
 
-type HomeOverlayControl = ReturnType<typeof useHomeOverlay>;
-
-/** 그룹 추가 시트. 가입을 막 마치고 들어왔으면 열린 채로 시작하고, 다시 그리거나 돌아왔을 때 또 열리지 않게 state를 지웁니다. */
-function useAddRoomSheet({ overlay, open, close, leave }: HomeOverlayControl) {
-  const location = useLocation();
-  const routerNavigate = useNavigate();
-  const isFromSignup = isAfterSignup(location.state);
-  const [isSignupOpen, setIsSignupOpen] = useState(isFromSignup);
-
-  useEffect(() => {
-    if (!isFromSignup) return;
-
-    void routerNavigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, [isFromSignup, location.pathname, location.search, routerNavigate]);
-
-  return {
-    isOpen: isSignupOpen || overlay?.kind === 'add-room',
-    open: () => open({ kind: 'add-room' }),
-    close: () => {
-      setIsSignupOpen(false);
-      close();
-    },
-    leave,
-  };
-}
-
 /** 서버의 "키워드 봄" 기록. 가짜 보드처럼 기록이 없으면 넘기지 않습니다. */
 interface KeywordSeen {
   /** 오늘 키워드 등장 인터랙션을 이미 봤는지. 처음 그릴 때 한 번만 읽습니다. */
@@ -215,108 +175,6 @@ function useOpenPhoto(board: HomeBoard, { leave }: HomeOverlayControl) {
     if (path) leave(path, 'rise');
     else showNotReady();
   };
-}
-
-/** 그룹이 여럿이거나, 하나여도 다른 그룹에 더 올릴 수 있는 내 사진이면 고르는 창을 띄웁니다. */
-function needsGroupSelect({ groupCount = 0, canAddGroup = false }: BoardPhoto) {
-  return groupCount > 1 || (groupCount === 1 && canAddGroup);
-}
-
-/** 고를 그룹이 있는 사진이면 그룹을 고르게 하고, 아니면 바로 엽니다. `photo`는 고르는 중인 사진이고, 고르는 사이 그 사진이 지워지면 `undefined`가 되어 창이 사라지고 기록도 정리합니다. */
-function useSelectingPhoto(
-  board: HomeBoard,
-  { overlay, open, close }: HomeOverlayControl,
-  openPhoto: (photo: BoardPhoto) => void,
-) {
-  const photoId = overlay?.kind === 'group-select' ? overlay.photoId : null;
-  const photos = board.myPhoto ? [board.myPhoto, ...board.friendPhotos] : board.friendPhotos;
-  const photo = photos.find(({ id }) => id === photoId);
-  const isPhotoGone = photoId !== null && !photo;
-  const closeGone = useEffectEvent(close);
-
-  useEffect(() => {
-    if (isPhotoGone) closeGone();
-  }, [isPhotoGone]);
-
-  return {
-    photo,
-    press: (pressed: BoardPhoto) =>
-      needsGroupSelect(pressed)
-        ? open({ kind: 'group-select', photoId: pressed.id })
-        : openPhoto(pressed),
-    stop: close,
-  };
-}
-
-/** 내 사진을 다른 그룹에도 올리는 화면으로 갑니다. 가짜 보드의 사진은 서버에 없어 준비 중이라고 알립니다. */
-function useAddGroup(leave: HomeOverlayControl['leave']) {
-  const showNotReady = useNotReadyToast();
-
-  return (photo: BoardPhoto) => (photo.groups ? showNotReady() : leave('/camera/add-groups'));
-}
-
-interface PhotoGroupSelectProps {
-  /** 그룹을 고르는 중인 사진. 없으면 아무것도 그리지 않습니다. */
-  photo: BoardPhoto | undefined;
-  boardRef: RefObject<BoardViewportHandle | null>;
-  wordRef: RefObject<TodayWordHandle | null>;
-  onOpenPhoto: (photo: BoardPhoto) => void;
-  onLeave: HomeOverlayControl['leave'];
-  onClosed: () => void;
-}
-
-/** 누른 사진을 판에서 키우고 그룹 선택창을 띄웁니다. 그려질 때 `wordRef`로 키워드 카드를 재므로 `HomeHeader`보다 뒤에 그려야 합니다. 앞에 그리면 아직 `wordRef`가 비어 있어 사진이 키워드 카드에 가려집니다. */
-function PhotoGroupSelect({
-  photo,
-  boardRef,
-  wordRef,
-  onOpenPhoto,
-  onLeave,
-  onClosed,
-}: PhotoGroupSelectProps) {
-  const addGroup = useAddGroup(onLeave);
-  if (!photo) return null;
-
-  const zoomIn = (sheetTop: number) => {
-    const word = wordRef.current?.measure() ?? { bottom: 0, isFolded: true };
-    const frame = focusFrame({ wordBottom: word.bottom, isFolded: word.isFolded, sheetTop });
-    boardRef.current?.focusPhoto(photo.id, frame);
-  };
-
-  return (
-    <GroupSelect
-      key={photo.id}
-      photo={photo}
-      onZoomIn={zoomIn}
-      onZoomOut={() => boardRef.current?.releaseFocus()}
-      onSelect={(groupId) => onOpenPhoto(inGroup(photo, groupId))}
-      onAddGroup={photo.canAddGroup ? () => addGroup(photo) : undefined}
-      onClosed={onClosed}
-    />
-  );
-}
-
-/** 그룹 만들기로 들어가는 함수를 돌려줍니다. 만들다 만 입력이 남지 않게 비우고 갑니다. */
-function useStartCreateRoom(leave: HomeOverlayControl['leave']) {
-  const clearInputs = useGroupCreateStore((state) => state.clearInputs);
-
-  return () => {
-    clearInputs();
-    leave('/groups/new');
-  };
-}
-
-function HomeAddRoomSheet({ addRoom }: { addRoom: ReturnType<typeof useAddRoomSheet> }) {
-  const startCreateRoom = useStartCreateRoom(addRoom.leave);
-
-  return (
-    <AddRoomSheet
-      isOpen={addRoom.isOpen}
-      onClose={addRoom.close}
-      onCreateRoom={startCreateRoom}
-      onJoinWithLink={() => addRoom.leave('/groups/join')}
-    />
-  );
 }
 
 interface HomeScreenProps {
