@@ -32,7 +32,7 @@ develop과 main 주소로는 머지된 웹만 볼 수 있다. 개발 중인 변�
 ### 처음 한 번
 
 1. Android Studio를 설치하고 Android SDK와 에뮬레이터를 하나 만든다. 실기기는 개발자 옵션에서 USB 디버깅을 켜고 연결한다.
-2. `apps/mobile/.env.example`을 `apps/mobile/.env.local`로 복사하고 `EXPO_PUBLIC_WEB_URL=http://localhost:5173`으로 둔다.
+2. `apps/mobile/.env.example`을 `apps/mobile/.env.local`로 복사하고 `EXPO_PUBLIC_WEB_URL=http://localhost:5173`으로 둔다. `EXPO_PUBLIC_API_BASE_URL`에는 `apps/web/.env.local`의 `VITE_API_BASE_URL`과 같은 값을 넣는다.
 3. 개발 빌드를 기기에 설치한다. 처음에는 `apps/mobile/android/`를 생성하고 Gradle 빌드를 하느라 몇 분 걸린다.
 
    ```bash

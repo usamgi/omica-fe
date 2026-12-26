@@ -47,6 +47,8 @@ cp apps/mobile/.env.example apps/mobile/.env.local
 
 `EXPO_PUBLIC_WEB_URL=http://localhost:5173` 그대로 두면 된다. 앱이 WebView로 이 주소의 웹을 띄운다.
 
+`EXPO_PUBLIC_API_BASE_URL`에는 `apps/web/.env.local`의 `VITE_API_BASE_URL`과 같은 값을 넣는다. 앱이 토큰 재발급과 로그아웃을 백엔드에 직접 요청할 때 쓴다.
+
 ### 4. 개발 빌드 설치
 
 내 Mac의 Xcode로 앱을 빌드하고, 시뮬레이터를 켜서 설치·실행하고, Metro까지 띄운다. 처음에는 `apps/mobile/ios/` 폴더를 생성하고 네이티브 의존성을 받느라 몇 분 걸린다. `ios/`는 `app.json`으로 만드는 결과물이라 손대지 않고 커밋하지 않는다.
@@ -101,7 +103,7 @@ pnpm mobile
 ## 막힐 때
 
 - **WebView가 빈 화면이거나 접속 오류:** `pnpm web`이 켜져 있는지, `apps/mobile/.env.local`이 있는지 본다. `.env.local`을 바꿨으면 `pnpm mobile`을 다시 켠다
-- **`EXPO_PUBLIC_WEB_URL이 없다` 에러:** 위 "3. 환경변수"를 안 했다
+- **`EXPO_PUBLIC_WEB_URL이 없다`, `EXPO_PUBLIC_API_BASE_URL이 없다` 에러:** 위 "3. 환경변수"를 안 했다
 - **런처에 개발 서버가 안 보임:** `pnpm mobile`이 켜져 있는지 본다. 그래도 없으면 `http://localhost:8081`을 직접 넣는다
 - **`build:run`이 빌드를 못 찾음:** `whoami`의 Accounts에 `usamgis-team`이 있는지 본다. 없으면 초대를 아직 수락하지 않았다
 - **`'오늘의 미션 카메라'에서 열겠습니까?` 창:** 열기를 누른다

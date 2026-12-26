@@ -38,7 +38,7 @@ src/shared/api/             공통 클라이언트. 백엔드 주소를 아는 �
 ├─ mutation-cache.ts        뮤테이션 실패 토스트를 띄우는 한 곳
 ├─ query-meta.d.ts          useMutation의 meta 타입
 └─ query-client.ts          QueryClient와 기본 옵션
-src/shared/auth/            토큰 보관함(localStorage), 세션 만료 안내
+src/shared/auth/            토큰 보관함, 앱의 보안 저장소 연결, 세션 만료 안내
 src/shared/ui/query-fallback/  조회 중과 조회 실패 안내
 src/services/{domain}/      도메인마다 네 파일
 ├─ {domain}-types.ts        요청과 응답 타입(서버 모양 그대로)

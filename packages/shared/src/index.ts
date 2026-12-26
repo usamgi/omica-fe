@@ -15,6 +15,8 @@ export type {
   AppLoginResult,
 } from './login-message';
 export { PHOTO_ASPECT, PHOTO_JPEG_QUALITY, PHOTO_MAX_LONG_EDGE } from './photo-spec';
+export { APP_SESSION_EVENT, APP_SESSION_USER_AGENT } from './session-message';
+export type { AppSessionEvent, AppSessionRequest, AppSessionResult } from './session-message';
 export { APP_SHARE_EVENT, APP_SHARE_USER_AGENT } from './share-message';
 export type { AppShareEvent, ShareImageRequest } from './share-message';
 export type { StatusBarMessage, StatusBarStyle } from './status-bar-message';
