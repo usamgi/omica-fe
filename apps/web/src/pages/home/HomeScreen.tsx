@@ -241,7 +241,7 @@ interface PhotoGroupSelectProps {
   onClosed: () => void;
 }
 
-/** 누른 사진을 판에서 키우고 그룹 선택창을 띄웁니다. */
+/** 누른 사진을 판에서 키우고 그룹 선택창을 띄웁니다. 그려질 때 `wordRef`로 키워드 카드를 재므로 `HomeHeader`보다 뒤에 그려야 합니다. 앞에 그리면 아직 `wordRef`가 비어 있어 사진이 키워드 카드에 가려집니다. */
 function PhotoGroupSelect({
   photo,
   boardRef,
@@ -335,19 +335,19 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
         onOpenPhoto={pressPhoto}
         onInvite={addRoom.open}
       />
-      <PhotoGroupSelect
-        photo={selectingPhoto}
-        boardRef={boardRef}
-        wordRef={wordRef}
-        onOpenPhoto={openPhoto}
-        onClosed={stopSelecting}
-      />
       <HomeHeader
         ref={wordRef}
         mission={mission}
         hasNewNotification={hasNewNotification}
         hasNoFriends={shownBoard.friendCount === 0}
         intro={intro}
+      />
+      <PhotoGroupSelect
+        photo={selectingPhoto}
+        boardRef={boardRef}
+        wordRef={wordRef}
+        onOpenPhoto={openPhoto}
+        onClosed={stopSelecting}
       />
       {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
       <HomeAddRoomSheet isOpen={addRoom.isOpen} onClose={addRoom.close} />

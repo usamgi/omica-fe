@@ -149,6 +149,22 @@ describe('홈에서 사진을 눌렀을 때', () => {
     expect(screen.getByText('주소 /groups/r-9/photos/2026-12-24/me')).toBeInTheDocument();
   });
 
+  it('키운 사진은 키워드 카드와 선택창 사이를 채운다', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.dataset.intro === 'word-card') return new DOMRect(16, 110, 370, 112);
+      if (this.getAttribute('role') === 'dialog') return new DOMRect(16, 778, 370, 72);
+
+      return new DOMRect();
+    });
+    renderHome([friend('p-1', '유진', two)]);
+
+    await press('유진의 사진');
+
+    expect(boardTransform()).toContain('scale(1.665)');
+  });
+
   it('사진이 커지는 중에 닫아도 보드가 보던 자리로 돌아온다', async () => {
     renderHome([friend('p-1', '유진', two)]);
     const before = boardTransform();
