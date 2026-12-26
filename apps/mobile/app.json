@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.omica.app",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },

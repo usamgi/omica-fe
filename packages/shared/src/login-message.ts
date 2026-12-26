@@ -1,11 +1,14 @@
 /** 네이티브 SDK로 소셜 로그인할 수 있는 앱이 user agent에 붙이는 이름. 이 이름이 없는 이전 앱에서는 백엔드 OAuth 로그인을 씁니다. */
 export const APP_LOGIN_USER_AGENT = 'OmicaNativeLogin';
 
+/** Apple 로그인을 할 수 있는 iOS 앱이 user agent에 붙이는 이름. 이 이름이 없는 앱은 Apple 로그인 요청에 답하지 않습니다. */
+export const APP_APPLE_LOGIN_USER_AGENT = 'OmicaAppleLogin';
+
 /** 앱이 보낸 `AppLoginEvent`를 웹이 `window`에서 받는 이벤트 이름 */
 export const APP_LOGIN_EVENT = 'omica-app-login';
 
 /** 앱이 SDK로 로그인할 수 있는 공급자 */
-export type AppLoginProvider = 'kakao' | 'google';
+export type AppLoginProvider = 'kakao' | 'google' | 'apple';
 
 /**
  * @description 웹이 WebView의 `postMessage`로 앱에 보내는 로그인 요청
@@ -31,6 +34,7 @@ export interface AppLoginRequest {
 export type AppLoginResult =
   | { type: 'success'; provider: 'kakao'; accessToken: string }
   | { type: 'success'; provider: 'google'; idToken: string }
+  | { type: 'success'; provider: 'apple'; identityToken: string; authorizationCode: string }
   | { type: 'cancelled'; provider: AppLoginProvider }
   | { type: 'failed'; provider: AppLoginProvider };
 

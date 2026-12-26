@@ -22,6 +22,7 @@ vi.mock('@/shared/api/auth-api', async (importOriginal) => ({
 }));
 
 const NATIVE_LOGIN_APP = 'Mozilla/5.0 (Linux; Android 16) OmicaApp/android OmicaNativeLogin';
+const APPLE_LOGIN_APP = 'Mozilla/5.0 (iPhone) OmicaApp/ios OmicaAppleLogin';
 
 const LOGIN_RESULT: LoginResult = {
   accessToken: 'access-1',
@@ -137,6 +138,31 @@ describe('앱의 네이티브 로그인', () => {
     expect(vi.mocked(loginWithProviderToken).mock.calls[0][0]).toEqual({
       provider: 'google',
       idToken: 'google-token',
+    });
+  });
+
+  it('Apple을 누르면 앱에 요청하고, 받은 두 값을 백엔드에 보내 로그인한다', async () => {
+    vi.stubGlobal('navigator', { userAgent: APPLE_LOGIN_APP });
+    vi.mocked(loginWithProviderToken).mockResolvedValueOnce(LOGIN_RESULT);
+    renderLogin();
+    await userEvent.click(screen.getByRole('button', { name: 'Apple로 계속하기' }));
+
+    expect(requests).toEqual([
+      { type: 'social-login', session: expect.any(String), provider: 'apple' },
+    ]);
+    sendFromApp({
+      session: requests[0].session,
+      type: 'success',
+      provider: 'apple',
+      identityToken: 'apple-token',
+      authorizationCode: 'apple-code',
+    });
+
+    expect(await screen.findByText('홈')).toBeInTheDocument();
+    expect(vi.mocked(loginWithProviderToken).mock.calls[0][0]).toEqual({
+      provider: 'apple',
+      identityToken: 'apple-token',
+      authorizationCode: 'apple-code',
     });
   });
 

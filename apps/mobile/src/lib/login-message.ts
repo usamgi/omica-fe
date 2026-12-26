@@ -1,4 +1,6 @@
-import type { AppLoginRequest } from '@mission/shared';
+import type { AppLoginProvider, AppLoginRequest } from '@mission/shared';
+
+const PROVIDERS: AppLoginProvider[] = ['kakao', 'google', 'apple'];
 
 /**
  * @description 웹이 보낸 메시지에서 로그인 요청을 꺼냅니다.
@@ -14,7 +16,8 @@ export function readLoginRequest(data: string): AppLoginRequest | null {
 
     const { type, session, provider } = message as Record<string, unknown>;
     if (type !== 'social-login' || typeof session !== 'string') return null;
-    return provider === 'kakao' || provider === 'google' ? { type, session, provider } : null;
+    const known = PROVIDERS.find((item) => item === provider);
+    return known ? { type, session, provider: known } : null;
   } catch {
     return null;
   }

@@ -1,4 +1,4 @@
-import type { AppLoginEvent, AppLoginProvider } from '@mission/shared';
+import type { AppLoginEvent, AppLoginProvider, AppLoginResult } from '@mission/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { useNavigate } from 'react-router';
@@ -12,6 +12,21 @@ import { postLoginRequest, subscribeAppLogin } from './app-login';
 import { LOGIN_CANCELLED_MESSAGE, LOGIN_FAILED_MESSAGE } from './login-notice';
 import type { LoginPageState } from './login-state';
 import { useFinishLogin } from './use-finish-login';
+
+function toProviderToken(result: Extract<AppLoginResult, { type: 'success' }>): ProviderToken {
+  switch (result.provider) {
+    case 'kakao':
+      return { provider: 'kakao', accessToken: result.accessToken };
+    case 'google':
+      return { provider: 'google', idToken: result.idToken };
+    case 'apple':
+      return {
+        provider: 'apple',
+        identityToken: result.identityToken,
+        authorizationCode: result.authorizationCode,
+      };
+  }
+}
 
 /**
  * @description 앱의 네이티브 SDK로 로그인을 시작하는 함수를 돌려줍니다. 앱이 준 공급자 토큰을 백엔드에서 우리 토큰으로 바꾸고 다음 화면으로 보냅니다.
@@ -47,11 +62,7 @@ export function useAppLogin() {
     if (lastSession.current === null || isPending) return;
 
     if (event.type === 'success') {
-      const token: ProviderToken =
-        event.provider === 'kakao'
-          ? { provider: 'kakao', accessToken: event.accessToken }
-          : { provider: 'google', idToken: event.idToken };
-      mutate(token, { onSuccess: finishLogin, onError: showFailure });
+      mutate(toProviderToken(event), { onSuccess: finishLogin, onError: showFailure });
       return;
     }
     // 다시 요청하면 앞선 요청의 취소가 새 로그인 중에 온다. 성공은 어느 요청의 것이든 받는다

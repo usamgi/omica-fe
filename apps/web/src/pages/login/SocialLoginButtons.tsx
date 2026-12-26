@@ -3,7 +3,7 @@ import { AppleIcon, GoogleIcon, KakaoIcon } from '@/shared/icons';
 import { Button } from '@/shared/ui/button';
 
 interface SocialLoginButtonsProps {
-  /** Apple 로그인은 iOS 앱에서만 보여 준다 */
+  /** Apple 로그인은 할 수 있는 앱에서만 보여 준다 */
   showApple: boolean;
   /** 버튼을 누르면 어느 공급자인지 넘깁니다. */
   onLogin: (provider: SocialProvider) => void;
