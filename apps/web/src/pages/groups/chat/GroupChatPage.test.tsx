@@ -60,6 +60,7 @@ function message(
 function photoOf(missionDate: string) {
   return {
     photoId: 'p-1',
+    roomPhotoId: 55,
     ownerId: 'sangeun',
     ownerName: '상은',
     thumbnailUrl: 'https://cdn.example.com/p-1.jpg',
@@ -90,13 +91,13 @@ function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
-function renderChat() {
+function renderChat(path = '/groups/r-1/chat') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/groups/r-1/chat']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/groups/:groupId/chat" element={<GroupChatPage />} />
           <Route path="*" element={<CurrentPath />} />
@@ -154,6 +155,30 @@ describe('GroupChatPage', () => {
     unmount();
 
     expect(servLeaveChat).toHaveBeenCalledWith('r-1');
+  });
+
+  it('사진에서 들어오면 그 사진의 대화부터 읽는다', async () => {
+    serve([message(1, { type: 'REPLY', photo: photoOf(TODAY) })]);
+    renderChat('/groups/r-1/chat?photo=55');
+
+    expect(await screen.findByText('메시지 1')).toBeInTheDocument();
+    expect(servFetchChatMessages).toHaveBeenCalledExactlyOnceWith(
+      'r-1',
+      { roomPhotoId: 55 },
+      expect.anything(),
+    );
+  });
+
+  it('그 사진에 보이는 대화가 없으면 읽던 곳부터 연다', async () => {
+    const base = serve([message(1)]);
+    vi.mocked(servFetchChatMessages).mockImplementation((_roomId, { roomPhotoId }) =>
+      roomPhotoId === undefined
+        ? Promise.resolve(base)
+        : Promise.reject(new ApiError(404, '', { code: 'RESOURCE_NOT_FOUND' })),
+    );
+    renderChat('/groups/r-1/chat?photo=55');
+
+    expect(await screen.findByText('메시지 1')).toBeInTheDocument();
   });
 
   it('맨 위에서는 앞선 대화를 읽어 위에 붙인다', async () => {

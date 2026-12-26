@@ -8,6 +8,7 @@ export type ChatMessageType = 'TEXT' | 'PHOTO' | 'REPLY' | 'REACTION';
 
 export interface ChatPhotoResponse {
   photoId: string;
+  roomPhotoId: number;
   ownerId: string;
   /** 사진 주인이 그룹을 나갔으면 `null`입니다. */
   ownerName: string | null;
@@ -56,10 +57,12 @@ export interface ChatPageResponse {
   hasNext: boolean;
 }
 
-/** 둘 중 하나만 보냅니다. 비우면 안 읽은 첫 메시지 근처부터, 다 읽었으면 최근 것부터 옵니다. */
+/** 셋 중 하나만 보냅니다. 비우면 안 읽은 첫 메시지 근처부터, 다 읽었으면 최근 것부터 옵니다. */
 export interface ChatCursor {
   beforeId?: number;
   afterId?: number;
+  /** 그룹에 걸린 사진 번호. 그 사진에 걸린 첫 항목 근처부터 옵니다. */
+  roomPhotoId?: number;
 }
 
 export interface ChatUnreadCountResponse {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 
 import { isMissingRoom } from '@/pages/groups/room-error';
 import { chatQueries } from '@/services/chat/queries';
@@ -16,15 +16,17 @@ import { ChatConversation } from './ChatConversation';
  *
  * @remarks
  * 안 읽은 메시지가 있으면 "여기까지 읽었어요"부터, 없으면 최근 메시지부터 엽니다. 5초마다 새 메시지를 확인하고, 화면에 보인 메시지까지 읽은 것으로 알립니다.
- * 뒤로 가면 그룹 상세로 돌아가고, 그때 채팅 푸시를 다시 받게 합니다.
+ * 주소에 `?photo=`(그룹에 걸린 사진 번호)가 있으면 그 사진의 대화부터 엽니다. 뒤로 가면 들어온 화면으로 돌아가고, 그때 채팅 푸시를 다시 받게 합니다.
  * @name GroupChatPage
  */
 export function GroupChatPage() {
   const { groupId = '' } = useParams();
+  const [searchParams] = useSearchParams();
+  const roomPhotoId = Number(searchParams.get('photo')) || undefined;
   const goBack = useGoBack(`/groups/${groupId}`);
   const chat = useQuery({
-    ...chatQueries.messages(groupId),
-    select: (page) => toChatRoom(page, Date.now()),
+    ...chatQueries.messages(groupId, roomPhotoId),
+    select: (page) => toChatRoom(page, Date.now(), roomPhotoId),
   });
   useLeaveChat(groupId);
 

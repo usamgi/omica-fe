@@ -56,4 +56,6 @@ export interface ChatRoom {
   hasNext: boolean;
   /** 들어왔을 때 이미 읽은 마지막 메시지 */
   lastReadId: number;
+  /** 사진 상세에서 "이 사진의 대화 보기"로 왔을 때 처음 보일 메시지 */
+  photoStartId: number | undefined;
 }

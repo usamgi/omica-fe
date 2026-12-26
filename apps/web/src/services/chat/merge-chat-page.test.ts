@@ -84,6 +84,7 @@ describe('withoutMember', () => {
   it('그 사람이 보낸 메시지와 그 사람 사진에 걸린 메시지를 뺀다', () => {
     const photo = {
       photoId: 'p-1',
+      roomPhotoId: 55,
       ownerId: 'sangeun',
       ownerName: '상은',
       thumbnailUrl: null,

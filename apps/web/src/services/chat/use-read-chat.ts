@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { chatApi } from './chat-api';
+import { servReadChat } from './chat-services';
 import { chatQueries } from './queries';
 
 /**
@@ -11,7 +11,7 @@ export function useReadChat(roomId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (messageId: number) => chatApi.servReadChat(roomId, messageId),
+    mutationFn: (messageId: number) => servReadChat(roomId, messageId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: chatQueries.unreadCount(roomId).queryKey });
     },

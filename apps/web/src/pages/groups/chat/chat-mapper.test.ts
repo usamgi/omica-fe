@@ -30,6 +30,7 @@ function message(
 function photoOf(missionDate: string) {
   return {
     photoId: 'p-1',
+    roomPhotoId: 55,
     ownerId: 'sangeun',
     ownerName: '상은',
     thumbnailUrl: 'https://cdn.example.com/p-1.jpg',
@@ -37,7 +38,11 @@ function photoOf(missionDate: string) {
   };
 }
 
-function roomOf(messages: ChatMessageResponse[], overrides: Partial<ChatPageResponse> = {}) {
+function roomOf(
+  messages: ChatMessageResponse[],
+  overrides: Partial<ChatPageResponse> = {},
+  roomPhotoId?: number,
+) {
   return toChatRoom(
     {
       roomName: '우3기',
@@ -52,6 +57,7 @@ function roomOf(messages: ChatMessageResponse[], overrides: Partial<ChatPageResp
       ...overrides,
     },
     NOW,
+    roomPhotoId,
   );
 }
 
@@ -120,6 +126,27 @@ describe('toChatRoom', () => {
     });
 
     expect([...first, ...allRead].some(({ isFirstUnread }) => isFirstUnread)).toBe(false);
+  });
+
+  it('안 읽은 메시지 중간부터 읽었으면, 그 앞을 읽어 올 때까지 선을 긋지 않는다', () => {
+    const unread = { lastReadMessageId: 1, unreadCount: 9 };
+    const fromMiddle = messagesOf([message(8), message(9)], { ...unread, hasPrevious: true });
+    const allLoaded = messagesOf([message(8), message(9)], { ...unread, hasPrevious: false });
+
+    expect(fromMiddle.map(({ isFirstUnread }) => isFirstUnread)).toEqual([false, false]);
+    expect(allLoaded.map(({ isFirstUnread }) => isFirstUnread)).toEqual([true, false]);
+  });
+
+  it('사진의 대화를 보러 왔으면 그 사진에 걸린 첫 메시지를 고르고, 없으면 비워 둔다', () => {
+    const messages = [
+      message(1),
+      message(2, { type: 'PHOTO', photo: photoOf('2026-12-17') }),
+      message(3, { type: 'REPLY', photo: photoOf('2026-12-17') }),
+    ];
+
+    expect(roomOf(messages, {}, 55).photoStartId).toBe(2);
+    expect(roomOf(messages, {}, 99).photoStartId).toBeUndefined();
+    expect(roomOf(messages).photoStartId).toBeUndefined();
   });
 
   it('잠긴 사진이 오늘 것인지, 지난 날짜인지, 들어오기 전 것인지 가른다', () => {

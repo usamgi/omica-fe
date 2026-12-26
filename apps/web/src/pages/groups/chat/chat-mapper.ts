@@ -87,16 +87,20 @@ function toMessage(
  *
  * @remarks 날짜는 한국 시간으로 나눕니다. 날짜나 읽음 선이 바뀌면 같은 사람이 이어 보내도 프로필을 다시 보입니다.
  * @param nowMs 잠긴 사진이 오늘 것인지 가를 지금 시각
+ * @param roomPhotoId 이 사진의 대화를 보러 왔으면 그 사진 번호
  * @public
  */
-export function toChatRoom(page: ChatPageResponse, nowMs: number): ChatRoom {
+export function toChatRoom(page: ChatPageResponse, nowMs: number, roomPhotoId?: number): ChatRoom {
   const today = toKstDayKey(nowMs);
   const keywords = new Map(page.days.map(({ date, keyword }) => [date, keyword]));
   const lastReadId = page.lastReadMessageId ?? 0;
+  const firstUnreadIndex = page.messages.findIndex(({ messageId }) => messageId > lastReadId);
+  // 사진의 대화부터 열면 안 읽은 메시지 중간에서 시작할 수 있다. 그 앞을 읽어 오기 전에는 첫 메시지 위에 선을 긋지 않는다
+  const isBoundaryLoaded = firstUnreadIndex > 0 || !page.hasPrevious;
   const firstUnreadId =
-    page.lastReadMessageId === null || page.unreadCount === 0
+    page.lastReadMessageId === null || page.unreadCount === 0 || !isBoundaryLoaded
       ? undefined
-      : page.messages.find(({ messageId }) => messageId > lastReadId)?.messageId;
+      : page.messages[firstUnreadIndex]?.messageId;
 
   const days: ChatDay[] = [];
   for (const message of page.messages) {
@@ -118,5 +122,9 @@ export function toChatRoom(page: ChatPageResponse, nowMs: number): ChatRoom {
     hasPrevious: page.hasPrevious,
     hasNext: page.hasNext,
     lastReadId,
+    photoStartId:
+      roomPhotoId === undefined
+        ? undefined
+        : page.messages.find(({ photo }) => photo?.roomPhotoId === roomPhotoId)?.messageId,
   };
 }

@@ -54,6 +54,7 @@ export function ChatConversation({ roomId, room, onLoadNewer }: ChatConversation
     firstId,
     lastId,
     hasNext: room.hasNext,
+    startId: room.photoStartId,
     pinnedHeight: DATE_DIVIDER_HEIGHT + (isTodayLocked ? LOCK_BANNER_HEIGHT : 0),
     onReachTop: () => {
       if (room.hasPrevious && firstId !== undefined && !loadPrevious.isPending) {

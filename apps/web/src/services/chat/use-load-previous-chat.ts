@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { chatApi } from './chat-api';
+import { servFetchChatMessages } from './chat-services';
 import { prependOlder } from './merge-chat-page';
 import { chatQueries } from './queries';
 
@@ -13,7 +13,7 @@ export function useLoadPreviousChat(roomId: string) {
   const { queryKey } = chatQueries.messages(roomId);
 
   return useMutation({
-    mutationFn: (beforeId: number) => chatApi.servFetchChatMessages(roomId, { beforeId }),
+    mutationFn: (beforeId: number) => servFetchChatMessages(roomId, { beforeId }),
     onSuccess: (older) => {
       queryClient.setQueryData(queryKey, (current) => current && prependOlder(current, older));
     },

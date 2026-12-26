@@ -11,6 +11,8 @@ interface ChatScrollOptions {
   lastId: number | undefined;
   /** 아래에 아직 안 읽어 온 대화가 있습니다. 이때는 새로 붙는 대화를 따라 내려가지 않아 안 읽은 메시지를 건너뛰지 않습니다. */
   hasNext: boolean;
+  /** 들어올 때 맨 위에 보일 메시지. 없으면 읽던 곳부터 시작합니다. */
+  startId: number | undefined;
   /** 스크롤 칸 위에 붙어 대화를 가리는 배너와 날짜의 높이(px) */
   pinnedHeight: number;
   /** 맨 위에 가까워질 때와, 이전 대화가 붙은 뒤에도 맨 위에 가까울 때 불립니다. */
@@ -37,13 +39,14 @@ function lastVisibleId(scroller: HTMLElement) {
  * @description 대화 목록의 스크롤 자리를 맡습니다.
  *
  * @remarks
- * 들어오면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
+ * 들어오면 `startId`의 메시지가, 없으면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
  * `scrollerRef`는 스크롤되는 칸에, `contentRef`는 그 안의 대화 전체에 답니다. 스크롤 칸에는 `overflow-anchor: none`이 있어야 브라우저가 자리를 한 번 더 옮기지 않습니다.
  */
 export function useChatScroll({
   firstId,
   lastId,
   hasNext,
+  startId,
   pinnedHeight,
   onReachTop,
   onReachBottom,
@@ -77,12 +80,14 @@ export function useChatScroll({
   const reportFromEffect = useEffectEvent(report);
 
   const placeOnEnter = useEffectEvent((scroller: HTMLElement) => {
-    const line = scroller.querySelector('[data-read-line]');
-    if (!line) {
+    const start =
+      scroller.querySelector(`[data-message-id="${startId}"]`) ??
+      scroller.querySelector('[data-read-line]');
+    if (!start) {
       scroller.scrollTop = scroller.scrollHeight;
       return;
     }
-    const top = line.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const top = start.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     scroller.scrollTop += top - pinnedHeight;
   });
 

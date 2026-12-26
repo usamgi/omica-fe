@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { chatApi } from './chat-api';
+import { servSendChatMessage } from './chat-services';
 import { chatQueries } from './queries';
 
 /**
@@ -15,7 +15,7 @@ export function useSendChatMessage(roomId: string) {
   const { queryKey } = chatQueries.messages(roomId);
 
   return useMutation({
-    mutationFn: (content: string) => chatApi.servSendChatMessage(roomId, content),
+    mutationFn: (content: string) => servSendChatMessage(roomId, content),
     onSuccess: async () => {
       let hasMore = true;
       while (hasMore) {
@@ -24,5 +24,6 @@ export function useSendChatMessage(roomId: string) {
         hasMore = state?.status === 'success' && state.data?.hasNext === true;
       }
     },
+    meta: { messages: { NOT_ROOM_MEMBER: '그룹 멤버만 보낼 수 있어요' } },
   });
 }
