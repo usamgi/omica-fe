@@ -14,20 +14,24 @@ const LOCKED_TEXTS: Record<'photo' | 'reply', Record<ChatLock, string>> = {
   },
   reply: {
     today: '사진을 올리면 메시지를 볼 수 있어요',
-    past: '사진을 올리지 않은 날의 메시지는 볼 수 없어요',
+    past: '사진을 올리지 않은 날이라 볼 수 없어요',
     beforeJoined: '입장하기 전 사진의 메시지예요',
   },
 };
 
-const BUBBLE = 'max-w-60 px-3.5 py-2.25 text-left text-body-s-medium';
+const BUBBLE = 'rounded-[1.1875rem] px-3.5 py-2.25 text-left text-body-s-medium';
 const BUBBLE_TONES = {
-  mine: 'rounded-[1.1875rem] rounded-tr-md bg-salmon-600 text-white',
-  other: 'rounded-[1.1875rem] rounded-tl-md bg-white text-grey-900',
-  mineCaption: 'rounded-[1.1875rem] bg-salmon-200 text-red-500',
-  otherCaption: 'rounded-[1.1875rem] bg-grey-100 text-grey-900',
-  notice: 'rounded-[1.1875rem] bg-grey-100 text-grey-400',
-  lockedReply: 'rounded-[1.1875rem] rounded-tl-md bg-white text-grey-400',
+  mine: 'bg-salmon-600 text-white',
+  other: 'bg-white text-grey-900',
+  mineCaption: 'bg-salmon-200 text-red-500',
+  otherCaption: 'bg-grey-100 text-grey-900',
+  notice: 'bg-grey-100 text-grey-400',
+  lockedReply: 'bg-white text-grey-400',
 } as const;
+
+function bubbleClass(tone: keyof typeof BUBBLE_TONES, isMine: boolean) {
+  return `${BUBBLE} ${isMine ? 'rounded-tr-md' : 'rounded-tl-md'} ${BUBBLE_TONES[tone]}`;
+}
 
 interface ChatMessageRowProps {
   message: ChatMessage;
@@ -83,7 +87,9 @@ function MessageBody({ message, onOpenPhoto }: { message: ChatMessage; onOpenPho
     const tone = kind === 'notice' ? 'notice' : isMine ? 'mine' : 'other';
     return (
       <WithTime message={message}>
-        <Bubble tone={tone}>{text}</Bubble>
+        <Bubble tone={tone} isMine={isMine}>
+          {text}
+        </Bubble>
       </WithTime>
     );
   }
@@ -113,13 +119,16 @@ function MessageBody({ message, onOpenPhoto }: { message: ChatMessage; onOpenPho
       onClick={onOpenPhoto}
     />
   ) : (
-    <Bubble tone="notice">{DELETED_PHOTO_TEXT}</Bubble>
+    <Bubble tone="notice" isMine={isMine}>
+      {DELETED_PHOTO_TEXT}
+    </Bubble>
   );
 
   if (!text && !lockedText) return <WithTime message={message}>{thumb}</WithTime>;
 
   const captionTone = isMine ? 'mineCaption' : 'otherCaption';
   const replyTone = isMine ? 'mine' : 'other';
+  const lockedTone = kind === 'reply' && lock === 'today' ? 'lockedReply' : 'notice';
 
   return (
     <div
@@ -132,21 +141,29 @@ function MessageBody({ message, onOpenPhoto }: { message: ChatMessage; onOpenPho
             type="button"
             disabled={lock === 'beforeJoined'}
             onClick={onOpenPhoto}
-            className={`${BUBBLE} text-balance break-keep ${BUBBLE_TONES[kind === 'photo' ? 'notice' : 'lockedReply']}`}
+            className={`${bubbleClass(lockedTone, isMine)} max-w-65 text-balance break-keep`}
           >
             {lockedText}
           </button>
         ) : (
-          <Bubble tone={kind === 'photo' ? captionTone : replyTone}>{text}</Bubble>
+          <Bubble tone={kind === 'photo' ? captionTone : replyTone} isMine={isMine}>
+            {text}
+          </Bubble>
         )}
       </WithTime>
     </div>
   );
 }
 
-function Bubble({ tone, children }: { tone: keyof typeof BUBBLE_TONES; children: ReactNode }) {
+interface BubbleProps {
+  tone: keyof typeof BUBBLE_TONES;
+  isMine: boolean;
+  children: ReactNode;
+}
+
+function Bubble({ tone, isMine, children }: BubbleProps) {
   return (
-    <p className={`${BUBBLE} wrap-anywhere whitespace-pre-wrap ${BUBBLE_TONES[tone]}`}>
+    <p className={`${bubbleClass(tone, isMine)} max-w-60 wrap-anywhere whitespace-pre-wrap`}>
       {children}
     </p>
   );
