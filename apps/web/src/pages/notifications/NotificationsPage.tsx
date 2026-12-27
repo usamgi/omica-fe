@@ -1,15 +1,11 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import type { NotificationResponse } from '@/services/notifications/notification-types';
 import { notificationQueries } from '@/services/notifications/queries';
 import { useReadAllNotifications } from '@/services/notifications/use-read-all-notifications';
-import { photoQueries } from '@/services/photos/queries';
-import { ApiError } from '@/shared/api/api-fetch';
-import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
-import { toDayKey } from '@/shared/lib/date';
 import { BellIcon } from '@/shared/icons';
 import { ListCard } from '@/shared/ui/list-card';
 import { QueryFallback } from '@/shared/ui/query-fallback';
@@ -19,9 +15,8 @@ import { TopBar } from '@/shared/ui/top-bar';
 import { NotificationCard } from './NotificationCard';
 import { notificationMessage } from './notification-message';
 import { groupNotifications } from './notification-sections';
-import { DELETED_PHOTO_MESSAGE, groupPhotoPath, notificationTarget } from './notification-target';
-
-const NOT_FOUND_STATUS = 404;
+import { notificationTarget } from './notification-target';
+import { useOpenGroupPhoto } from './use-open-group-photo';
 
 /**
  * @description 알림 화면 (NOT-01)
@@ -35,7 +30,6 @@ const NOT_FOUND_STATUS = 404;
  */
 export function NotificationsPage() {
   const transitionNavigate = useTransitionNavigate();
-  const queryClient = useQueryClient();
   const showToast = useToast();
   const notifications = useQuery(notificationQueries.list());
   const readAll = useReadAllNotifications();
@@ -43,6 +37,7 @@ export function NotificationsPage() {
   // 새로 받은 목록에서 안 읽은 알림을 붙잡아 둔다. 모두 읽음 뒤에 다시 읽어도 이번에는 점이 보인다.
   const [unreadIdsAtEntry, setUnreadIdsAtEntry] = useState<ReadonlySet<number> | null>(null);
   const goBack = useGoBack('/home');
+  const openPhoto = useOpenGroupPhoto((path) => transitionNavigate(path));
 
   // 캐시에 남은 지난번 목록은 읽음 상태가 옛것이라, 들어온 뒤 새로 받은 목록에서 한 번만 붙잡는다
   if (unreadIdsAtEntry === null && notifications.isSuccess && notifications.isFetchedAfterMount) {
@@ -79,22 +74,6 @@ export function NotificationsPage() {
     shown.map(({ notification }) => notification),
     now,
   );
-
-  const openPhoto = (roomId: string, photoId: string) => {
-    queryClient
-      .fetchQuery(photoQueries.detail(roomId, photoId))
-      .then((photo) =>
-        transitionNavigate(groupPhotoPath(roomId, toDayKey(new Date(photo.uploadedAt)), photoId)),
-      )
-      .catch((error: unknown) =>
-        showToast(
-          error instanceof ApiError && error.status === NOT_FOUND_STATUS
-            ? DELETED_PHOTO_MESSAGE
-            : getErrorMessage(error),
-          { hasCheck: false },
-        ),
-      );
-  };
 
   const open = (notification: NotificationResponse) => {
     const target = notificationTarget(notification);

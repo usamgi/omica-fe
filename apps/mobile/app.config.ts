@@ -6,6 +6,9 @@ import { withPodfileProperties } from 'expo/config-plugins';
 
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 
+/** `src/push/push-notifications.ts`의 `PUSH_CHANNEL_ID`와 같아야 합니다. 앱이 이 이름으로 채널을 만듭니다. */
+const PUSH_CHANNEL_ID = 'default';
+
 /** 켜 두면 iOS 개발 빌드가 카카오 로그인 중에 종료됩니다. 검사기가 카카오 SDK(Alamofire)의 콜백을 다른 큐에서 부르기 때문입니다. */
 function withoutIosNetworkInspector(config: ExpoConfig): ExpoConfig {
   return withPodfileProperties(config, (podfileConfig) => {
@@ -47,6 +50,15 @@ function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
       ...(config.plugins ?? []),
       '@react-native-firebase/app',
       '@react-native-firebase/messaging',
+      // 아이콘은 Android 상태 표시줄과 알림의 작은 아이콘이다. Firebase 플러그인도 이 아이콘과 색을 가져다 쓴다
+      [
+        'expo-notifications',
+        {
+          icon: './assets/images/android-icon-monochrome.png',
+          color: '#FB786D',
+          defaultChannel: PUSH_CHANNEL_ID,
+        },
+      ],
       // React Native Firebase(v27)는 iOS에서 dynamic 프레임워크가 필요하다. static이면 pod install이 실패한다
       ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
     ],

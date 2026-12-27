@@ -21,13 +21,29 @@ export interface PushTokenRequest {
 }
 
 /**
- * @description 앱이 웹에 보내는 푸시 토큰
+ * @description 웹이 알림을 눌러 연 화면으로 갈 수 있게 됐다고 앱에 알리는 메시지
  *
- * @remarks 웹이 요청했을 때와, 앱이 켜져 있는 동안 FCM이 토큰을 바꿨을 때 보냅니다.
+ * @remarks 로그인한 뒤 홈에 오면 보냅니다. 앱은 그 전에 누른 알림을 쥐고 있다가 이때 넘깁니다.
  * @public
  */
-export interface AppPushEvent {
-  type: 'token';
-  fcmToken: string;
-  deviceType: PushDeviceType;
+export interface PushOpenReadyRequest {
+  type: 'push-open-ready';
 }
+
+/** 웹이 앱에 보내는 푸시 메시지 */
+export type PushRequest = PushTokenRequest | PushOpenReadyRequest;
+
+/** 서버가 푸시에 실어 보낸 `data`. `type`과 화면을 정할 값(`roomId`, `photoId` 등)이 모두 문자열로 옵니다. */
+export type PushData = Record<string, string>;
+
+/**
+ * @description 앱이 웹에 보내는 푸시 이벤트
+ *
+ * @remarks
+ * `token`은 웹이 요청했을 때와, 앱이 켜져 있는 동안 FCM이 토큰을 바꿨을 때 보냅니다.
+ * `open`은 사용자가 알림을 눌렀을 때 그 푸시의 `data`를 보냅니다.
+ * @public
+ */
+export type AppPushEvent =
+  | { type: 'token'; fcmToken: string; deviceType: PushDeviceType }
+  | { type: 'open'; data: PushData };
