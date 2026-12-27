@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { formatCreatedDate } from '@/pages/group-create/invite';
 import { inviteQueries } from '@/services/invites/queries';
+import { useAppBack } from '@/shared/app-back/use-app-back';
 import { BottomCta } from '@/shared/ui/bottom-cta';
 import { GroupProfile } from '@/shared/ui/group-profile';
 import { PageTitle } from '@/shared/ui/page-title';
@@ -12,13 +13,15 @@ import { MemberAvatars } from './MemberAvatars';
 /**
  * @description 초대받은 그룹에 들어온 뒤 환영하는 화면 (GRP-04)
  *
- * @remarks 주소의 `code`로 초대를 다시 읽어, 들어온 뒤의 멤버를 보여 줍니다. `오늘의 미션 확인하기`를 누르면 홈으로 갑니다. 참여가 끝났으므로 뒤로 가기가 없고, 코드가 없거나 읽지 못하면 홈으로 보냅니다.
+ * @remarks 주소의 `code`로 초대를 다시 읽어, 들어온 뒤의 멤버를 보여 줍니다. `오늘의 미션 확인하기`나 앱의 뒤로 가기를 누르면 홈으로 갑니다. 참여가 끝났으므로 뒤로 가기가 없고, 코드가 없거나 읽지 못하면 홈으로 보냅니다.
  * @name JoinDonePage
  */
 export function JoinDonePage() {
   const navigate = useNavigate();
   const code = useSearchParams()[0].get('code') ?? '';
   const invite = useQuery({ ...inviteQueries.detail(code), enabled: code !== '' });
+  const goHome = () => void navigate('/home', { replace: true });
+  useAppBack(goHome);
 
   if (code === '' || invite.isError) return <Navigate to="/home" replace />;
   if (!invite.data) return <main aria-busy className="h-full bg-grey-50" />;
@@ -47,10 +50,7 @@ export function JoinDonePage() {
           />
         </div>
       </div>
-      <BottomCta
-        label="오늘의 미션 확인하기"
-        onClick={() => navigate('/home', { replace: true })}
-      />
+      <BottomCta label="오늘의 미션 확인하기" onClick={goHome} />
     </main>
   );
 }

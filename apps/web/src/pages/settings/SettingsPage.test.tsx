@@ -1,5 +1,6 @@
+import { APP_LOGIN_EVENT, type AppLoginEvent, type AppLoginRequest } from '@mission/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, type MemoryRouterProps } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { TermDetailPage } from '@/pages/terms/TermDetailPage';
 import {
   servCreateLinkToken,
   servDeleteSocialAccount,
+  servLinkAppSocialAccount,
   servGetNotificationSettings,
   servGetSocialAccounts,
   servUpdateNotificationSettings,
@@ -36,6 +38,7 @@ vi.mock('@/services/members/member-services', () => ({
   servGetSocialAccounts: vi.fn(),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),
+  servLinkAppSocialAccount: vi.fn(),
   servWithdraw: vi.fn(),
 }));
 
@@ -67,6 +70,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   tokenStorage.clear();
+  delete window.ReactNativeWebView;
 });
 
 function renderSettings(
@@ -205,16 +209,17 @@ describe('SettingsPage', () => {
       expect(screen.getByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
     });
 
-    it('애플 계정 줄은 iOS 앱에서만 보여 준다', async () => {
+    it('연결된 애플 계정 줄은 iOS 앱에서만 보여 준다', async () => {
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, { ...KAKAO, provider: 'APPLE' }]);
       renderSettings();
       await screen.findByRole('button', { name: '카카오 계정 해제' });
-      expect(screen.queryByRole('button', { name: '애플 계정 연동' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '애플 계정 해제' })).not.toBeInTheDocument();
       cleanup();
 
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();
 
-      expect(await screen.findByRole('button', { name: '애플 계정 연동' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: '애플 계정 해제' })).toBeInTheDocument();
     });
 
     it('이메일이 없는 연결된 계정은 계정 이름과 해제 버튼을 보여 준다', async () => {
@@ -265,14 +270,86 @@ describe('SettingsPage', () => {
       await waitFor(() => expect(servDeleteSocialAccount).toHaveBeenCalledWith('apple'));
     });
 
-    it('iOS 앱에서 애플 연동을 누르면 아직 준비 중이라고 알린다', async () => {
+    it('Apple 로그인이 없는 이전 iOS 앱은 연결되지 않은 애플 줄을 보이지 않는다', async () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();
 
-      await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
+      expect(await screen.findByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /애플 계정/ })).not.toBeInTheDocument();
+    });
 
-      expect(useToastStore.getState().message).toBe('아직 준비 중이에요');
-      expect(servCreateLinkToken).not.toHaveBeenCalled();
+    describe('Apple 로그인이 있는 iOS 앱의 애플 연동', () => {
+      let requests: AppLoginRequest[];
+
+      beforeEach(() => {
+        requests = [];
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+          'Mozilla/5.0 (iPhone) OmicaApp/ios OmicaNativeLogin OmicaAppleLogin',
+        );
+        window.ReactNativeWebView = {
+          postMessage: (message) => requests.push(JSON.parse(message) as AppLoginRequest),
+        };
+        vi.mocked(servLinkAppSocialAccount).mockReset().mockResolvedValue(undefined);
+      });
+
+      const appleSuccess = (session: string): AppLoginEvent => ({
+        session,
+        type: 'success',
+        provider: 'apple',
+        identityToken: 'apple-id-token',
+        authorizationCode: 'apple-code',
+      });
+      const sendFromApp = (detail: AppLoginEvent) =>
+        act(() => window.dispatchEvent(new CustomEvent(APP_LOGIN_EVENT, { detail })));
+
+      it('연동을 누르면 앱의 Apple 로그인으로 받은 토큰으로 연결하고, 해제 버튼으로 바뀐다', async () => {
+        vi.mocked(servGetSocialAccounts)
+          .mockResolvedValueOnce([KAKAO])
+          .mockResolvedValue([KAKAO, { ...KAKAO, provider: 'APPLE' }]);
+        renderSettings();
+
+        await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
+        expect(requests).toEqual([
+          { type: 'social-login', session: expect.any(String), provider: 'apple' },
+        ]);
+        sendFromApp(appleSuccess(requests[0].session));
+
+        await waitFor(() =>
+          expect(servLinkAppSocialAccount).toHaveBeenCalledWith({
+            provider: 'apple',
+            identityToken: 'apple-id-token',
+            authorizationCode: 'apple-code',
+          }),
+        );
+        expect(await screen.findByRole('button', { name: '애플 계정 해제' })).toBeInTheDocument();
+        expect(useToastStore.getState().message).toBe('애플 계정을 연동했어요');
+        expect(servCreateLinkToken).not.toHaveBeenCalled();
+      });
+
+      it('다른 회원에 연결된 애플 계정이면 연결하지 못했다고 알린다', async () => {
+        vi.mocked(servLinkAppSocialAccount).mockRejectedValue(
+          new ApiError(409, '', { code: 'SOCIAL_ALREADY_LINKED' }),
+        );
+        renderSettings();
+
+        await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
+        sendFromApp(appleSuccess(requests[0].session));
+
+        await waitFor(() =>
+          expect(useToastStore.getState().message).toBe('이미 다른 계정에 연결된 애플 계정이에요'),
+        );
+        expect(screen.getByRole('button', { name: '애플 계정 연동' })).toBeInTheDocument();
+      });
+
+      it('Apple 창을 닫으면 아무것도 연결하거나 알리지 않는다', async () => {
+        renderSettings();
+
+        await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
+        sendFromApp({ session: requests[0].session, type: 'cancelled', provider: 'apple' });
+
+        expect(servLinkAppSocialAccount).not.toHaveBeenCalled();
+        expect(useToastStore.getState().message).toBe('');
+      });
     });
 
     it('해제를 누르면 확인을 묻고, 해제하면 연결을 끊고 연동 버튼으로 바뀐다', async () => {

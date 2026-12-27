@@ -2,7 +2,12 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withPodfileProperties } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withPodfileProperties,
+  withProjectBuildGradle,
+} from 'expo/config-plugins';
 
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 
@@ -14,6 +19,47 @@ function withoutIosNetworkInspector(config: ExpoConfig): ExpoConfig {
   return withPodfileProperties(config, (podfileConfig) => {
     podfileConfig.modResults.EX_DEV_CLIENT_NETWORK_INSPECTOR = 'false';
     return podfileConfig;
+  });
+}
+
+const KAKAO_REPOSITORY = `
+allprojects {
+  repositories {
+    exclusiveContent {
+      forRepository {
+        maven { url 'https://devrepo.kakao.com/nexus/content/groups/public/' }
+      }
+      filter { includeGroup 'com.kakao.sdk' }
+    }
+  }
+}
+`;
+
+/** 카카오 SDK는 Maven Central에 없습니다. 카카오 저장소에서만 찾게 하지 않으면 Gradle이 Maven Central에 먼저 묻고, 거기서 요청을 제한(429)하면 빌드가 멈춥니다. */
+function withKakaoRepository(config: ExpoConfig): ExpoConfig {
+  return withProjectBuildGradle(config, (gradleConfig) => {
+    if (!gradleConfig.modResults.contents.includes(KAKAO_REPOSITORY)) {
+      gradleConfig.modResults.contents += KAKAO_REPOSITORY;
+    }
+    return gradleConfig;
+  });
+}
+
+/** `expo-notifications`와 Firebase 메시징이 서로 다른 값을 넣는 항목과, 그 값이 든 속성 */
+const PUSH_META_DATA: Record<string, string> = {
+  'com.google.firebase.messaging.default_notification_channel_id': 'android:value',
+  'com.google.firebase.messaging.default_notification_color': 'android:resource',
+};
+
+/** 어느 값을 쓸지 정하지 않으면 매니페스트를 합치다 Android 빌드가 실패합니다. `expo-notifications`에 준 값을 씁니다. */
+function withPushManifest(config: ExpoConfig): ExpoConfig {
+  return withAndroidManifest(config, (manifestConfig) => {
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifestConfig.modResults);
+    for (const { $: attributes } of application['meta-data'] ?? []) {
+      const replaced = PUSH_META_DATA[attributes['android:name']];
+      if (replaced) Object.assign(attributes, { 'tools:replace': replaced });
+    }
+    return manifestConfig;
   });
 }
 
@@ -33,7 +79,7 @@ function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
   }
 
   const backgroundModes = (config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? [];
-  return {
+  return withPushManifest({
     ...config,
     ios: {
       ...config.ios,
@@ -62,7 +108,7 @@ function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
       // React Native Firebase(v27)는 iOS에서 dynamic 프레임워크가 필요하다. static이면 pod install이 실패한다
       ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
     ],
-  };
+  });
 }
 
 /**
@@ -79,12 +125,14 @@ export default function appConfig({ config, projectRoot }: ConfigContext): ExpoC
 
   const iosUrlScheme = `com.googleusercontent.apps.${googleIosClientId.replace(GOOGLE_CLIENT_ID_SUFFIX, '')}`;
 
-  return withoutIosNetworkInspector({
-    ...baseConfig,
-    plugins: [
-      ...(baseConfig.plugins ?? []),
-      ['@react-native-seoul/kakao-login', { kakaoAppKey }],
-      ['@react-native-google-signin/google-signin', { iosUrlScheme }],
-    ],
-  });
+  return withKakaoRepository(
+    withoutIosNetworkInspector({
+      ...baseConfig,
+      plugins: [
+        ...(baseConfig.plugins ?? []),
+        ['@react-native-seoul/kakao-login', { kakaoAppKey }],
+        ['@react-native-google-signin/google-signin', { iosUrlScheme }],
+      ],
+    }),
+  );
 }

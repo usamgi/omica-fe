@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
+import { useAppBack } from '@/shared/app-back/use-app-back';
 import { Scrim } from '@/shared/ui/scrim';
 
 interface AddRoomSheetProps {
   isOpen: boolean;
-  /** 바깥을 누르거나 Esc를 누르면 불립니다. */
+  /** 바깥이나 Esc, 앱의 뒤로 가기를 누르면 불립니다. */
   onClose: () => void;
   /** "그룹 만들기"를 누르면 불립니다. */
   onCreateRoom: () => void;
@@ -64,6 +65,8 @@ export function AddRoomSheet({ isOpen, onClose, onCreateRoom, onJoinWithLink }: 
     if (event.key === 'Escape') onClose();
     if (event.key === 'Tab') keepFocusInside(event, sheetRef.current);
   });
+
+  useAppBack(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

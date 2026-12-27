@@ -75,17 +75,17 @@ afterEach(() => {
 });
 
 describe('GroupSelect', () => {
-  it('사진을 키우고 그룹마다 이름과 댓글, 반응 수를 서버 순서로 보여 주며, 공유하지 않은 그룹에만 잠김을 붙인다', async () => {
+  it('사진을 키우고 그룹마다 이름과 채팅, 반응 수를 서버 순서로 보여 주며, 공유하지 않은 그룹에만 잠김을 붙인다', async () => {
     roomsState.rooms = ROOMS;
     const { onZoomIn } = renderSelect();
 
     await waitForOpen();
-    const options = screen.getAllByRole('button', { name: /댓글/ });
+    const options = screen.getAllByRole('button', { name: /채팅/ });
 
     expect(onZoomIn).toHaveBeenCalled();
     expect(options.map((option) => option.textContent)).toEqual([
-      '🏠우리 가족댓글 1 · 반응 3',
-      '💡회사 동기댓글 2 · 반응 0잠김',
+      '🏠우리 가족채팅 1 · 반응 3',
+      '💡회사 동기채팅 2 · 반응 0잠김',
     ]);
   });
 

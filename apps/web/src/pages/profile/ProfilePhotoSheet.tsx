@@ -16,8 +16,8 @@ interface ProfilePhotoSheetProps {
  * @description 프로필 사진을 앨범, 촬영, 기본 이미지 중 무엇으로 바꿀지 고르는 시트입니다.
  *
  * @remarks
- * 앨범과 촬영은 기기의 사진 고르기와 카메라를 파일 입력으로 엽니다. 누른 손길 안에서 열어야 브라우저가 막지 않아 시트를 닫으며 바로 엽니다.
- * 입력은 시트 밖에 두어 시트가 닫혀도 고른 사진을 받습니다. 데스크톱 브라우저는 `capture`를 무시하므로 "사진 찍기"는 `onTakePhotoWithWebcam`으로 웹캠 촬영 화면을 엽니다.
+ * 앨범과 촬영은 기기의 사진 고르기와 카메라를 파일 입력으로 엽니다. 누른 손길 안에서 열어야 브라우저가 막지 않아 바로 엽니다.
+ * 시트는 사진을 고른 뒤에 닫습니다. iOS는 앨범 버튼 옆에 사진 보관함, 사진 찍기, 파일 선택 메뉴를 띄우는데, 먼저 닫으면 그 메뉴만 빈 화면에 남습니다. 고르다 취소하면 시트가 그대로 남아 다시 고를 수 있습니다. 데스크톱 브라우저는 `capture`를 무시하므로 "사진 찍기"는 `onTakePhotoWithWebcam`으로 웹캠 촬영 화면을 엽니다.
  */
 export function ProfilePhotoSheet({
   isOpen,
@@ -29,15 +29,14 @@ export function ProfilePhotoSheet({
   const albumInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const openPicker = (input: HTMLInputElement | null) => {
-    onClose();
-    input?.click();
-  };
+  const openPicker = (input: HTMLInputElement | null) => input?.click();
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const photo = event.currentTarget.files?.[0];
     // 같은 사진을 다시 골라도 change가 오도록 비운다
     event.currentTarget.value = '';
-    if (photo) onPick(photo);
+    if (!photo) return;
+    onClose();
+    onPick(photo);
   };
 
   return (

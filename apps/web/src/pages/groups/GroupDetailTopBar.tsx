@@ -1,3 +1,4 @@
+import { useAppBack } from '@/shared/app-back/use-app-back';
 import {
   ChevronLeftIcon,
   SettingsIcon,
@@ -30,6 +31,8 @@ export function GroupDetailTopBar({
   onShare,
   onSettings,
 }: GroupDetailTopBarProps) {
+  useAppBack(onBack);
+
   return (
     <header className="relative flex h-14 items-center justify-between px-4 py-2">
       <button

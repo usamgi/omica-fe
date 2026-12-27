@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import {
@@ -53,9 +53,9 @@ import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
 /** 가려진 사진에서 이모티콘 줄, 한마디, 대화 보기, 숨기기를 누를 때의 안내 (ROM-04i) */
-const LOCKED_MESSAGE = '내 사진을 올리면 반응과 댓글을 남길 수 있어요';
+const LOCKED_MESSAGE = '내 사진을 올리면 반응과 채팅을 남길 수 있어요';
 /** 지난 미션의 가려진 사진에서 누를 때의 안내. 지난 미션에는 사진을 올릴 수 없습니다 (ROM-04i2). */
-const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 댓글을 남길 수 없어요';
+const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 채팅을 남길 수 없어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
 
@@ -165,13 +165,18 @@ function PhotoDetail({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [raisedInput, setRaisedInput] = useState<HTMLElement | null>(null);
   const isRaised = raisedInput !== null;
+  // 키보드와 이모티콘 시트를 함께 열면 둘 사이가 빈다. 입력창이 키보드 위로 올라가면 시트를 내린다
+  const raiseInput = useCallback((input: HTMLElement | null) => {
+    setRaisedInput(input);
+    if (input) setIsPickerOpen(false);
+  }, []);
   const confirm = useConfirmDialog();
   const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
   const { toast, show: showToast } = usePhotoToast();
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
-  // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 댓글이 막혀 있다고 알린다
+  // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 채팅이 막혀 있다고 알린다
   const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
   useEffect(() => {
     if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
@@ -500,7 +505,7 @@ function PhotoDetail({
               onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
               onChat={openChat}
               onSend={sendMessage}
-              onRaisedChange={setRaisedInput}
+              onRaisedChange={raiseInput}
             />
           </div>
         </div>

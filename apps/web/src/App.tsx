@@ -39,6 +39,7 @@ import { SplashPage } from './pages/splash/SplashPage';
 import { TermDetailPage } from './pages/terms/TermDetailPage';
 import { TermsPage } from './pages/terms/TermsPage';
 import { useAppPushRegistration } from './services/notifications/use-app-push-registration';
+import { AppBackListener } from './shared/app-back/AppBackListener';
 import { SessionExpiredRedirect } from './shared/auth/SessionExpiredRedirect';
 import { TabLayout } from './shared/ui/tab-layout';
 import { Toast } from './shared/ui/toast';
@@ -50,6 +51,7 @@ export function App() {
     <BrowserRouter>
       <SessionExpiredRedirect />
       <PushOpenRedirect />
+      <AppBackListener />
       <div className="flex justify-center">
         <div className="relative h-dvh w-full max-w-110 transform-gpu overflow-hidden">
           <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">

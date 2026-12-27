@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useAppBack } from '@/shared/app-back/use-app-back';
 import { ChevronDownIcon, ChevronLeftIcon } from '@/shared/icons';
 
 type TopBarMode = 'light' | 'dark';
@@ -43,7 +44,7 @@ const MODE_STYLES = {
   },
 } as const;
 
-/** 뒤로 가기가 있는 화면 상단 막대입니다. 넘긴 것만 그 자리에 보입니다. */
+/** 뒤로 가기가 있는 화면 상단 막대입니다. 넘긴 것만 그 자리에 보입니다. 앱의 뒤로 가기를 눌러도 `onBack`이 불립니다. */
 export function TopBar({
   onBack,
   title,
@@ -54,6 +55,7 @@ export function TopBar({
   mode = 'light',
 }: TopBarProps) {
   const styles = MODE_STYLES[mode];
+  useAppBack(onBack);
 
   return (
     <header className="relative flex h-14 items-center justify-between px-4 py-2">
