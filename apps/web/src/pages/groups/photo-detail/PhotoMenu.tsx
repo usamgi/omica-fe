@@ -20,7 +20,7 @@ interface PhotoMenuProps {
  * @description 사진 오른쪽 위 ⋯를 누르면 뜨는 메뉴 (ROM-04r1, 04t)
  *
  * @remarks
- * 화면 전체에 막을 덮고 ⋯만 막 위에 밝게 올립니다. 메뉴는 화면 오른쪽 끝에서 16px, ⋯ 아래 8px에 붙습니다.
+ * 화면 전체에 막을 덮고 ⋯만 막 위에 밝게 올립니다. 메뉴는 ⋯ 왼쪽 8px에 윗선을 맞춰 붙습니다.
  * 내 사진이면 사진 삭제, 남의 사진이면 신고하기와 차단하기가 있습니다.
  */
 export function PhotoMenu({ isMine, anchor, onClose, onSelect }: PhotoMenuProps) {
@@ -49,8 +49,8 @@ export function PhotoMenu({ isMine, anchor, onClose, onSelect }: PhotoMenuProps)
         label="사진 메뉴"
         items={items}
         onClose={onClose}
-        style={{ top: anchor.bottom + MENU_GAP }}
-        className="absolute right-4 animate-photo-menu"
+        style={{ top: anchor.top, right: `calc(100% - ${anchor.left - MENU_GAP}px)` }}
+        className="absolute animate-photo-menu"
       />
     </div>
   );
