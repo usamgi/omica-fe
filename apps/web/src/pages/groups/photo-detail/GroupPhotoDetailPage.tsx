@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import {
@@ -165,6 +165,11 @@ function PhotoDetail({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [raisedInput, setRaisedInput] = useState<HTMLElement | null>(null);
   const isRaised = raisedInput !== null;
+  // 키보드와 이모티콘 시트를 함께 열면 둘 사이가 빈다. 입력창이 키보드 위로 올라가면 시트를 내린다
+  const raiseInput = useCallback((input: HTMLElement | null) => {
+    setRaisedInput(input);
+    if (input) setIsPickerOpen(false);
+  }, []);
   const confirm = useConfirmDialog();
   const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
@@ -500,7 +505,7 @@ function PhotoDetail({
               onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
               onChat={openChat}
               onSend={sendMessage}
-              onRaisedChange={setRaisedInput}
+              onRaisedChange={raiseInput}
             />
           </div>
         </div>
