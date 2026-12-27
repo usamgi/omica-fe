@@ -65,7 +65,7 @@ export default function WebScreen() {
   const applyShareMessage = useShareBridge(webViewRef, WEB_URL);
   const applyLoginMessage = useLoginBridge(webViewRef, WEB_URL);
   const applySessionMessage = useSessionBridge(webViewRef, WEB_URL);
-  const applyPushMessage = usePushBridge(webViewRef, WEB_URL);
+  const { applyPushMessage, resetPushOpen } = usePushBridge(webViewRef, WEB_URL);
 
   /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인, 토큰, 푸시 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
@@ -99,8 +99,11 @@ export default function WebScreen() {
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         // 웹을 끌면 화면만 밀리고 그 위에 겹친 카메라 영상은 제자리에 남아서, 카메라가 켜진 동안은 밀리지 않게 한다
         scrollEnabled={cameraRequest === null}
-        // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못한다
-        onLoadStart={closeCamera}
+        // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못하고, 새 페이지는 누른 알림을 받을 준비를 다시 알린다
+        onLoadStart={() => {
+          closeCamera();
+          resetPushOpen();
+        }}
         onLoadEnd={() => SplashScreen.hide()}
         onOpenWindow={openInBrowser}
         onMessage={applyWebMessage}

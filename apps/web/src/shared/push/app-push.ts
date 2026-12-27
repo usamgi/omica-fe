@@ -2,10 +2,12 @@ import {
   APP_PUSH_EVENT,
   APP_PUSH_USER_AGENT,
   type AppPushEvent,
+  type PushData,
+  type PushOpenReadyRequest,
   type PushTokenRequest,
 } from '@mission/shared';
 
-/** 로그아웃한 뒤 FCM이 토큰을 바꿔도 등록하지 않으려고, 이번 페이지에서 요청한 뒤로 로그아웃하기 전까지만 켭니다. */
+/** 로그아웃한 뒤 온 토큰과 누른 알림을 버리려고, 이번 페이지에서 로그인한 채 요청한 뒤로 로그아웃하기 전까지만 켭니다. */
 let isRegistering = false;
 
 /** 푸시 토큰을 넘겨 주는 앱 안인지. 브라우저와 이 기능이 없는 이전 앱에서는 `false`입니다. */
@@ -37,11 +39,39 @@ export function stopAppPush() {
   isRegistering = false;
 }
 
-/** 앱이 보낸 토큰을 받습니다. 돌려준 함수로 그만 받습니다. */
-export function listenAppPushToken(onToken: (event: AppPushEvent) => void) {
+/** 로그인한 동안 앱이 보낸 이벤트를 받습니다. 돌려준 함수로 그만 받습니다. */
+function listenAppPush(onEvent: (event: AppPushEvent) => void) {
   const handleEvent = (event: Event) => {
-    if (isRegistering) onToken((event as CustomEvent<AppPushEvent>).detail);
+    if (isRegistering) onEvent((event as CustomEvent<AppPushEvent>).detail);
   };
   window.addEventListener(APP_PUSH_EVENT, handleEvent);
   return () => window.removeEventListener(APP_PUSH_EVENT, handleEvent);
+}
+
+/** 앱이 보낸 토큰을 받습니다. 돌려준 함수로 그만 받습니다. */
+export function listenAppPushToken(
+  onToken: (event: Extract<AppPushEvent, { type: 'token' }>) => void,
+) {
+  return listenAppPush((event) => {
+    if (event.type === 'token') onToken(event);
+  });
+}
+
+/**
+ * @description 앱에 누른 알림을 넘겨도 된다고 알립니다. 로그인한 뒤 홈에 오면 부릅니다.
+ *
+ * @remarks 알림을 눌러 앱이 켜졌으면 앱이 쥐고 있던 알림이 이때 `listenAppPushOpen`에 닿습니다. 홈에 올 때마다 불러도 됩니다.
+ * @internal
+ */
+export function notifyAppPushOpenReady() {
+  if (!hasAppPush()) return;
+  const request: PushOpenReadyRequest = { type: 'push-open-ready' };
+  window.ReactNativeWebView?.postMessage(JSON.stringify(request));
+}
+
+/** 사용자가 누른 알림의 `data`를 받습니다. 돌려준 함수로 그만 받습니다. */
+export function listenAppPushOpen(onOpen: (data: PushData) => void) {
+  return listenAppPush((event) => {
+    if (event.type === 'open') onOpen(event.data);
+  });
 }

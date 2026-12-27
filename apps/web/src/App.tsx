@@ -28,6 +28,7 @@ import { NoticeDetailPage, NoticeListPage } from './pages/profile/notice';
 import { ProfileCameraPage } from './pages/profile/photo-camera';
 import { PhotoCropPage } from './pages/profile/photo-crop';
 import { PhotoDetailPage } from './pages/profile/photo-detail';
+import { PushOpenRedirect } from './pages/notifications/PushOpenRedirect';
 import { ProfileSetupPage } from './pages/profile-setup/ProfileSetupPage';
 import { LoginPage } from './pages/login/LoginPage';
 import { OAuthCallbackPage } from './pages/oauth/OAuthCallbackPage';
@@ -48,6 +49,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SessionExpiredRedirect />
+      <PushOpenRedirect />
       <div className="flex justify-center">
         <div className="relative h-dvh w-full max-w-110 transform-gpu overflow-hidden">
           <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
