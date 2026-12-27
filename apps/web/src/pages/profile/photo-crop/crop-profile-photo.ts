@@ -18,7 +18,7 @@ export interface SquareCrop {
 }
 
 /**
- * @description 자르기 칸의 원이 덮는 정사각형을 원본 사진 픽셀로 계산합니다.
+ * @description 자르기 칸의 원이 처음 덮는 정사각형을 원본 사진 픽셀로 계산합니다.
  *
  * @remarks
  * 사진은 비율을 지켜 칸 안에 들어가고 원은 칸 가운데라, 원은 사진 가운데에 있습니다.
@@ -37,10 +37,11 @@ export function profileCropRect(width: number, height: number): SquareCrop {
  * @description 고른 사진에서 원 안을 잘라 320×320 JPEG로 만듭니다.
  *
  * @param photoUrl 자르기 화면에 띄운 사진 주소
+ * @param crop 원이 덮는 정사각형(원본 사진 픽셀)
  * @throws 사진을 읽거나 그리지 못하거나, 만든 사진이 512KB를 넘으면 `Error`
  * @internal
  */
-export async function cropProfilePhoto(photoUrl: string): Promise<Blob> {
+export async function cropProfilePhoto(photoUrl: string, crop: SquareCrop): Promise<Blob> {
   const bitmap = await createImageBitmap(await (await fetch(photoUrl)).blob());
 
   const canvas = document.createElement('canvas');
@@ -51,7 +52,7 @@ export async function cropProfilePhoto(photoUrl: string): Promise<Blob> {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('canvas 2d context unavailable');
 
-    const { x, y, size } = profileCropRect(bitmap.width, bitmap.height);
+    const { x, y, size } = crop;
     context.drawImage(bitmap, x, y, size, size, 0, 0, PROFILE_IMAGE_SIZE, PROFILE_IMAGE_SIZE);
   } finally {
     bitmap.close();
