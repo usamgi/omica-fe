@@ -737,14 +737,14 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
+      '내 사진을 올리면 반응과 채팅을 남길 수 있어요',
     );
     expect(currentSlide()).not.toHaveTextContent('🔥');
 
     await user.click(screen.getByRole('button', { name: '이모티콘 숨기기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
+      '내 사진을 올리면 반응과 채팅을 남길 수 있어요',
     );
     expect(screen.getByRole('button', { name: '이모티콘 숨기기' })).toBeInTheDocument();
   });
@@ -761,7 +761,7 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '사진에 한마디를 남겨보세요' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '내 사진을 올리면 반응과 댓글을 남길 수 있어요',
+      '내 사진을 올리면 반응과 채팅을 남길 수 있어요',
     );
 
     await user.click(screen.getByRole('button', { name: '이 사진의 대화 보기' }));
@@ -778,13 +778,13 @@ describe('GroupPhotoDetailPage', () => {
     expect(screen.getByText('현재 경로: /camera')).toBeInTheDocument();
   });
 
-  it('지난 미션의 가려진 사진은 들어오자마자 반응과 댓글이 막혀 있다고 알리고, 촬영하기 없이 올릴 수 없다고 안내하며, 반응을 남기려 하면 막는다', async () => {
+  it('지난 미션의 가려진 사진은 들어오자마자 반응과 채팅이 막혀 있다고 알리고, 촬영하기 없이 올릴 수 없다고 안내하며, 반응을 남기려 하면 막는다', async () => {
     vi.setSystemTime(new Date('2026-11-27T00:00:00+09:00'));
     const user = userEvent.setup();
     renderPhoto('/groups/college/photos/2026-11-26/chaewon');
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '지난 미션이라 반응과 댓글을 남길 수 없어요',
+      '지난 미션이라 반응과 채팅을 남길 수 없어요',
     );
     expect(currentSlide()).toHaveTextContent('지난 미션은 사진을 올릴 수 없어요');
     expect(screen.queryByRole('button', { name: '촬영하기' })).not.toBeInTheDocument();
@@ -792,7 +792,7 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '🔥 붙이기' }));
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '지난 미션이라 반응과 댓글을 남길 수 없어요',
+      '지난 미션이라 반응과 채팅을 남길 수 없어요',
     );
     expect(currentSlide()).not.toHaveTextContent('🔥');
   });

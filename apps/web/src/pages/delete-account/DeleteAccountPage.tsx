@@ -34,7 +34,7 @@ const DELETE_ACCOUNT_GUIDE: readonly TermSection[] = [
         ul: [
           '닉네임, 이메일 주소, 소셜 로그인 연결 정보',
           '올린 사진과 한마디, 프로필 사진',
-          '댓글과 이모지 반응',
+          '채팅과 이모지 반응',
         ],
       },
     ],

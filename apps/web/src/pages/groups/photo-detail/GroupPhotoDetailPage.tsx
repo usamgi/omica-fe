@@ -53,9 +53,9 @@ import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
 /** 가려진 사진에서 이모티콘 줄, 한마디, 대화 보기, 숨기기를 누를 때의 안내 (ROM-04i) */
-const LOCKED_MESSAGE = '내 사진을 올리면 반응과 댓글을 남길 수 있어요';
+const LOCKED_MESSAGE = '내 사진을 올리면 반응과 채팅을 남길 수 있어요';
 /** 지난 미션의 가려진 사진에서 누를 때의 안내. 지난 미션에는 사진을 올릴 수 없습니다 (ROM-04i2). */
-const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 댓글을 남길 수 없어요';
+const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 채팅을 남길 수 없어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
 
@@ -171,7 +171,7 @@ function PhotoDetail({
   const [screenMotion, setScreenMotion] = useState<'exit' | 'enter' | null>(null);
   const { toast, show: showToast } = usePhotoToast();
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
-  // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 댓글이 막혀 있다고 알린다
+  // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 채팅이 막혀 있다고 알린다
   const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
   useEffect(() => {
     if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
