@@ -7,18 +7,13 @@ import type { MyPhotoPageResponse } from '@/services/photos/photo-types';
 import { useMyDayPhotos } from '@/services/photos/use-my-day-photos';
 import { ApiError } from '@/shared/api/api-fetch';
 import { useGoBack } from '@/shared/hooks/use-go-back';
-import { MoreIcon } from '@/shared/icons';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
-import { useToast } from '@/shared/ui/toast';
 import { TopBar } from '@/shared/ui/top-bar';
 
 import { formatTakenAt } from './format-taken-at';
-
-/** 사진 메뉴(사진 삭제)가 아직 없어서 더보기를 누르면 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
 const SCREEN =
   'flex min-h-full flex-col gap-4 bg-grey-900 pt-[env(safe-area-inset-top)] pb-[max(2.125rem,env(safe-area-inset-bottom))]';
@@ -86,7 +81,6 @@ interface PhotoDayCarouselProps {
 
 /** 하루치 사진을 좌우로 넘겨 봅니다. Top Bar는 그날의 단어와 보고 있는 사진의 올린 때입니다. */
 function PhotoDayCarousel({ day, onBack }: PhotoDayCarouselProps) {
-  const showToast = useToast();
   const [index, setIndex] = useState(0);
   const photo = day.photos[index];
 
@@ -107,14 +101,6 @@ function PhotoDayCarousel({ day, onBack }: PhotoDayCarouselProps) {
           renderSlide={(item) => (
             <>
               <img src={item.url} alt="" draggable={false} className="size-full object-cover" />
-              <button
-                type="button"
-                aria-label="사진 메뉴"
-                onClick={() => showToast(NOT_READY_MESSAGE, { hasCheck: false })}
-                className="absolute top-6 right-4 size-6 text-white-opacity-900"
-              >
-                <MoreIcon />
-              </button>
               {item.caption ? (
                 <div className="absolute inset-x-px bottom-5 flex justify-center">
                   <CaptionChip caption={item.caption} />

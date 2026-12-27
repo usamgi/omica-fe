@@ -113,15 +113,10 @@ describe('PhotoDetailPage', () => {
     expect(screen.getByText('11월 10일 · 오후 3:12')).toBeInTheDocument();
   });
 
-  it('지금 사진의 더보기만 누를 수 있고, 누르면 준비 중 안내가 뜬다', async () => {
+  it('사진 메뉴(⋯) 버튼이 없다', async () => {
     await renderNovember10();
 
-    const moreButtons = screen.getAllByRole('button', { name: '사진 메뉴' });
-    expect(moreButtons).toHaveLength(1);
-
-    await userEvent.click(moreButtons[0]);
-
-    expect(await screen.findByRole('status')).toHaveTextContent('아직 준비 중이에요');
+    expect(screen.queryByRole('button', { name: '사진 메뉴' })).not.toBeInTheDocument();
   });
 
   it('뒤로 가기를 누르면 프로필로 돌아간다', async () => {
