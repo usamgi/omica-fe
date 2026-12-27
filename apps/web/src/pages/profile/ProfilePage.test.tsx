@@ -282,7 +282,7 @@ describe('ProfilePage', () => {
     ['앨범에서 선택', '앨범에서 고를 사진'],
     ['사진 찍기', '찍을 사진'],
   ])(
-    '모바일에서 %s을 고르면 기기 화면을 열고, 고른 사진으로 사진 자르기 화면에 간다',
+    '모바일에서 %s을 고르면 시트를 연 채로 기기 화면을 열고, 고른 사진으로 사진 자르기 화면에 간다',
     async (action, input) => {
       vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
       const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
@@ -296,6 +296,8 @@ describe('ProfilePage', () => {
       await userEvent.click(await screen.findByRole('button', { name: '프로필 사진 바꾸기' }));
       await userEvent.click(screen.getByRole('button', { name: action }));
       expect(openPicker.mock.contexts.at(-1)).toBe(screen.getByLabelText(input));
+      // iOS의 사진 보관함, 사진 찍기, 파일 선택 메뉴가 시트 위에 뜨도록 고르기 전에는 닫지 않는다
+      expect(screen.getByRole('dialog', { name: '프로필 사진을 바꿔요' })).toBeInTheDocument();
 
       await userEvent.upload(
         screen.getByLabelText(input),
