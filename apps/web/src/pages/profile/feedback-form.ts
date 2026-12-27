@@ -1,5 +1,6 @@
 /** 피드백 보내기에서 여는 구글폼 주소. 공개 링크라 환경변수가 아니라 코드에 둡니다. */
-export const FEEDBACK_FORM_URL = '';
+const FEEDBACK_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLSfIEfCRZ0hLo59g0VR51_w8-H_MChIUEd1PBLjY9cpKHpIpPw/viewform';
 
 /**
  * @description 피드백 구글폼을 새 창으로 엽니다.
