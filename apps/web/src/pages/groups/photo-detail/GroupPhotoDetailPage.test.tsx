@@ -432,6 +432,25 @@ describe('GroupPhotoDetailPage', () => {
     expect(recentEmojiStorage.read()).toEqual(['🔥']);
   });
 
+  it('시트를 연 채 한마디를 쓰다가 키보드가 올라오면 시트가 내려간다', async () => {
+    const user = userEvent.setup();
+    renderPhoto('/groups/company/photos/2026-11-26/doyun');
+    await user.click(screen.getByRole('button', { name: '이모티콘 더보기' }));
+
+    await user.click(screen.getByRole('textbox', { name: '사진에 한마디' }));
+    // 키보드가 없는 웹에서는 시트를 그대로 둔다
+    expect(screen.getByRole('dialog', { name: '이모티콘 더보기' })).toBeInTheDocument();
+
+    // 앱 WebView처럼 키보드만큼 화면이 줄어든다
+    const restHeight = window.innerHeight;
+    window.innerHeight = restHeight - 300;
+    fireEvent(window, new Event('resize'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    window.innerHeight = restHeight;
+    fireEvent(window, new Event('resize'));
+  });
+
   it('시트 제목을 누르면 아무것도 붙이지 않고 닫힌다', async () => {
     const user = userEvent.setup();
     renderPhoto('/groups/company/photos/2026-11-26/doyun');
