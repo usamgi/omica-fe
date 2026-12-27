@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withPodfileProperties } from 'expo/config-plugins';
+import { withPodfileProperties, withProjectBuildGradle } from 'expo/config-plugins';
 
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 
@@ -14,6 +14,29 @@ function withoutIosNetworkInspector(config: ExpoConfig): ExpoConfig {
   return withPodfileProperties(config, (podfileConfig) => {
     podfileConfig.modResults.EX_DEV_CLIENT_NETWORK_INSPECTOR = 'false';
     return podfileConfig;
+  });
+}
+
+const KAKAO_REPOSITORY = `
+allprojects {
+  repositories {
+    exclusiveContent {
+      forRepository {
+        maven { url 'https://devrepo.kakao.com/nexus/content/groups/public/' }
+      }
+      filter { includeGroup 'com.kakao.sdk' }
+    }
+  }
+}
+`;
+
+/** 카카오 SDK는 Maven Central에 없습니다. 카카오 저장소에서만 찾게 하지 않으면 Gradle이 Maven Central에 먼저 묻고, 거기서 요청을 제한(429)하면 빌드가 멈춥니다. */
+function withKakaoRepository(config: ExpoConfig): ExpoConfig {
+  return withProjectBuildGradle(config, (gradleConfig) => {
+    if (!gradleConfig.modResults.contents.includes(KAKAO_REPOSITORY)) {
+      gradleConfig.modResults.contents += KAKAO_REPOSITORY;
+    }
+    return gradleConfig;
   });
 }
 
@@ -79,12 +102,14 @@ export default function appConfig({ config, projectRoot }: ConfigContext): ExpoC
 
   const iosUrlScheme = `com.googleusercontent.apps.${googleIosClientId.replace(GOOGLE_CLIENT_ID_SUFFIX, '')}`;
 
-  return withoutIosNetworkInspector({
-    ...baseConfig,
-    plugins: [
-      ...(baseConfig.plugins ?? []),
-      ['@react-native-seoul/kakao-login', { kakaoAppKey }],
-      ['@react-native-google-signin/google-signin', { iosUrlScheme }],
-    ],
-  });
+  return withKakaoRepository(
+    withoutIosNetworkInspector({
+      ...baseConfig,
+      plugins: [
+        ...(baseConfig.plugins ?? []),
+        ['@react-native-seoul/kakao-login', { kakaoAppKey }],
+        ['@react-native-google-signin/google-signin', { iosUrlScheme }],
+      ],
+    }),
+  );
 }
