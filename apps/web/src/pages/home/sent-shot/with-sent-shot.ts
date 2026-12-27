@@ -1,4 +1,4 @@
-import type { HomeBoard } from './home-types';
+import type { HomeBoard } from '@/pages/home/home-types';
 
 /** 서버가 아직 내 사진을 주지 않았을 때 채우는 id. 내 칸 카드는 id가 아니라 내려앉은 횟수로 다시 그립니다. */
 const MY_PHOTO_ID = 'me';

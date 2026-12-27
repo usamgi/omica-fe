@@ -1,11 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { msUntilKstMidnight } from '@/pages/home/today-word/countdown';
 import { homeQueries } from '@/services/home/queries';
 import { missionQueries } from '@/services/missions/queries';
 import { toKstDayKey } from '@/shared/lib/date';
-
-import { msUntilKstMidnight } from './today-word/countdown';
 
 /** 기기 시계가 서버보다 빨라 자정에 받은 보드가 아직 어제면, 이만큼 뒤에 다시 받습니다. */
 const MIDNIGHT_RETRY_DELAY_MS = 1_000;

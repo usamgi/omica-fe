@@ -19,16 +19,19 @@ home/
 ├── HomeFallback.tsx          # 보드를 기다리는 화면과 처음 읽다 실패한 화면
 ├── home-board-mapper.ts      # 서버 응답을 HomeBoard, TodayMission으로 바꾸기 (순수 함수)
 ├── HomeTopBar.tsx            # 로고와 알림, 프로필 링크
-├── AddRoomSheet.tsx          # 친구 초대 칸을 누르면 뜨는 그룹 추가 바텀시트
+├── after-signup.ts           # 가입을 막 마치고 홈에 왔는지. 프로필 설정이 함께 쓴다
 ├── home-types.ts             # 화면이 아는 데이터 모양 (TodayMission, BoardPhoto, HomeBoard)
 ├── arrival-message.ts        # "○○님이 방금 '하늘'을 올렸어요" 토스트 문구 (받침에 따라 을/를)
 ├── shared-groups-message.ts  # "대학 동기방 외 3곳에 올렸어요" 알림 문구
 ├── photo-detail-path.ts      # 누른 사진의 상세 주소 (순수 함수)
 ├── is-motion-reduced.ts      # 움직임 줄이기 설정. 홈의 Web Animations 모션이 함께 쓴다
-├── use-sent-shot-landing.ts  # 촬영 화면에서 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
 ├── use-home-overlay.ts       # 홈 위의 창(그룹 추가, 그룹 고르기)을 방문 기록에 쌓아 뒤로 가기로 닫는다
 ├── use-departing-photos.ts   # 친구가 지운 사진을 사라지는 모션 동안 남겨 둔다
-├── with-sent-shot.ts         # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
+├── use-not-ready-toast.ts    # 가짜 보드처럼 갈 곳이 없을 때 "아직 준비 중이에요"
+├── add-room/                 # 그룹 추가 시트. index.ts로 HomeAddRoomSheet, useAddRoomSheet만 내보낸다
+│   ├── AddRoomSheet.tsx      # 친구 초대 칸을 누르면 뜨는 바텀시트
+│   ├── HomeAddRoomSheet.tsx  # 시트의 두 버튼을 그룹 만들기와 참여 화면으로 잇는다
+│   └── use-add-room-sheet.ts # 열고 닫기. 가입 직후에는 열린 채 시작한다
 ├── board/                    # 프레임 보드. index.ts로 Board, BoardViewport, boardRange만 내보낸다
 │   ├── Board.tsx             # 칸 배치와 칸 종류 고르기, 내 칸, 초대 칸, 덮개 물결 지연
 │   ├── BoardCards.tsx        # 칸 모양: 빈 칸, 촬영하기, 내 사진, 친구 사진(덮개는 shared/ui/locked-photo-cover), 친구 초대
@@ -40,13 +43,22 @@ home/
 │   ├── board-physics.ts      # 고리에 맞춘 이동 한계와 가장 작은 배율, 고무줄, 기준점 확대, 관성 감쇠 (순수 함수)
 │   ├── board-layout.ts       # 61칸 좌표와 나선 순서, 친구 사진 자리, 초대 칸 규칙, 그리는 고리(boardRange) (순수 함수)
 │   └── add-arrival.ts        # 새 사진을 맨 앞에 넣고 60장을 넘으면 가장 오래된 것을 뺀다
+├── day-change/               # 자정에 날짜가 바뀔 때. index.ts로 훅 셋을 내보낸다
+│   ├── use-midnight-refresh.ts # 한국 시간 자정에 홈 보드와 오늘 미션을 다시 읽는다
+│   ├── use-waits-for-today.ts  # 캐시의 보드가 지난 날 것이면 한 번 다시 받는 동안 기다리게 한다
+│   └── use-day-change-count.ts # 새 날 보드가 온 횟수. 단어 카드와 인트로를 다시 튼다
+├── sent-shot/                # 촬영 화면에서 보낸 사진. index.ts로 useSentShotLanding만 내보낸다
+│   ├── use-sent-shot-landing.ts # 보낸 사진을 보드에 넣고, 보낸 직후 한 번 내려앉게 한다
+│   └── with-sent-shot.ts     # 보낸 사진을 내 칸에 넣고 친구 사진을 연 보드 (순수 함수)
 ├── today-word/               # 오늘의 키워드 카드. index.ts로 TodayWord와 TodayWordHandle 타입만 내보낸다
 │   ├── TodayWord.tsx         # 펼친 카드와 접힌 칩 두 모양
 │   ├── use-fold.ts           # 접기와 펼치기, 판을 끄는 동안 숨는 상태, 포커스 이동
 │   ├── fold-motion.ts        # 카드가 칩으로 빨려 들어가는 모션 (Web Animations)
 │   ├── countdown.ts          # 한국 시간 자정까지 남은 시간 (순수 함수)
 │   └── use-countdown.ts      # 1초마다 남은 시간 갱신
-├── group-select/             # 누른 사진을 어느 그룹에서 볼지 고르는 창. index.ts로 GroupSelect, focusFrame만 내보낸다
+├── group-select/             # 누른 사진을 어느 그룹에서 볼지 고르는 창. index.ts로 PhotoGroupSelect, useSelectingPhoto만 내보낸다
+│   ├── PhotoGroupSelect.tsx  # 누른 사진을 판에서 키우고 선택창을 띄운다
+│   ├── use-selecting-photo.ts # 그룹을 고를 사진인지 정하고, 고르는 중인 사진을 찾는다
 │   ├── GroupSelect.tsx       # 탭 바 자리에서 커지는 선택창. 열고 닫는 단계, 포커스
 │   ├── GroupList.tsx         # 옆으로 넘기는 카드 줄. 카드가 셋 이상이면 밀렸다 돌아온다
 │   ├── GroupOption.tsx       # 그룹 카드 하나, 그룹 추가 카드, 읽는 동안의 빈 칸

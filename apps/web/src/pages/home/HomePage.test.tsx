@@ -31,7 +31,7 @@ vi.mock('@/services/home/use-home-realtime', () => ({
   },
 }));
 
-vi.mock('./use-midnight-refresh', () => ({ useMidnightRefresh: () => undefined }));
+vi.mock('./day-change/use-midnight-refresh', () => ({ useMidnightRefresh: () => undefined }));
 
 const missionState = vi.hoisted(() => ({
   current: { isPending: false, data: { seen: false } } as Record<string, unknown>,

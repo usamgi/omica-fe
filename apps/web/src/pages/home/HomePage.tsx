@@ -13,13 +13,12 @@ import { refreshAppPushToken } from '@/shared/push/app-push';
 import { useToast } from '@/shared/ui/toast';
 
 import { arrivalMessage } from './arrival-message';
+import { useMidnightRefresh, useWaitsForToday } from './day-change';
 import { toHomeBoard, toTodayMission } from './home-board-mapper';
 import { HomeError, HomeLoading } from './HomeFallback';
 import { HomeScreen } from './HomeScreen';
 import { pickMockBoard } from './mock/board';
 import { MOCK_MISSION } from './mock/home';
-import { useMidnightRefresh } from './use-midnight-refresh';
-import { useWaitsForToday } from './use-waits-for-today';
 
 /** 렌더마다 다시 바꾸지 않도록 모듈 위에 둡니다. */
 function selectHomeData(response: HomeBoardResponse) {

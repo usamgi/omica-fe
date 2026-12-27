@@ -69,3 +69,6 @@ export function useHomeOverlay() {
       startScreenTransition(direction, () => void navigate(path, { replace: overlay !== null })),
   };
 }
+
+/** `useHomeOverlay`가 돌려주는 값. 창을 띄우거나 창에서 다른 화면으로 가는 곳에 넘깁니다. */
+export type HomeOverlayControl = ReturnType<typeof useHomeOverlay>;
