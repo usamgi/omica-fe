@@ -205,16 +205,17 @@ describe('SettingsPage', () => {
       expect(screen.getByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
     });
 
-    it('애플 계정 줄은 iOS 앱에서만 보여 준다', async () => {
+    it('연결된 애플 계정 줄은 iOS 앱에서만 보여 준다', async () => {
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, { ...KAKAO, provider: 'APPLE' }]);
       renderSettings();
       await screen.findByRole('button', { name: '카카오 계정 해제' });
-      expect(screen.queryByRole('button', { name: '애플 계정 연동' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '애플 계정 해제' })).not.toBeInTheDocument();
       cleanup();
 
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();
 
-      expect(await screen.findByRole('button', { name: '애플 계정 연동' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: '애플 계정 해제' })).toBeInTheDocument();
     });
 
     it('이메일이 없는 연결된 계정은 계정 이름과 해제 버튼을 보여 준다', async () => {
@@ -265,14 +266,12 @@ describe('SettingsPage', () => {
       await waitFor(() => expect(servDeleteSocialAccount).toHaveBeenCalledWith('apple'));
     });
 
-    it('iOS 앱에서 애플 연동을 누르면 아직 준비 중이라고 알린다', async () => {
+    it('iOS 앱이어도 애플 계정이 연결되어 있지 않으면 애플 줄을 보이지 않는다', async () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();
 
-      await userEvent.click(await screen.findByRole('button', { name: '애플 계정 연동' }));
-
-      expect(useToastStore.getState().message).toBe('아직 준비 중이에요');
-      expect(servCreateLinkToken).not.toHaveBeenCalled();
+      expect(await screen.findByRole('button', { name: '구글 계정 연동' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /애플 계정/ })).not.toBeInTheDocument();
     });
 
     it('해제를 누르면 확인을 묻고, 해제하면 연결을 끊고 연동 버튼으로 바뀐다', async () => {

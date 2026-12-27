@@ -21,14 +21,13 @@ import type { LinkedAccount } from './settings-types';
 
 /** 시안의 계정 줄 순서. 애플은 로그인 화면처럼 iOS 앱에서만 보여 줍니다. */
 const ACCOUNT_PROVIDERS: SocialProvider[] = ['kakao', 'apple', 'google'];
-/** 앱이 받은 애플 토큰으로 연동하는 API가 서버에 없어서 띄우는 안내입니다. */
-const NOT_READY_MESSAGE = '아직 준비 중이에요';
 
-/** 연결된 계정을 계정 줄로 바꿉니다. */
+/** 연결된 계정을 계정 줄로 바꿉니다. 애플은 앱에서 연동하는 API가 서버에 없어, 이미 연결되어 해제만 할 수 있을 때만 보여 줍니다. */
 function toLinkedAccounts(accounts: SocialAccount[], providers: SocialProvider[]): LinkedAccount[] {
-  return providers.map((provider) => {
+  return providers.flatMap((provider) => {
     const linked = accounts.find((account) => account.provider === provider);
-    return { provider, isLinked: Boolean(linked), email: linked?.email ?? null };
+    if (!linked && !isWebSocialProvider(provider)) return [];
+    return [{ provider, isLinked: Boolean(linked), email: linked?.email ?? null }];
   });
 }
 
@@ -37,7 +36,7 @@ function toLinkedAccounts(accounts: SocialAccount[], providers: SocialProvider[]
  *
  * @remarks
  * 연동을 누르면 소셜 로그인으로 넘어갔다가 `/oauth/callback`을 거쳐 설정으로 돌아옵니다. 해제는 확인 팝업을 거치고, 마지막 남은 계정이면 팝업 없이 해제할 수 없다고 알립니다.
- * 애플 줄은 로그인 화면의 Apple 버튼처럼 iOS 앱에서만 보입니다. 해제는 할 수 있지만 연동은 서버에 아직 없어 준비 중 안내를 띄웁니다.
+ * 애플 줄은 로그인 화면의 Apple 버튼처럼 iOS 앱에서만, 그리고 연결되어 있을 때만 보입니다.
  */
 export function AccountCard() {
   const showToast = useToast();
@@ -55,8 +54,7 @@ export function AccountCard() {
 
   const toggleLink = ({ provider, isLinked }: LinkedAccount) => {
     if (!isLinked) {
-      if (!isWebSocialProvider(provider)) showToast(NOT_READY_MESSAGE, { hasCheck: false });
-      else if (!link.isPending) link.mutate(provider);
+      if (isWebSocialProvider(provider) && !link.isPending) link.mutate(provider);
     } else if (linkedCount <= 1) {
       showToast(LAST_SOCIAL_ACCOUNT_MESSAGE, { hasCheck: false });
     } else {
