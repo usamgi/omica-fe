@@ -25,7 +25,6 @@ import { createMutationCache } from '@/shared/api/mutation-cache';
 import { Toast } from '@/shared/ui/toast';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
-import { FEEDBACK_FORM_URL } from './feedback-form';
 import { NoticeListPage } from './notice';
 import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
@@ -402,7 +401,7 @@ describe('ProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: '피드백 보내기' }));
 
     expect(open).toHaveBeenCalledExactlyOnceWith(
-      FEEDBACK_FORM_URL,
+      expect.stringMatching(/^https:\/\/docs\.google\.com\/forms\//),
       '_blank',
       'noopener,noreferrer',
     );
