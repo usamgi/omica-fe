@@ -26,6 +26,7 @@ vi.mock('@/services/members/member-services', () => ({
   servGetSocialAccounts: vi.fn(() => Promise.resolve([])),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),
+  servLinkAppSocialAccount: vi.fn(),
 }));
 
 /** 최근에 차단한 순. 서준은 프로필 사진이 없다 */

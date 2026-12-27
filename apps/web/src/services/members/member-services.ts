@@ -1,4 +1,5 @@
 import { ApiError, apiFetch } from '@/shared/api/api-fetch';
+import type { ProviderToken } from '@/shared/api/auth-api';
 import { tokenStorage, type AuthTokens } from '@/shared/auth/token-storage';
 import type { SocialProvider } from '@/shared/auth/social-provider';
 
@@ -127,6 +128,18 @@ export function servGetSocialAccounts(signal?: AbortSignal) {
 export function servCreateLinkToken() {
   return apiFetch<LinkTokenResponse>('/api/v1/members/me/social-accounts/link-token', {
     method: 'POST',
+  });
+}
+
+/**
+ * @description 앱의 네이티브 SDK로 받은 공급자 토큰으로 소셜 계정을 더 연결합니다. 애플은 이 방법으로만 연결합니다.
+ * @throws {ApiError} 다른 회원에 연결된 계정이면 `SOCIAL_ALREADY_LINKED`, 이메일을 받지 못하면 `EMAIL_REQUIRED`입니다. 이미 내 계정에 연결돼 있으면 성공입니다.
+ * @public
+ */
+export function servLinkAppSocialAccount({ provider, ...body }: ProviderToken) {
+  return apiFetch<void>(`/api/v1/members/me/social-accounts/${provider}`, {
+    method: 'POST',
+    body,
   });
 }
 
