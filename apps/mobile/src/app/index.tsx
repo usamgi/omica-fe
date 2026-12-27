@@ -18,6 +18,7 @@ import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
 import { readStatusBarStyle } from '@/lib/status-bar-message';
+import { isSameOrigin } from '@/lib/web-message';
 import { hasAppleLogin, hasSocialLogin } from '@/login/social-login';
 import { useLoginBridge } from '@/login/use-login-bridge';
 import { hasPush } from '@/push/push-token';
@@ -85,6 +86,7 @@ export default function WebScreen() {
   function restartWebView() {
     closeCamera();
     resetBack();
+    resetPushOpen();
     setWebViewKey((key) => key + 1);
   }
 
@@ -103,10 +105,11 @@ export default function WebScreen() {
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         // 웹을 끌면 화면만 밀리고 그 위에 겹친 카메라 영상은 제자리에 남아서, 카메라가 켜진 동안은 밀리지 않게 한다
         scrollEnabled={cameraRequest === null}
-        // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못하고, 새 페이지는 누른 알림을 받을 준비를 다시 알린다
-        onLoadStart={() => {
+        onLoadStart={({ nativeEvent }) => {
+          // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못한다
           closeCamera();
-          resetPushOpen();
+          // Android는 웹 안에서 화면만 옮겨도 onLoadStart를 부르므로, 다른 사이트로 나갈 때만 푼다
+          if (!isSameOrigin(nativeEvent.url, WEB_URL)) resetPushOpen();
         }}
         onNavigationStateChange={trackNavigation}
         onLoadEnd={() => SplashScreen.hide()}
