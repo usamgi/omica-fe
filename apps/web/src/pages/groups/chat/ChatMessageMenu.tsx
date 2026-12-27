@@ -41,7 +41,7 @@ export function ChatMessageMenu({ message, anchor, onClose, onSelect }: ChatMess
         ]}
         onClose={onClose}
         style={{ top }}
-        className={`absolute left-14 animate-comment-menu ${opensUp ? 'origin-bottom-left' : 'origin-top-left'}`}
+        className={`absolute left-14 animate-context-menu ${opensUp ? 'origin-bottom-left' : 'origin-top-left'}`}
       />
     </div>
   );
