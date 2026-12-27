@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { blockText, REPORT_COMMENT_TEXT, REPORTED_MESSAGE } from '@/pages/groups/confirm-texts';
+import { blockText, REPORT_CHAT_TEXT, REPORTED_MESSAGE } from '@/pages/groups/confirm-texts';
 import { useBlockMember } from '@/services/blocks/use-block-member';
 import { withoutMember } from '@/services/chat/merge-chat-page';
 import { chatQueries } from '@/services/chat/queries';
@@ -58,7 +58,7 @@ export function useChatModeration(roomId: string) {
   const selectMenu = (action: ChatMessageAction, { id, senderId, senderName }: ChatMessage) => {
     closeMenu();
     if (action === 'report') {
-      openConfirm({ ...REPORT_COMMENT_TEXT, onConfirm: () => reportMessage(id) });
+      openConfirm({ ...REPORT_CHAT_TEXT, onConfirm: () => reportMessage(id) });
     } else if (senderId !== null) {
       openConfirm({
         ...blockText(senderName),

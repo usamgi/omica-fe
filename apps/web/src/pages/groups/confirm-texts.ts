@@ -4,9 +4,9 @@ export const REPORTED_MESSAGE = '신고가 접수됐어요';
 export const PHOTO_DELETED_MESSAGE = '사진을 지웠어요';
 const REPORT_DESCRIPTION = '운영팀이 확인하고 조치해요\n누가 신고했는지는 알리지 않아요';
 
-/** 댓글 신고 확인 (ROM-04u1) */
-export const REPORT_COMMENT_TEXT = {
-  title: '이 댓글을 신고할까요?',
+/** 채팅 메시지 신고 확인 (ROM-04u1) */
+export const REPORT_CHAT_TEXT = {
+  title: '이 채팅을 신고할까요?',
   description: REPORT_DESCRIPTION,
   confirmLabel: '신고',
 };
@@ -21,7 +21,7 @@ export const REPORT_PHOTO_TEXT = {
 /** 내 사진 삭제 확인 (ROM-04r2) */
 export const DELETE_PHOTO_TEXT = {
   title: '사진을 지울까요?',
-  description: '이 그룹에 붙은 반응과 댓글도 함께 지워져요\n자정 전까지 다시 찍을 수 있어요',
+  description: '이 그룹에 붙은 반응도 함께 지워져요\n자정 전까지 다시 찍을 수 있어요',
   confirmLabel: '삭제',
 };
 
@@ -29,7 +29,7 @@ export const DELETE_PHOTO_TEXT = {
 export function blockText(name: string) {
   return {
     title: `${name}님을 차단할까요?`,
-    description: `서로의 사진과 반응, 댓글이 안 보여요\n${name}님에게는 알리지 않아요`,
+    description: `서로의 사진과 반응, 채팅이 안 보여요\n${name}님에게는 알리지 않아요`,
     confirmLabel: '차단',
   };
 }

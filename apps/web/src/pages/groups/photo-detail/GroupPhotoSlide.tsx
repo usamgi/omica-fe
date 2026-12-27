@@ -229,7 +229,7 @@ function LockedOverlay({ photo, onShoot }: LockedOverlayProps) {
           </span>
           <span className="flex items-center gap-1">
             <CommentIcon className="size-4" />
-            <span className="sr-only">댓글</span>
+            <span className="sr-only">채팅</span>
             {photo.commentCount}
           </span>
         </p>

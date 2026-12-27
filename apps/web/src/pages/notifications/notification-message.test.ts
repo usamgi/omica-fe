@@ -39,9 +39,9 @@ describe('notificationMessage', () => {
     );
   });
 
-  it('댓글은 내용 없이 댓글을 남겼다고 적는다', () => {
+  it('사진 채팅은 내용 없이 채팅을 남겼다고 적는다', () => {
     expect(notificationMessage(notification({ type: 'COMMENT', targetId: '12' }))).toBe(
-      '지수님이 댓글을 남겼어요',
+      '지수님이 채팅을 남겼어요',
     );
   });
 

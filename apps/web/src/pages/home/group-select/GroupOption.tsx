@@ -27,7 +27,7 @@ export function GroupOption({ group, onSelect }: GroupOptionProps) {
       </span>
       <span className="max-w-full truncate text-label-section text-grey-900">{name}</span>
       <span className="text-caption-m-semibold text-grey-500">
-        댓글 {commentCount} · 반응 {reactionCount}
+        채팅 {commentCount} · 반응 {reactionCount}
       </span>
       {isLocked ? (
         <span className="absolute top-2 right-2 rounded-lg bg-grey-100 px-1.5 py-0.5 text-caption-m-semibold text-grey-500">

@@ -81,7 +81,7 @@ export function BlockedListPage() {
           <div className="flex flex-col items-center gap-2 pt-67 text-center">
             <p className="text-body-m-semibold text-grey-900">차단한 계정이 없어요</p>
             <p className="text-body-s-medium text-grey-400">
-              사진 상세나 댓글의 ⋯ 에서 차단할 수 있어요
+              사진 상세나 채팅의 ⋯ 에서 차단할 수 있어요
             </p>
           </div>
         )}
@@ -90,7 +90,7 @@ export function BlockedListPage() {
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
         title={`${target?.nickname ?? ''}님 차단을\u00A0풀까요?`}
-        description={`서로의 사진과 반응, 댓글이 다시 보여요\n${target?.nickname ?? ''}님에게는 알리지 않아요`}
+        description={`서로의 사진과 반응, 채팅이 다시 보여요\n${target?.nickname ?? ''}님에게는 알리지 않아요`}
         cancelLabel="취소"
         confirmLabel="해제"
         onConfirm={confirmUnblock}

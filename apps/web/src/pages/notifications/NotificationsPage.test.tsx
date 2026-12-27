@@ -146,7 +146,7 @@ describe('NotificationsPage', () => {
 
     const locked = await findRow('지수님이 오늘의 사진을 올렸어요');
     expect(within(locked).getByRole('img', { name: '가려진 사진' })).toBeInTheDocument();
-    const open = await findRow('지수님이 댓글을 남겼어요');
+    const open = await findRow('지수님이 채팅을 남겼어요');
     expect(within(open).getByRole('img', { name: '사진' })).toBeInTheDocument();
   });
 
@@ -161,7 +161,7 @@ describe('NotificationsPage', () => {
     expect(
       within(await findRow('지수님이 오늘의 사진을 올렸어요')).getByText('새 알림'),
     ).toBeInTheDocument();
-    expect(within(await findRow('지수님이 댓글을 남겼어요')).queryByText('새 알림')).toBeNull();
+    expect(within(await findRow('지수님이 채팅을 남겼어요')).queryByText('새 알림')).toBeNull();
     await vi.waitFor(() => expect(servReadAllNotifications).toHaveBeenCalledTimes(1));
     await vi.waitFor(() =>
       expect(
@@ -186,7 +186,7 @@ describe('NotificationsPage', () => {
     ]);
     renderNotifications([notification({ notificationId: 1, isRead: false })]);
 
-    await findRow('지수님이 댓글을 남겼어요');
+    await findRow('지수님이 채팅을 남겼어요');
 
     expect(screen.queryByText('새 알림')).not.toBeInTheDocument();
     expect(servReadAllNotifications).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe('NotificationsPage', () => {
     renderNotifications([notification({ notificationId: 1, isRead: true })]);
 
     expect(
-      within(await findRow('지수님이 댓글을 남겼어요')).getByText('새 알림'),
+      within(await findRow('지수님이 채팅을 남겼어요')).getByText('새 알림'),
     ).toBeInTheDocument();
     await vi.waitFor(() => expect(servReadAllNotifications).toHaveBeenCalledTimes(1));
   });

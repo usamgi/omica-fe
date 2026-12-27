@@ -41,9 +41,9 @@
   --animate-sticker-touch: sticker-touch 700ms ease-out both;
   /** 이모티콘을 끄는 동안 휴지통이 위아래로 떠다니며 살짝 커졌다 줄어든다(ROM-04c). transform이라 translate·scale과 겹쳐 쓴다 */
   --animate-trash-float: trash-float 1.6s ease-in-out infinite;
-  /** 댓글 메뉴가 92%에서 커지며 나타난다(ROM-04n2). 불투명도 0.16초, 크기 0.2초 */
-  --animate-comment-menu:
-    comment-menu-fade 160ms ease both, comment-menu-scale 200ms var(--ease-bounce) both;
+  /** 누른 것 옆 메뉴(채팅 메시지 메뉴)가 92%에서 커지며 나타난다(ROM-04n2). 불투명도 0.16초, 크기 0.2초 */
+  --animate-context-menu:
+    context-menu-fade 160ms ease both, context-menu-scale 200ms var(--ease-bounce) both;
   /** 사진 메뉴 뒤 막이 0.18초 동안 나타난다(ROM-04r1, 04t) */
   --animate-photo-menu-scrim: photo-menu-scrim 180ms ease both;
   /** 사진 메뉴가 ⋯ 쪽 4px에서 왼쪽으로 밀려나며 0.16초 동안 나타난다(ROM-04r1, 04t) */
@@ -135,13 +135,13 @@
     }
   }
 
-  @keyframes comment-menu-fade {
+  @keyframes context-menu-fade {
     from {
       opacity: 0;
     }
   }
 
-  @keyframes comment-menu-scale {
+  @keyframes context-menu-scale {
     from {
       scale: 0.92;
     }
