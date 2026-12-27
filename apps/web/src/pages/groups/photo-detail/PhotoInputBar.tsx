@@ -25,8 +25,8 @@ interface PhotoInputBarProps {
   onChat: () => void;
   /** 보내기를 누르면 앞뒤 공백을 지운 한마디로 불립니다. 보내지 못하면 `onFail`을 불러 글을 입력창에 되돌립니다. */
   onSend: (text: string, onFail: () => void) => void;
-  /** 입력창이 키보드 위로 올라가고 내려올 때 불립니다. 올라가 있는 동안 이모티콘 줄을 숨깁니다. */
-  onRaisedChange: (isRaised: boolean) => void;
+  /** 입력창이 키보드 위로 올라가면 그 입력창으로, 내려오면 `null`로 불립니다. 올라가 있는 동안 이모티콘 줄을 숨기고 사진을 입력창 위로 내립니다. */
+  onRaisedChange: (raisedInput: HTMLElement | null) => void;
 }
 
 /**
@@ -70,7 +70,7 @@ export function PhotoInputBar({ onLockedTap, onChat, onSend, onRaisedChange }: P
     }
   }, [isRaised]);
 
-  useEffect(() => onRaisedChange(isRaised), [isRaised, onRaisedChange]);
+  useEffect(() => onRaisedChange(isRaised ? fieldRef.current : null), [isRaised, onRaisedChange]);
 
   const handleFocus = () => {
     clearTimeout(closeTimerRef.current);
