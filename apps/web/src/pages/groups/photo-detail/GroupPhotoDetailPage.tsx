@@ -48,6 +48,7 @@ import { measureTrashNearness, type TrashNearness } from './trash-zone';
 import { countMyStickers, usePhotoStickers } from './use-photo-stickers';
 import { usePhotoToast } from './use-photo-toast';
 import { useGroupPhotoData } from './use-group-photo-data';
+import { useOffsetAboveInput } from './use-offset-above-input';
 import { useStickerPress, type StickerDrag } from './use-sticker-press';
 import { useVisiblePhotos } from './use-visible-photos';
 
@@ -162,7 +163,8 @@ function PhotoDetail({
   // 숨기기는 사진을 넘겨도 유지된다 (ROM-04j)
   const [isHidden, setIsHidden] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [isRaised, setIsRaised] = useState(false);
+  const [raisedInput, setRaisedInput] = useState<HTMLElement | null>(null);
+  const isRaised = raisedInput !== null;
   const confirm = useConfirmDialog();
   const [photoMenuAnchor, setPhotoMenuAnchor] = useState<DOMRect | null>(null);
   // 내 사진을 지우면 화면이 나갔다가 다시 들어온다 (ROM-04r2)
@@ -197,6 +199,8 @@ function PhotoDetail({
   // 휴지통에 놓아 줄어드는 중인 이모티콘
   const [removing, setRemoving] = useState<StickerDrag | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const photosRef = useRef<HTMLDivElement>(null);
+  const photoOffset = useOffsetAboveInput(photosRef, raisedInput);
   const captionRef = useRef<HTMLDivElement>(null);
   const trashRef = useRef<HTMLDivElement>(null);
   const pickTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -433,35 +437,41 @@ function PhotoDetail({
           onClick: toggleHidden,
         }}
       />
-      <div ref={carouselRef} className="relative">
-        <PhotoCarousel
-          items={photos}
-          getKey={({ id }) => id}
-          index={currentIndex}
-          onIndexChange={setIndex}
-          renderSlide={(item) => (
-            <GroupPhotoSlide
-              photo={item}
-              captionRef={item.id === photo.id ? captionRef : undefined}
-              isHidden={isHidden}
-              attached={lastAttached}
-              interaction={{
-                press: stickerPress.press,
-                isPressShown: stickerPress.isPressShown,
-                liftedStickerId: lifted?.sticker.id ?? null,
-                onPointerDown: stickerPress.startPress,
-              }}
-              onMore={(button) => setPhotoMenuAnchor(button.getBoundingClientRect())}
-              isPastMission={isPastMission}
-              onShoot={onShoot}
-            />
-          )}
-        />
-        <PhotoToast {...toast} />
-      </div>
       {/* 남는 높이를 채워 이모티콘 줄과 입력 줄을 화면 아래로 붙인다 */}
       <div className="flex-1">
-        <PageIndicator count={photos.length} current={currentIndex} />
+        <div
+          ref={photosRef}
+          style={{ translate: photoOffset ? `0 ${photoOffset}px` : undefined }}
+          className="flex flex-col gap-4 transition-[translate] duration-250 ease-screen"
+        >
+          <div ref={carouselRef} className="relative">
+            <PhotoCarousel
+              items={photos}
+              getKey={({ id }) => id}
+              index={currentIndex}
+              onIndexChange={setIndex}
+              renderSlide={(item) => (
+                <GroupPhotoSlide
+                  photo={item}
+                  captionRef={item.id === photo.id ? captionRef : undefined}
+                  isHidden={isHidden}
+                  attached={lastAttached}
+                  interaction={{
+                    press: stickerPress.press,
+                    isPressShown: stickerPress.isPressShown,
+                    liftedStickerId: lifted?.sticker.id ?? null,
+                    onPointerDown: stickerPress.startPress,
+                  }}
+                  onMore={(button) => setPhotoMenuAnchor(button.getBoundingClientRect())}
+                  isPastMission={isPastMission}
+                  onShoot={onShoot}
+                />
+              )}
+            />
+            <PhotoToast {...toast} />
+          </div>
+          <PageIndicator count={photos.length} current={currentIndex} />
+        </div>
       </div>
       {/* 이모티콘 줄과 입력 줄은 더보기 시트와 막보다 위에 뜬다. */}
       {/* 이 묶음이 더보기 시트의 아래 줄을 덮으므로, 빈 자리는 누르기를 시트로 넘기고 이모티콘 줄과 입력 줄만 받는다 */}
@@ -490,7 +500,7 @@ function PhotoDetail({
               onLockedTap={photo.isLocked ? () => showToast(lockedMessage) : undefined}
               onChat={openChat}
               onSend={sendMessage}
-              onRaisedChange={setIsRaised}
+              onRaisedChange={setRaisedInput}
             />
           </div>
         </div>
