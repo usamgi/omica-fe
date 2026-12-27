@@ -89,7 +89,8 @@ export function PhotoSheet({
         style={dragY === null ? undefined : { translate: `0 ${dragY}px` }}
         className={`fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-4xl bg-grey-800 shadow-[0_12px_32px_#10346624] ${motion} ${isShown ? 'translate-y-0' : 'translate-y-[105%]'} ${isOpen ? '' : 'invisible'}`}
       >
-        <div className="flex shrink-0 flex-col items-center gap-3.75 pt-2.5 pb-3.5">
+        {/* 브라우저가 손잡이 끌기를 스크롤로 가져가 pointercancel을 보내지 않게 한다 */}
+        <div className="flex shrink-0 touch-none flex-col items-center gap-3.75 pt-2.5 pb-3.5">
           <span aria-hidden className="h-1.25 w-10 rounded-[3px] bg-white-opacity-200" />
           <h2 className="text-title-month text-white">
             <button type="button" aria-label={`${title} 닫기`} onClick={onClose}>
