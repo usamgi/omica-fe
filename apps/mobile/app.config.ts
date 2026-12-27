@@ -2,7 +2,12 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { withPodfileProperties, withProjectBuildGradle } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  withAndroidManifest,
+  withPodfileProperties,
+  withProjectBuildGradle,
+} from 'expo/config-plugins';
 
 const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 
@@ -40,6 +45,24 @@ function withKakaoRepository(config: ExpoConfig): ExpoConfig {
   });
 }
 
+/** `expo-notifications`와 Firebase 메시징이 서로 다른 값을 넣는 항목과, 그 값이 든 속성 */
+const PUSH_META_DATA: Record<string, string> = {
+  'com.google.firebase.messaging.default_notification_channel_id': 'android:value',
+  'com.google.firebase.messaging.default_notification_color': 'android:resource',
+};
+
+/** 어느 값을 쓸지 정하지 않으면 매니페스트를 합치다 Android 빌드가 실패합니다. `expo-notifications`에 준 값을 씁니다. */
+function withPushManifest(config: ExpoConfig): ExpoConfig {
+  return withAndroidManifest(config, (manifestConfig) => {
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifestConfig.modResults);
+    for (const { $: attributes } of application['meta-data'] ?? []) {
+      const replaced = PUSH_META_DATA[attributes['android:name']];
+      if (replaced) Object.assign(attributes, { 'tools:replace': replaced });
+    }
+    return manifestConfig;
+  });
+}
+
 /**
  * 푸시(FCM)에 필요한 Firebase 설정을 더합니다.
  * EAS 빌드는 파일 환경변수(`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`)로, 로컬 빌드는 이 폴더의 파일로 받습니다. 두 파일은 커밋하지 않습니다.
@@ -56,7 +79,7 @@ function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
   }
 
   const backgroundModes = (config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? [];
-  return {
+  return withPushManifest({
     ...config,
     ios: {
       ...config.ios,
@@ -85,7 +108,7 @@ function withPush(config: ExpoConfig, projectRoot: string): ExpoConfig {
       // React Native Firebase(v27)는 iOS에서 dynamic 프레임워크가 필요하다. static이면 pod install이 실패한다
       ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
     ],
-  };
+  });
 }
 
 /**
