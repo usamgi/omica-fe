@@ -13,6 +13,7 @@ import { useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
 
+import { useBackBridge } from '@/back/use-back-bridge';
 import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
@@ -66,12 +67,14 @@ export default function WebScreen() {
   const applyLoginMessage = useLoginBridge(webViewRef, WEB_URL);
   const applySessionMessage = useSessionBridge(webViewRef, WEB_URL);
   const { applyPushMessage, resetPushOpen } = usePushBridge(webViewRef, WEB_URL);
+  const { applyBackMessage, trackNavigation, resetBack } = useBackBridge(webViewRef, WEB_URL);
 
-  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인, 토큰, 푸시 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
+  /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인, 토큰, 푸시, 뒤로 가기 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
     const style = readStatusBarStyle(nativeEvent.data);
     if (style) setStatusBarStyle(style);
     applyCameraMessage(nativeEvent);
+    applyBackMessage(nativeEvent);
     void applyShareMessage(nativeEvent);
     void applyLoginMessage(nativeEvent);
     void applySessionMessage(nativeEvent);
@@ -81,6 +84,7 @@ export default function WebScreen() {
   /** 메모리가 부족해 OS가 웹만 종료하면 빈 화면이 남으므로 WebView를 새로 띄웁니다. */
   function restartWebView() {
     closeCamera();
+    resetBack();
     setWebViewKey((key) => key + 1);
   }
 
@@ -104,6 +108,7 @@ export default function WebScreen() {
           closeCamera();
           resetPushOpen();
         }}
+        onNavigationStateChange={trackNavigation}
         onLoadEnd={() => SplashScreen.hide()}
         onOpenWindow={openInBrowser}
         onMessage={applyWebMessage}
