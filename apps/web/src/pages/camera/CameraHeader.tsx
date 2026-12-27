@@ -1,3 +1,4 @@
+import { useAppBack } from '@/shared/app-back/use-app-back';
 import { ChevronLeftIcon } from '@/shared/icons';
 
 import { shootPromptSuffix } from './camera-title';
@@ -22,6 +23,8 @@ interface CameraHeaderProps {
  * @name CameraHeader
  */
 export function CameraHeader({ word, isOverPhoto = false, onBack }: CameraHeaderProps) {
+  useAppBack(onBack);
+
   return (
     <header className="relative z-2 flex h-14 items-center px-4 py-2">
       <button
