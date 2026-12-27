@@ -23,9 +23,11 @@ const room = (roomId: string, isFavorite: boolean): RoomSummaryResponse => ({
 
 describe('toGroupSections', () => {
   it('서버 필드를 공유 그룹 모양으로 바꾼다', () => {
-    const { others } = toGroupSections([room('r1', false)]);
+    const { others } = toGroupSections([{ ...room('r1', false), uploadedToday: true }]);
 
-    expect(others).toEqual([{ id: 'r1', name: 'r1 이름', isFavorite: false, todayCount: 3 }]);
+    expect(others).toEqual([
+      { id: 'r1', name: 'r1 이름', emoji: '🐣', isFavorite: false, isSent: true },
+    ]);
   });
 
   it('즐겨찾기를 나누고 서버 순서를 지킨다', () => {

@@ -12,3 +12,11 @@ export function photoDetailPath(board: Pick<HomeBoard, 'missionDate'>, photo: Bo
 
   return `/groups/${encodeURIComponent(photo.groupId)}/photos/${board.missionDate}/${encodeURIComponent(photo.id)}`;
 }
+
+/**
+ * @description 어느 그룹으로 볼지 정한 사진. 누르면 그룹을 고르지 않고 이 그룹의 상세로 갑니다.
+ * @internal
+ */
+export function inGroup(photo: BoardPhoto, groupId: string): BoardPhoto {
+  return { ...photo, groupId, groupCount: undefined };
+}

@@ -66,6 +66,19 @@ describe('createMutationCache', () => {
     expect(show).toHaveBeenCalledWith('미션방의 최대 인원에 도달했습니다.', { hasCheck: false });
   });
 
+  it('meta.messages에 그 코드가 있으면 공통 문구보다 앞서고, 다른 코드는 공통 문구를 쓴다', async () => {
+    const show = vi.spyOn(useToastStore.getState(), 'show');
+    const meta = { messages: { NOT_ROOM_MEMBER: '그룹 멤버만 보낼 수 있어요' } };
+
+    await runFailingMutation({ error: new ApiError(403, '', { code: 'NOT_ROOM_MEMBER' }), meta });
+    await runFailingMutation({ error: new ApiError(0, '', { code: 'NETWORK_ERROR' }), meta });
+
+    expect(show.mock.calls.map(([message]) => message)).toEqual([
+      '그룹 멤버만 보낼 수 있어요',
+      '연결이 불안정해요. 다시 시도해 주세요',
+    ]);
+  });
+
   it('meta.isSilent면 토스트를 띄우지 않고 실패는 그대로 남는다', async () => {
     const show = vi.spyOn(useToastStore.getState(), 'show');
 

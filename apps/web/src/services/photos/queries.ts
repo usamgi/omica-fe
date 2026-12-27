@@ -4,8 +4,8 @@ import { PHOTO_URL_CACHE } from '@/services/photo-url-cache';
 
 import {
   servFetchMyDayPhotos,
-  servFetchPhotoComments,
   servFetchPhotoDetail,
+  servFetchPhotoRooms,
   servFetchRoomPhotos,
 } from './photo-services';
 
@@ -27,11 +27,12 @@ export const photoQueries = {
       queryFn: ({ signal }) => servFetchPhotoDetail(roomId, photoId, signal),
       staleTime: PHOTO_STALE_TIME_MS,
     }),
-  comments: (roomId: string, photoId: string) =>
+  /** 사진이 올라간 내 그룹. 홈에서 어느 그룹으로 볼지 고를 때 읽습니다. 상세에서 반응을 달고 와도 옛 수가 남지 않게 열 때마다 새로 읽습니다. */
+  rooms: (photoId: string) =>
     queryOptions({
-      queryKey: ['photos', 'comments', roomId, photoId] as const,
-      queryFn: ({ signal }) => servFetchPhotoComments(roomId, photoId, signal),
-      staleTime: PHOTO_STALE_TIME_MS,
+      queryKey: ['photos', 'rooms', photoId] as const,
+      queryFn: ({ signal }) => servFetchPhotoRooms(photoId, signal),
+      staleTime: 0,
     }),
   /** 그날 올린 내 사진. 프로필 사진 상세에서 넘겨 봅니다. */
   mineOfDay: (date: string) =>

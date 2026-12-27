@@ -2,7 +2,7 @@ import type { TermSection } from './term-document';
 
 /** 노션 「오미카(OMICA) 광고 및 마케팅 정보 수신 동의」를 옮긴 본문 */
 export const MARKETING_TERMS: readonly TermSection[] = [
-  { blocks: ['시행일: [추후 시행일 입력]'] },
+  { blocks: ['시행일: 2026년 12월 27일'] },
   {
     heading: '제1조 (목적)',
     blocks: [

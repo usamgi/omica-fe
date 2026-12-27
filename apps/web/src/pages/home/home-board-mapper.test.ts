@@ -32,6 +32,7 @@ const response: HomeBoardResponse = {
       memberId: 'm-2',
       roomId: 'r-3',
       authorName: '경섭',
+      roomNames: ['가족', '동아리'],
       thumbnailUrl: 'https://img.test/2.jpg',
       isOpen: false,
       uploadedAt: '2026-12-11T08:00:00+09:00',
@@ -41,7 +42,7 @@ const response: HomeBoardResponse = {
 };
 
 describe('toHomeBoard', () => {
-  it('내 사진은 이름표 "나"로 늘 열고 올린 그룹으로, 친구 사진은 서버 순서와 열림, 대표 그룹을 그대로 둔다', () => {
+  it('내 사진은 이름표 "나"로 늘 열고 올린 그룹으로, 친구 사진은 서버 순서와 열림, 대표 그룹을 그대로 두고 그룹 수를 센다', () => {
     expect(toHomeBoard(response)).toEqual({
       myPhoto: {
         id: 'p-me',
@@ -50,6 +51,8 @@ describe('toHomeBoard', () => {
         isOpen: true,
         reactions: [],
         groupId: 'r-2',
+        groupCount: 1,
+        canAddGroup: true,
       },
       friendPhotos: [
         {
@@ -59,6 +62,7 @@ describe('toHomeBoard', () => {
           isOpen: true,
           reactions: [],
           groupId: 'r-1',
+          groupCount: 1,
         },
         {
           id: 'p-2',
@@ -67,6 +71,7 @@ describe('toHomeBoard', () => {
           isOpen: false,
           reactions: [],
           groupId: 'r-3',
+          groupCount: 2,
         },
       ],
       friendCount: 3,

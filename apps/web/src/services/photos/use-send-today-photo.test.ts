@@ -96,12 +96,13 @@ describe('useSendTodayPhoto', () => {
     expect(invalidatedKeys()).toEqual([['missions']]);
   });
 
-  it('그 사이 방을 나가 실패하면 그룹 목록을 다시 읽는다', async () => {
+  it.each([
+    ['그 사이 방을 나가', 'NOT_ROOM_MEMBER'],
+    ['다른 기기에서 이미 보내', 'PHOTO_ALREADY_SENT'],
+  ] as const)('%s 실패하면 그룹 목록을 다시 읽는다', async (_label, code) => {
     givenUploadTargets();
     vi.mocked(uploadToStorage).mockResolvedValue();
-    vi.mocked(servCreatePhoto).mockRejectedValue(
-      new ApiError(403, '', { code: 'NOT_ROOM_MEMBER' }),
-    );
+    vi.mocked(servCreatePhoto).mockRejectedValue(new ApiError(403, '', { code }));
     const { result, invalidatedKeys } = renderSend();
 
     await act(() => result.current.mutateAsync(input).catch(() => {}));

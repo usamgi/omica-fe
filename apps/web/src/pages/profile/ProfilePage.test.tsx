@@ -31,6 +31,11 @@ import { PhotoCropPage } from './photo-crop';
 import { PhotoDetailPage } from './photo-detail';
 import { ProfilePage } from './ProfilePage';
 
+vi.mock('@/services/blocks/block-services', () => ({
+  servGetBlockedMembers: vi.fn(() => Promise.resolve([])),
+  servDeleteBlock: vi.fn(),
+}));
+
 vi.mock('@/services/members/member-services', () => ({
   servGetMyInfo: vi.fn(),
   servUpdateMyInfo: vi.fn(),

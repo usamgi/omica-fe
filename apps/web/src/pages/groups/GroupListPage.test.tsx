@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useGroupCreateStore } from '@/pages/group-create/group-create-store';
 import { servFetchMyRooms } from '@/services/rooms/rooms-services';
 import type { RoomSummaryResponse } from '@/services/rooms/rooms-types';
 import { ApiError } from '@/shared/api/api-fetch';
@@ -121,6 +122,16 @@ describe('GroupListPage', () => {
     await user.click(screen.getByRole('button', { name: '그룹 만들기' }));
 
     expect(screen.getByText('현재 경로: /groups/new')).toBeInTheDocument();
+  });
+
+  it('더하기 버튼을 누르면 만들다 만 그룹의 입력을 비운다', async () => {
+    useGroupCreateStore.setState({ name: '우3기', emoji: '🐣', nickname: '셀린' });
+    vi.mocked(servFetchMyRooms).mockResolvedValue(ROOMS);
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: '그룹 만들기' }));
+
+    expect(useGroupCreateStore.getState()).toMatchObject({ name: '', emoji: null, nickname: '' });
   });
 
   it('목록을 읽지 못하면 알리고, 다시 시도하면 그룹을 보여 준다', async () => {

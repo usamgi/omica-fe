@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 
 import { getErrorMessage, isRetryableError } from '@/shared/api/error-message';
@@ -8,16 +9,16 @@ import { useHomeRealtime } from '@/services/home/use-home-realtime';
 import { useMarkTodayMissionSeen } from '@/services/missions/use-mark-today-mission-seen';
 import { useTodayMission } from '@/services/missions/use-today-mission';
 import { useHasUnreadNotification } from '@/services/notifications/use-has-unread-notification';
+import { notifyAppPushOpenReady, refreshAppPushToken } from '@/shared/push/app-push';
 import { useToast } from '@/shared/ui/toast';
 
 import { arrivalMessage } from './arrival-message';
+import { useMidnightRefresh, useWaitsForToday } from './day-change';
 import { toHomeBoard, toTodayMission } from './home-board-mapper';
 import { HomeError, HomeLoading } from './HomeFallback';
 import { HomeScreen } from './HomeScreen';
 import { pickMockBoard } from './mock/board';
 import { MOCK_MISSION } from './mock/home';
-import { useMidnightRefresh } from './use-midnight-refresh';
-import { useWaitsForToday } from './use-waits-for-today';
 
 /** 렌더마다 다시 바꾸지 않도록 모듈 위에 둡니다. */
 function selectHomeData(response: HomeBoardResponse) {
@@ -55,6 +56,10 @@ function ServerHome() {
   const waitsForToday = useWaitsForToday(data?.board.missionDate, refetch);
 
   useMidnightRefresh();
+  useEffect(() => {
+    refreshAppPushToken();
+    notifyAppPushOpenReady();
+  }, []);
   useHomeRealtime((authorName) => {
     if (!data?.mission) return;
 

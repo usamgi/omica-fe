@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { ServerSocialProvider } from '@/shared/auth/social-provider';
+import type { SocialProvider } from '@/shared/auth/social-provider';
 
 import { servDeleteSocialAccount } from './member-services';
 import { membersQueries } from './queries';
@@ -16,7 +16,7 @@ export function useUnlinkSocialAccount() {
   const { queryKey } = membersQueries.socialAccounts();
 
   return useMutation({
-    mutationFn: (provider: ServerSocialProvider) => servDeleteSocialAccount(provider),
+    mutationFn: (provider: SocialProvider) => servDeleteSocialAccount(provider),
     onSuccess: (_result, provider) => {
       queryClient.setQueryData(queryKey, (accounts) =>
         accounts?.filter((account) => account.provider !== provider),

@@ -46,6 +46,8 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
           isOpen: true,
           reactions: toReactions(myPhoto.previews),
           groupId: myPhoto.rooms.find((room) => room.shared)?.roomId,
+          groupCount: myPhoto.rooms.filter((room) => room.shared).length,
+          canAddGroup: myPhoto.rooms.some((room) => !room.shared),
         }
       : null,
     friendPhotos: friendPhotos.map((photo) => ({
@@ -55,6 +57,7 @@ export function toHomeBoard(response: HomeBoardResponse): HomeBoard {
       isOpen: photo.isOpen,
       reactions: toReactions(photo.previews),
       groupId: photo.roomId,
+      groupCount: photo.roomNames?.length ?? 1,
     })),
     friendCount,
     missionDate,

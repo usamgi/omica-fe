@@ -1,6 +1,6 @@
 /**
  * 이모티콘 더보기 시트(ROM-04e)의 탭과 이모티콘, 검색용 이름입니다.
- * 최근 탭은 시안의 21개(한 줄 7개 × 3줄)이고, 나머지 탭은 시안의 21개 뒤에 21개를 더해
+ * 최근 탭은 최근 쓴 이모티콘 뒤를 시안의 21개(한 줄 7개 × 3줄)로 채우고, 나머지 탭은 시안의 21개 뒤에 21개를 더해
  * 42개씩 둡니다. 시트에는 3줄이 보이고 나머지는 아래로 스크롤합니다. 이름은 검색에만 씁니다.
  */
 
@@ -8,11 +8,11 @@ export const EMOJI_TABS = ['최근', '표정', '하늘', '손', '하트', '음�
 
 export type EmojiTab = (typeof EMOJI_TABS)[number];
 
-/** 이모티콘 줄의 최근 쓴 이모티콘. 최근 기록이 서버에 생기기 전까지 시안의 6개를 씁니다. */
+/** 이모티콘 줄의 이모티콘. 최근 쓴 것과 관계없이 시안의 6개로 고정합니다. */
 export const RECENT_EMOJIS = ['😍', '😂', '👍', '😮', '🥹', '🔥'];
 
 export const EMOJIS_BY_TAB: Record<EmojiTab, readonly string[]> = {
-  // 최근 기록이 서버에 생기기 전까지 시안의 21개를 씁니다.
+  // 최근 쓴 이모티콘이 한 화면에 모자라면 남는 자리를 채웁니다 (fillRecentTab)
   최근: [
     ...RECENT_EMOJIS,
     ...['🎄', '😀', '😆', '🥰', '😎', '🤩', '😇', '🤭'],
@@ -339,6 +339,14 @@ export const EMOJI_NAMES: Record<string, string> = {
 const SEARCH_ORDER = [
   ...new Set([...EMOJI_TABS.slice(1).flatMap((tab) => EMOJIS_BY_TAB[tab]), ...EMOJIS_BY_TAB.최근]),
 ];
+
+/**
+ * @description 최근 탭의 이모티콘. 최근 쓴 것을 왼쪽 위부터 두고, 남는 자리는 시안의 이모티콘으로 채웁니다. 같은 이모티콘은 한 번만 나옵니다.
+ * @param recent 최근에 쓴 것이 앞에 오는 이모티콘
+ */
+export function fillRecentTab(recent: readonly string[]): string[] {
+  return [...new Set([...recent, ...EMOJIS_BY_TAB.최근])].slice(0, EMOJIS_BY_TAB.최근.length);
+}
 
 /**
  * @description 이름에 검색어가 들어 있는 이모티콘을 찾습니다 (ROM-04e2).

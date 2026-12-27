@@ -39,6 +39,7 @@ function renderLayer(cards: ReactionCard[], onOpen = vi.fn()) {
         cards={cards}
         photoSlots={cards.map(({ slot }) => slot)}
         isAfterShot={false}
+        isPaused={false}
         onOpen={onOpen}
       />
     </div>,
@@ -78,7 +79,11 @@ describe('ReactionLayer', () => {
     vi.useRealTimers();
     await userEvent.click(popButtons(container)[0]);
 
-    expect(onOpen).toHaveBeenCalledExactlyOnceWith({ ...photo, groupId: 'g-1' });
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith({
+      ...photo,
+      groupId: 'g-1',
+      groupCount: undefined,
+    });
   });
 
   it('반응이 없는 카드에는 띄우지 않는다', () => {
@@ -114,6 +119,7 @@ describe('ReactionLayer', () => {
             { x: 260, y: 300 },
           ]}
           isAfterShot={false}
+          isPaused={false}
           onOpen={vi.fn()}
         />
       </div>,
@@ -138,6 +144,30 @@ describe('ReactionLayer', () => {
           cards={[{ ...second, slot: first.slot }]}
           photoSlots={[first.slot]}
           isAfterShot={false}
+          isPaused={false}
+          onOpen={vi.fn()}
+        />
+      </div>,
+    );
+    act(() => void vi.advanceTimersByTime(320));
+
+    expect(popButtons(container)).toHaveLength(0);
+  });
+
+  it('카드 순서가 그대로여도 자리가 당겨지면 떠 있던 뿅을 내보낸다', () => {
+    stubLayout();
+    const { container, rerender } = renderLayer([{ photo, slot: { x: 260, y: 300 } }]);
+    act(() => void vi.advanceTimersByTime(300));
+    expect(popButtons(container)).toHaveLength(1);
+
+    const movedSlot = { x: 100, y: 300 };
+    rerender(
+      <div data-intro="board">
+        <ReactionLayer
+          cards={[{ photo, slot: movedSlot }]}
+          photoSlots={[movedSlot]}
+          isAfterShot={false}
+          isPaused={false}
           onOpen={vi.fn()}
         />
       </div>,

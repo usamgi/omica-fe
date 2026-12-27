@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tokenStorage } from '@/shared/auth/token-storage';
 
-import { ApiError, apiFetch, renewAfterUnauthorized, setSessionExpiredHandler } from './api-fetch';
+import {
+  ApiError,
+  apiFetch,
+  renewAfterUnauthorized,
+  revokeSession,
+  setSessionExpiredHandler,
+} from './api-fetch';
 
 const ok = (data: unknown) => Response.json({ success: true, data });
 const fail = (status: number, message: string) =>
@@ -390,5 +396,40 @@ describe('renewAfterUnauthorized', () => {
     await expect(renewAfterUnauthorized()).resolves.toBe('unavailable');
     expect(tokenStorage.getRefreshToken()).toBe('refresh-1');
     expect(onExpired).not.toHaveBeenCalled();
+  });
+});
+
+describe('revokeSession', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.test');
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+    tokenStorage.clear();
+  });
+
+  it('access 토큰 없이 refresh 토큰만 본문에 담아 보낸다', () => {
+    tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    revokeSession();
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.test/api/v1/auth/logout');
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe(JSON.stringify({ refreshToken: 'refresh-1' }));
+    expect(init?.headers).not.toHaveProperty('Authorization');
+  });
+
+  it('refresh 토큰이 없으면 보내지 않는다', () => {
+    revokeSession();
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

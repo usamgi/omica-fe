@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ShareGroup, splitGroups, topGroupId } from './group-order';
+import { sendableIds, type ShareGroup, splitGroups } from './group-order';
 
-function group(id: string, isFavorite: boolean) {
-  return { id, name: id, isFavorite, todayCount: 0 } satisfies ShareGroup;
+function group(id: string, isFavorite: boolean, isSent = false) {
+  return { id, name: id, emoji: '🐣', isFavorite, isSent } satisfies ShareGroup;
 }
 
 describe('splitGroups', () => {
@@ -27,18 +27,15 @@ describe('splitGroups', () => {
   });
 });
 
-describe('topGroupId', () => {
-  it('즐겨찾기의 첫 그룹을 고른다', () => {
-    const sections = splitGroups([group('다른', false), group('즐겨찾기', true)]);
+describe('sendableIds', () => {
+  it('이미 보낸 그룹을 빼고 즐겨찾기부터 화면에 보이는 순서로 돌려준다', () => {
+    const sections = splitGroups([
+      group('다른 1', false),
+      group('즐겨찾기 1', true, true),
+      group('즐겨찾기 2', true),
+      group('다른 2', false, true),
+    ]);
 
-    expect(topGroupId(sections)).toBe('즐겨찾기');
-  });
-
-  it('즐겨찾기가 없으면 다른 그룹의 첫 그룹을 고른다', () => {
-    expect(topGroupId(splitGroups([group('다른', false)]))).toBe('다른');
-  });
-
-  it('그룹이 없으면 null이다', () => {
-    expect(topGroupId(splitGroups([]))).toBeNull();
+    expect(sendableIds(sections)).toEqual(['즐겨찾기 2', '다른 1']);
   });
 });

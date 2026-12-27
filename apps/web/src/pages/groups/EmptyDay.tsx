@@ -3,7 +3,7 @@ import { CloseIcon } from '@/shared/icons';
 /** 아무도 안 올린 날에 사진 칸 대신 보여 줍니다. */
 export function EmptyDay() {
   return (
-    <div className="flex flex-col items-center gap-6 px-6 pt-32">
+    <div className="flex flex-col items-center gap-6 px-6 pt-48">
       <span className="flex size-16 items-center justify-center rounded-full border border-grey-600 bg-grey-opacity-100 text-grey-900 backdrop-blur-400">
         <CloseIcon />
       </span>

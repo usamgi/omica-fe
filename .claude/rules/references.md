@@ -42,6 +42,7 @@
 | Expo SDK 58          | https://docs.expo.dev/versions/v58.0.0/                                                    | 문서 색인은 https://docs.expo.dev/llms.txt |
 | Expo Router          | https://docs.expo.dev/router/introduction/                                                 | 라우트는 `apps/mobile/src/app/`            |
 | react-native-webview | https://github.com/react-native-webview/react-native-webview/blob/master/docs/Reference.md | 미디어 권한, 인라인 재생                   |
+| Expo SecureStore     | https://docs.expo.dev/versions/v58.0.0/sdk/securestore/                                    | 리프레시 토큰 보관                         |
 | Uniwind              | https://docs.uniwind.dev                                                                   | RN 컴포넌트의 `className`                  |
 
 ## 디자인

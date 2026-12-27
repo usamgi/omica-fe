@@ -2,6 +2,9 @@ import { CloverIcon } from '@/shared/icons';
 
 const CARD = 'relative aspect-3/4 w-full overflow-hidden rounded-3xl';
 
+/** iOS는 안쪽에 흐린 사진이 있으면 카드의 `overflow-hidden`이 둥근 모서리를 자르지 못합니다. 그래서 덮개를 카드와 같은 모양으로 직접 자릅니다. */
+const COVER_CLIP = '[clip-path:inset(0_round_var(--radius-3xl))]';
+
 /** 칸 왼쪽 아래의 이름표 */
 function NameChip({ name }: { name: string }) {
   return (
@@ -54,14 +57,14 @@ export function PhotoCard({ name, photo, isLocked, onOpen }: PhotoCardProps) {
       className={`${CARD} bg-grey-50`}
     >
       {isLocked ? (
-        <>
+        <span className={`absolute inset-0 ${COVER_CLIP}`}>
           <img
             src={photo}
             alt=""
             className="absolute -inset-6 size-[calc(100%+3rem)] max-w-none object-cover blur-400"
           />
           <span className="absolute inset-0 bg-white/12" />
-        </>
+        </span>
       ) : (
         <img src={photo} alt="" className="size-full object-cover" />
       )}

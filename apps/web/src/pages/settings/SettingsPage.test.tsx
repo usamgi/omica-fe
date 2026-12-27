@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, type MemoryRouterProps } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoginPage } from '@/pages/login/LoginPage';
@@ -14,14 +14,21 @@ import {
   servUpdateNotificationSettings,
 } from '@/services/members/member-services';
 import type { SocialAccountResponse } from '@/services/members/member-types';
+import { servGetBlockedMembers } from '@/services/blocks/block-services';
 import { ApiError } from '@/shared/api/api-fetch';
 import { createMutationCache } from '@/shared/api/mutation-cache';
 import { tokenStorage } from '@/shared/auth/token-storage';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 import { redirectTo } from '@/shared/lib/redirect-to';
 import { useToastStore } from '@/shared/ui/toast/toast-store';
 
 import { SettingsPage } from './SettingsPage';
 import { WithdrawPage } from './withdraw';
+
+vi.mock('@/services/blocks/block-services', () => ({
+  servGetBlockedMembers: vi.fn(() => Promise.resolve([])),
+  servDeleteBlock: vi.fn(),
+}));
 
 vi.mock('@/services/members/member-services', () => ({
   servGetNotificationSettings: vi.fn(),
@@ -29,6 +36,7 @@ vi.mock('@/services/members/member-services', () => ({
   servGetSocialAccounts: vi.fn(),
   servCreateLinkToken: vi.fn(),
   servDeleteSocialAccount: vi.fn(),
+  servWithdraw: vi.fn(),
 }));
 
 vi.mock('@/shared/lib/redirect-to', () => ({ redirectTo: vi.fn() }));
@@ -57,16 +65,20 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  tokenStorage.clear();
 });
 
-function renderSettings() {
+function renderSettings(
+  initialEntries: MemoryRouterProps['initialEntries'] = ['/profile', '/settings'],
+) {
   const queryClient = new QueryClient({
     mutationCache: createMutationCache(),
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/profile', '/settings']} initialIndex={1}>
+      <MemoryRouter initialEntries={initialEntries} initialIndex={initialEntries.length - 1}>
         <Routes>
           <Route path="/profile" element={<p>프로필 화면</p>} />
           <Route path="/settings" element={<SettingsPage />} />
@@ -77,11 +89,36 @@ function renderSettings() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 }
 
 describe('SettingsPage', () => {
+  it('차단 목록에 서버에서 읽은 차단한 사람 수를 보여 준다', async () => {
+    vi.mocked(servGetBlockedMembers).mockResolvedValueOnce([
+      {
+        memberId: 'm-1',
+        nickname: '민지',
+        profileImageUrl: null,
+        blockedAt: '2026-12-19T10:00:00+09:00',
+      },
+    ]);
+    renderSettings();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /차단 목록/ })).toHaveTextContent('1명'),
+    );
+  });
+
   it('뒤로 가기를 누르면 들어오기 전 화면으로 돌아간다', async () => {
     renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(screen.getByText('프로필 화면')).toBeInTheDocument();
+  });
+
+  it('소셜 계정 연동에서 돌아와 첫 화면으로 열렸으면 뒤로 가기로 프로필에 간다', async () => {
+    renderSettings([{ pathname: '/settings', state: { isFirstScreen: true } }]);
 
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
 
@@ -217,6 +254,17 @@ describe('SettingsPage', () => {
       expect(redirectTo).not.toHaveBeenCalled();
     });
 
+    it('iOS 앱에서 연결된 애플 계정을 해제할 수 있다', async () => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
+      vi.mocked(servGetSocialAccounts).mockResolvedValue([KAKAO, { ...KAKAO, provider: 'APPLE' }]);
+      renderSettings();
+
+      await userEvent.click(await screen.findByRole('button', { name: '애플 계정 해제' }));
+      await userEvent.click(screen.getByRole('button', { name: '해제' }));
+
+      await waitFor(() => expect(servDeleteSocialAccount).toHaveBeenCalledWith('apple'));
+    });
+
     it('iOS 앱에서 애플 연동을 누르면 아직 준비 중이라고 알린다', async () => {
       vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone) OmicaApp/ios');
       renderSettings();
@@ -319,9 +367,28 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: '설정' })).toBeInTheDocument();
   });
 
-  it('로그아웃 팝업에서 로그아웃을 누르면 토큰을 지우고 로그인 화면으로 가서 완료 팝업을 띄운다', async () => {
+  it('로그아웃하면 서버에 refresh 토큰을 보내고, 요청이 실패해도 토큰을 지우고 로그인 화면으로 간다', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', fetchMock);
     tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
     renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '로그아웃' }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/api\/v1\/auth\/logout$/);
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ refreshToken: 'refresh-1' }));
+    expect(screen.getByRole('alertdialog', { name: '로그아웃했어요' })).toBeInTheDocument();
+    expect(tokenStorage.getRefreshToken()).toBeNull();
+  });
+
+  it('로그아웃 팝업에서 로그아웃을 누르면 토큰과 화면 데이터를 지우고 로그인 화면으로 가서 완료 팝업을 띄운다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+    tokenStorage.save({ accessToken: 'access-1', refreshToken: 'refresh-1' });
+    const { queryClient } = renderSettings();
+    await screen.findByRole('switch', { name: '푸시 알림 받기' });
 
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
     const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
@@ -331,6 +398,19 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('button', { name: '카카오로 계속하기' })).toBeInTheDocument();
     expect(tokenStorage.getAccessToken()).toBeNull();
     expect(tokenStorage.getRefreshToken()).toBeNull();
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
+    expect(servGetNotificationSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('로그아웃하면 이 기기의 최근 쓴 이모티콘도 지운다', async () => {
+    recentEmojiStorage.record('🔥');
+    renderSettings();
+
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+    const dialog = screen.getByRole('alertdialog', { name: '로그아웃할까요?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '로그아웃' }));
+
+    expect(recentEmojiStorage.read()).toEqual([]);
   });
 
   it('탈퇴하기를 누르면 회원 탈퇴 화면으로 간다', async () => {

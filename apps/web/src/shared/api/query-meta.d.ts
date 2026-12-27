@@ -1,5 +1,7 @@
 import '@tanstack/react-query';
 
+import type { ApiErrorCode } from './api-error-code';
+
 declare module '@tanstack/react-query' {
   interface Register {
     /**
@@ -11,6 +13,8 @@ declare module '@tanstack/react-query' {
     mutationMeta: {
       /** 실패 문구가 기본 문구로 떨어질 때 대신 쓸 문구. 예: '보내지 못했어요. 다시 시도해 주세요' */
       fallbackMessage?: string;
+      /** 공통 문구가 이 동작에 맞지 않는 코드만 다르게 말합니다. */
+      messages?: Partial<Record<ApiErrorCode, string>>;
       /** 실패를 토스트로 알리지 않습니다. `isError`와 `error`는 그대로 남습니다. */
       isSilent?: boolean;
     };

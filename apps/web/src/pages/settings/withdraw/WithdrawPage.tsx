@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useWithdraw } from '@/services/members/use-withdraw';
+import { useEndSession } from '@/shared/auth/use-end-session';
 import { CheckIcon } from '@/shared/icons';
 import { AgreementRow } from '@/shared/ui/agreement-row';
 import { BottomCta } from '@/shared/ui/bottom-cta';
@@ -18,17 +20,25 @@ const WITHDRAW_NOTICES = [
  * @description 회원 탈퇴 화면 (PRF-04)
  *
  * @remarks
- * 설정의 "탈퇴하기"로 들어옵니다. "위 내용을 모두 확인했어요"를 체크해야 탈퇴하기 버튼이 눌립니다. 서버가 붙기 전에는 탈퇴 요청 없이 탈퇴 완료 화면으로만 넘어갑니다.
+ * 설정의 "탈퇴하기"로 들어옵니다. "위 내용을 모두 확인했어요"를 체크해야 탈퇴하기 버튼이 눌립니다. 서버에서 탈퇴하면 이 기기의 로그인을 지우고 탈퇴 완료 화면으로 넘어갑니다. 실패하면 화면에 남고 토스트로 알립니다.
  * @internal
  * @name WithdrawPage
  */
 export function WithdrawPage() {
   const navigate = useNavigate();
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const { mutate: requestWithdraw, isPending } = useWithdraw();
+  const endSession = useEndSession();
 
   const goBack = () => navigate(-1);
-  // 탈퇴한 뒤 뒤로 가기로 탈퇴 화면에 돌아오지 않도록 기록을 바꿔 넘어간다
-  const withdraw = () => navigate('/withdrawn', { replace: true });
+  const withdraw = () =>
+    requestWithdraw(undefined, {
+      onSuccess: () => {
+        // 탈퇴한 뒤 뒤로 가기로 탈퇴 화면에 돌아오지 않도록 기록을 바꿔 넘어간다
+        navigate('/withdrawn', { replace: true });
+        endSession();
+      },
+    });
 
   return (
     <main className="flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
@@ -55,7 +65,7 @@ export function WithdrawPage() {
       </div>
       <BottomCta
         label="탈퇴하기"
-        disabled={!isConfirmed}
+        disabled={!isConfirmed || isPending}
         onClick={withdraw}
         secondaryAction={{ label: '더 써 볼게요', onClick: goBack }}
       />

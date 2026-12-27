@@ -16,6 +16,8 @@ export const TOAST_BOTTOM_OFFSET = {
   bottomCtaWithLink: 126,
   /** 탭 바 위 6px. 탭 바 아래 여백 24 + 탭 바 80 + 6 */
   tabBar: 110,
+  /** 채팅 입력창 바로 위. 입력창 영역 61 + 14 */
+  chatComposer: 75,
 } as const;
 
 interface ToastOptions {

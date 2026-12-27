@@ -16,7 +16,7 @@ export const CARD_GAP = COLUMN_STEP - CARD_WIDTH;
 export const RING_COUNT = 4;
 
 /** 프레임 보드의 열 수. 내 칸이 가운데 열에 있습니다. */
-export const COLUMN_COUNT = RING_COUNT * 2 + 1;
+const COLUMN_COUNT = RING_COUNT * 2 + 1;
 /** 프레임 보드의 폭입니다. */
 export const BOARD_WIDTH = COLUMN_COUNT * COLUMN_STEP - CARD_GAP;
 /** 프레임 보드의 높이입니다. */
@@ -89,11 +89,27 @@ function orderRing(
   return distance(forward[1], last) >= distance(backward[1], last) ? forward : backward;
 }
 
+const SECOND_RING = 2;
+
+/** 둘째 고리만 첫 고리의 오른쪽 바깥 칸(내 칸과 같은 높이)에서 시작하도록 돌립니다. 새 고리가 열릴 때 첫 사진이 오른쪽에 놓입니다. */
+function startSecondRingOnRight(slots: BoardSlot[]) {
+  const first = slots.findIndex(({ ring }) => ring === SECOND_RING);
+  const ring = slots.filter((slot) => slot.ring === SECOND_RING);
+  const right = ring.findIndex(
+    ({ x, y }) => x === CENTER_X + SECOND_RING * COLUMN_STEP && y === CENTER_Y,
+  );
+  const rotated = [...ring.slice(right), ...ring.slice(0, right)];
+
+  return slots.map((slot) =>
+    slot.ring === SECOND_RING ? { ...rotated[slot.index - first], index: slot.index } : slot,
+  );
+}
+
 /**
  * @description 내 칸을 0번으로, 가까운 고리부터 나선으로 매긴 61칸의 자리를 돌려줍니다.
  *
  * @remarks
- * 고리마다 앞 고리의 마지막 칸과 가장 가까운 칸에서 시작해 옆 칸을 따라 돕니다. 도는 방향은 둘째 칸이 앞 고리에서 멀어지는 쪽이라 고리마다 다를 수 있습니다.
+ * 고리마다 앞 고리의 마지막 칸과 가장 가까운 칸에서 시작해 옆 칸을 따라 돕니다. 도는 방향은 둘째 칸이 앞 고리에서 멀어지는 쪽이라 고리마다 다를 수 있습니다. 둘째 고리만 같은 방향으로 돌되 오른쪽 바깥 칸에서 시작합니다.
  * @internal
  */
 export function buildBoardSlots(): BoardSlot[] {
@@ -112,7 +128,7 @@ export function buildBoardSlots(): BoardSlot[] {
     }
   }
 
-  return slots;
+  return startSecondRingOnRight(slots);
 }
 
 /** 61칸의 자리. 한 번만 계산합니다. */
@@ -142,4 +158,31 @@ export function placeFriendPhotos(photoCount: number) {
   const friendSlots = BOARD_SLOTS.slice(1).filter((slot) => !hasInvite || slot !== INVITE_SLOT);
 
   return { friendSlots: friendSlots.slice(0, photoCount), hasInvite };
+}
+
+/** 친구가 없어도 초대 칸이 있는 첫 고리까지는 그립니다. */
+const MIN_RADIUS = 1;
+
+/** 오늘 사진 수로 정해지는 프레임 보드의 범위입니다. */
+export interface BoardRange {
+  /** 그리는 가장 바깥 고리. 마지막 친구 사진이 있는 고리입니다. */
+  radius: number;
+  /** 친구 사진 없이 초대 칸만 있는지. 이때는 좌우로 움직이지 않습니다. */
+  isInviteOnly: boolean;
+  /** 마지막 친구 사진이 내 칸의 어느 쪽에 있는지. 새 고리가 열리면 이쪽 끝을 보여 줍니다. */
+  lastSide: 'left' | 'right';
+}
+
+/**
+ * @description 친구 사진 수에 맞는 프레임 보드의 범위를 돌려줍니다. 빈 칸, 격자선, 이동 한계, 가장 작은 배율이 모두 이 범위를 따릅니다.
+ * @internal
+ */
+export function boardRange(photoCount: number): BoardRange {
+  const last = placeFriendPhotos(photoCount).friendSlots.at(-1);
+
+  return {
+    radius: last?.ring ?? MIN_RADIUS,
+    isInviteOnly: !last,
+    lastSide: last && last.x < CENTER_X ? 'left' : 'right',
+  };
 }

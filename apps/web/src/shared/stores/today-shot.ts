@@ -21,6 +21,8 @@ interface TodayShotState {
   landedCount: number;
   /** 사진을 보낸 뒤 부릅니다. 이전에 보낸 사진의 주소는 해제합니다. 보낸 날은 응답을 받은 때가 아니라 보내기를 시작한 `sentAt`으로 셉니다. 서버가 등록한 날과 맞추려는 것입니다. */
   send: (photo: Blob, caption: string, groupIds: string[], sentAt: number) => void;
+  /** 내 사진을 지우면 부릅니다. 부르지 않으면 서버에서 지운 사진을 홈이 새로고침할 때까지 계속 그립니다. */
+  clearSent: () => void;
   /** 홈이 내려앉는 모션을 틀면 부릅니다. 다시 들어와도 모션이 반복되지 않습니다. */
   markLanded: () => void;
 }
@@ -49,6 +51,13 @@ export const useTodayShotStore = create<TodayShotState>()((set, get) => ({
       },
       sendCount: state.sendCount + 1,
     }));
+  },
+  clearSent: () => {
+    const { sent } = get();
+    if (!sent) return;
+
+    URL.revokeObjectURL(sent.photoUrl);
+    set({ sent: null });
   },
   markLanded: () => set((state) => ({ landedCount: state.sendCount })),
 }));

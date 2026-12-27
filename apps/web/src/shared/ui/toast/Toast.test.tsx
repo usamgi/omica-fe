@@ -44,6 +44,18 @@ describe('Toast', () => {
     expect(status.firstElementChild).not.toBe(firstAnnouncement);
   });
 
+  it('긴 문구는 화면 폭 안에서 줄을 바꾼다', () => {
+    render(<Toast />);
+    const message =
+      '오늘 이미 사진을 보낸 곳이 있습니다. 그곳에서 사진을 지워야 다시 보낼 수 있습니다.';
+
+    act(() => useToastStore.getState().show(message));
+
+    const bubble = screen.getAllByText(message)[1].parentElement;
+    expect(bubble).toHaveClass('max-w-[calc(100%-2rem)]');
+    expect(bubble).not.toHaveClass('whitespace-nowrap');
+  });
+
   it('체크를 빼고 띄우면 체크 아이콘이 없다', () => {
     const { container } = render(<Toast />);
 

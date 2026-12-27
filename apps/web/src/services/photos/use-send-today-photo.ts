@@ -52,7 +52,7 @@ async function sendTodayPhoto({
  * @description 오늘 사진을 업로드 주소 받기, 저장소에 올리기, 등록 차례로 보냅니다.
  *
  * @remarks
- * 성공하면 홈 보드, 그룹 목록, 그룹 사진(잠긴 사진이 열리도록)을 다시 읽습니다. 자정이 지났거나 그 사이 방을 나가 실패하면 오늘 미션이나 그룹 목록을 다시 읽어 다음 시도가 맞는 값으로 가게 합니다. 실패 토스트는 `MutationCache`가 띄웁니다.
+ * 성공하면 홈 보드, 그룹 목록, 그룹 사진(잠긴 사진이 열리도록)을 다시 읽습니다. 자정이 지났거나, 그 사이 방을 나갔거나 다른 기기에서 보내 실패하면 오늘 미션이나 그룹 목록을 다시 읽어 다음 시도가 맞는 값으로 가게 합니다. 실패 토스트는 `MutationCache`가 띄웁니다.
  * @public
  */
 export function useSendTodayPhoto() {
@@ -72,7 +72,7 @@ export function useSendTodayPhoto() {
       if (error.code === 'MISSION_NOT_TODAY') {
         void queryClient.invalidateQueries({ queryKey: ['missions'] });
       }
-      if (error.code === 'NOT_ROOM_MEMBER') {
+      if (error.code === 'NOT_ROOM_MEMBER' || error.code === 'PHOTO_ALREADY_SENT') {
         void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       }
     },

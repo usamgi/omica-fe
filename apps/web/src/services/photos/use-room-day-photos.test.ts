@@ -7,11 +7,7 @@ import { ApiError } from '@/shared/api/api-fetch';
 import { servFetchRoomDetail } from '@/services/rooms/rooms-services';
 import type { RoomDetailResponse } from '@/services/rooms/rooms-types';
 
-import {
-  servFetchPhotoComments,
-  servFetchPhotoDetail,
-  servFetchRoomPhotos,
-} from './photo-services';
+import { servFetchPhotoDetail, servFetchRoomPhotos } from './photo-services';
 import type { RoomPhotoResponse } from './photo-types';
 import { photoQueries } from './queries';
 import { useRoomDayPhotos } from './use-room-day-photos';
@@ -19,13 +15,13 @@ import { useRoomDayPhotos } from './use-room-day-photos';
 vi.mock('./photo-services', () => ({
   servFetchRoomPhotos: vi.fn(),
   servFetchPhotoDetail: vi.fn(),
-  servFetchPhotoComments: vi.fn(),
 }));
 vi.mock('@/services/rooms/rooms-services', () => ({ servFetchRoomDetail: vi.fn() }));
 
 function photo(photoId: string, isOpen: boolean): RoomPhotoResponse {
   return {
     photoId,
+    roomPhotoId: 1,
     author: { memberId: 'm', nickname: '지우', profileImageUrl: null },
     caption: null,
     thumbnailUrl: 't.jpg',
@@ -67,7 +63,7 @@ afterEach(() => {
 });
 
 describe('useRoomDayPhotos', () => {
-  it('열린 사진만 이모티콘과 댓글, 이전 댓글 수를 읽어 사진 id마다 모은다', async () => {
+  it('열린 사진만 이모티콘을 읽어 사진 id마다 모은다', async () => {
     vi.mocked(servFetchRoomDetail).mockResolvedValue(ROOM);
     vi.mocked(servFetchRoomPhotos).mockResolvedValue({
       content: [photo('open', true), photo('locked', false)],
@@ -78,24 +74,13 @@ describe('useRoomDayPhotos', () => {
       isOpen: true,
       reactions: [],
     });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({
-      comments: [],
-      previousCount: 7,
-      hasPrevious: true,
-    });
 
     const { result } = renderDay('open');
 
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(result.current.data?.photos.map(({ photoId }) => photoId)).toEqual(['open', 'locked']);
     expect(Object.keys(result.current.data?.reactions ?? {})).toEqual(['open']);
-    expect(result.current.data?.previousCommentCounts).toEqual({ open: 7 });
     expect(servFetchPhotoDetail).toHaveBeenCalledExactlyOnceWith('r-1', 'open', expect.anything());
-    expect(servFetchPhotoComments).toHaveBeenCalledExactlyOnceWith(
-      'r-1',
-      'open',
-      expect.anything(),
-    );
   });
 
   it('하나라도 실패하면 그 에러를 돌려주고 읽는 중이 아니다', async () => {
@@ -121,11 +106,6 @@ describe('useRoomDayPhotos', () => {
         ? Promise.reject(new ApiError(404, '', { code: 'PHOTO_DELETED' }))
         : new Promise(() => {}),
     );
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({
-      comments: [],
-      previousCount: 0,
-      hasPrevious: false,
-    });
 
     const { result } = renderDay();
 
@@ -142,11 +122,6 @@ describe('useRoomDayPhotos', () => {
       uploadedAt: '2026-11-26T03:00:00Z',
       isOpen: true,
       reactions: [],
-    });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({
-      comments: [],
-      previousCount: 0,
-      hasPrevious: false,
     });
     const { result, queryClient } = renderDay();
     await waitFor(() => expect(result.current.data).toBeDefined());
@@ -179,11 +154,6 @@ describe('useRoomDayPhotos', () => {
       uploadedAt: '2026-11-26T03:00:00Z',
       isOpen: true,
       reactions: [],
-    });
-    vi.mocked(servFetchPhotoComments).mockResolvedValue({
-      comments: [],
-      previousCount: 0,
-      hasPrevious: false,
     });
 
     const { result } = renderDay('new', queryClient);

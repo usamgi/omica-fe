@@ -21,7 +21,7 @@ interface PhotoSheetProps {
 }
 
 /**
- * @description 사진 상세의 어두운 시트. 이모티콘 더보기(ROM-04e)와 댓글(ROM-04d)이 함께 씁니다.
+ * @description 사진 상세의 어두운 시트. 이모티콘 더보기(ROM-04e)가 씁니다.
  *
  * @remarks
  * 공통 `BottomSheet`와 바탕, 제목, 둥글기가 달라 사진 상세 안에 둡니다. 막은 공통 `Scrim`을 씁니다.

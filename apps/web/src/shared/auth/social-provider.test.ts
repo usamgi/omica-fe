@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { isProviderVisible, isServerSocialProvider, toSocialProvider } from './social-provider';
+import { isProviderVisible, isWebSocialProvider, toSocialProvider } from './social-provider';
 
 const IOS_APP = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 OmicaApp/ios';
 const ANDROID_APP = 'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 OmicaApp/android';
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/26.0 Safari/604.1';
 
-describe('isServerSocialProvider', () => {
-  it('카카오와 Google은 백엔드로 로그인한다', () => {
-    expect(isServerSocialProvider('kakao')).toBe(true);
-    expect(isServerSocialProvider('google')).toBe(true);
+describe('isWebSocialProvider', () => {
+  it('카카오와 Google은 웹 페이지로 로그인할 수 있다', () => {
+    expect(isWebSocialProvider('kakao')).toBe(true);
+    expect(isWebSocialProvider('google')).toBe(true);
   });
 
-  it('Apple은 백엔드에 아직 없다', () => {
-    expect(isServerSocialProvider('apple')).toBe(false);
+  it('Apple은 앱에서만 로그인할 수 있다', () => {
+    expect(isWebSocialProvider('apple')).toBe(false);
   });
 });
 

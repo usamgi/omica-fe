@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
+import { LONG_PRESS_DELAY, LONG_PRESS_MOVE_TOLERANCE } from '@/shared/lib/long-press';
+
 import type { PhotoSticker } from './group-photo';
 import type { PhotoPoint } from './sticker-placement';
-
-/** 이만큼(ms) 누르고 있으면 꾹 누름입니다 (ROM-04o). */
-const LONG_PRESS_DELAY = 420;
-
-/** 누른 뒤 이 거리(px)보다 많이 움직이면 꾹 누름을 취소하고, 내 이모티콘이면 끌기를 시작합니다. */
-const MOVE_TOLERANCE = 6;
 
 /** 말풍선이 사라지는 시간(ms). 다 사라진 뒤에 누른 이모티콘을 내려놓습니다. */
 const BUBBLE_EXIT = 160;
@@ -104,7 +100,7 @@ export function useStickerPress({ onDragMove, onDrop }: StickerPressOptions) {
       if (e.pointerId !== pointerId) return;
       const point = { x: e.clientX, y: e.clientY };
       if (!isDragging) {
-        if (Math.hypot(point.x - start.x, point.y - start.y) <= MOVE_TOLERANCE) return;
+        if (Math.hypot(point.x - start.x, point.y - start.y) <= LONG_PRESS_MOVE_TOLERANCE) return;
         clearTimeout(pressTimer);
         if (isPressed) {
           isPressed = false;

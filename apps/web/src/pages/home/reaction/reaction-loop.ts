@@ -99,6 +99,8 @@ interface LoopState {
   /** 몇 번째 차례인지. 띄우지 못한 차례도 셉니다. */
   attempt: number;
   nextKey: number;
+  /** 그룹을 고르는 동안 `true`. 새로 띄우지 않고 새 사진도 기다립니다. */
+  isPaused: boolean;
 }
 
 function later(state: LoopState, ms: number, run: () => void) {
@@ -177,6 +179,8 @@ function tryPop(
 
 function schedule(state: LoopState, ms: number) {
   clearTimeout(state.tickTimer);
+  if (state.isPaused) return;
+
   state.tickTimer = setTimeout(() => tick(state), ms);
 }
 
@@ -213,9 +217,13 @@ function tick(state: LoopState) {
 }
 
 function arrive(state: LoopState, cardId: string) {
+  if (state.isPaused) return;
+
   clearTimeout(state.tickTimer);
-  leave(state, new Set(state.pops.map((pop) => pop.key)));
+  leaveAll(state);
   later(state, REACT_CONFIG.arrival.firstPopMs, () => {
+    if (state.isPaused) return;
+
     const measurement = state.deps.measure();
     const stage = measurement ? reactionStage(measurement.zoom) : 'none';
     if (measurement && stage !== 'none') tryPop(state, measurement, stage, cardId);
@@ -223,12 +231,29 @@ function arrive(state: LoopState, cardId: string) {
   scheduleSpawn(state, REACT_CONFIG.arrival.resumeMs);
 }
 
+function leaveAll(state: LoopState) {
+  leave(state, new Set(state.pops.map((pop) => pop.key)));
+}
+
+function setPaused(state: LoopState, isPaused: boolean) {
+  if (state.isPaused === isPaused) return;
+
+  state.isPaused = isPaused;
+  if (!isPaused) {
+    scheduleSpawn(state, REACT_CONFIG.firstMs);
+    return;
+  }
+
+  clearTimeout(state.tickTimer);
+  leaveAll(state);
+}
+
 /**
  * @description 반응 뿅을 정해진 간격으로 띄우고 지우는 시계를 만듭니다.
  *
  * @remarks
  * React와 DOM을 모르고, 재는 일과 카드 목록은 `deps`로 받습니다. 늦어도 0.5초마다 배율 단계에서 안 되는 뿅을 지우고, 정해진 간격이 지나면 하나를 띄우며, 꽉 찼으면 짧게, 띄울 곳이 없으면 길게 기다립니다. `stop`을 부르기 전까지 타이머가 돕니다.
- * @returns 첫 차례를 `delayMs` 뒤 시작하는 `start`, 새 사진이 오면 부르는 `arrive`, 카드 자리가 바뀌면 부르는 `clear`, 모두 멈추는 `stop`
+ * @returns 첫 차례를 `delayMs` 뒤 시작하는 `start`, 새 사진이 오면 부르는 `arrive`, 카드 자리가 바뀌면 부르는 `clear`, 떠 있던 것을 내보내고 쉬었다 다시 시작하는 `setPaused`, 모두 멈추는 `stop`
  * @internal
  */
 export function createReactionLoop(deps: LoopDeps) {
@@ -240,13 +265,15 @@ export function createReactionLoop(deps: LoopDeps) {
     pops: [],
     attempt: 0,
     nextKey: 0,
+    isPaused: false,
   };
 
   return {
     start: (delayMs: number) => scheduleSpawn(state, delayMs),
     arrive: (cardId: string) => arrive(state, cardId),
     /** 카드 자리가 바뀌면 떠 있던 뿅을 내보냅니다. 뿅은 띄울 때의 자리에 그려져 옛 자리에 남기 때문입니다. */
-    clear: () => leave(state, new Set(state.pops.map((pop) => pop.key))),
+    clear: () => leaveAll(state),
+    setPaused: (isPaused: boolean) => setPaused(state, isPaused),
     stop: () => {
       clearTimeout(state.tickTimer);
       state.timers.forEach((timer) => clearTimeout(timer));

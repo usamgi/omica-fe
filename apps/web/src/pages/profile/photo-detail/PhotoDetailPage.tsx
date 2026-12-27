@@ -8,6 +8,7 @@ import { useMyDayPhotos } from '@/services/photos/use-my-day-photos';
 import { ApiError } from '@/shared/api/api-fetch';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { MoreIcon } from '@/shared/icons';
+import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
 import { CaptionChip } from '@/shared/ui/caption-chip';
 import { PageIndicator } from '@/shared/ui/page-indicator';
 import { PhotoCarousel } from '@/shared/ui/photo-carousel';
@@ -54,6 +55,7 @@ export function PhotoDetailPage() {
   const isValidDate = DATE_PATTERN.test(date);
   const { data: day, isPending, error } = useMyDayPhotos(date, toPhotoDay, isValidDate);
   const goBack = useGoBack('/profile');
+  useStatusBarStyle('light');
 
   if (!isValidDate || day === null) return <Navigate to="/profile" replace />;
 

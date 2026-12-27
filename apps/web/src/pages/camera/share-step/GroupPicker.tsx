@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { CheckMarkIcon } from '@/pages/camera/icons/CheckMarkIcon';
 import { StarIcon } from '@/pages/camera/icons/StarIcon';
+import { CheckIcon } from '@/shared/icons';
 
 import { GroupCard } from './GroupCard';
-import type { GroupSections, ShareGroup } from './group-order';
+import { type GroupSections, sendableIds, type ShareGroup } from './group-order';
 
 interface GroupSectionProps {
   /** 묶음 제목. 없으면 제목 없이 목록만 그립니다. */
@@ -20,7 +20,7 @@ function GroupSection({ label, groups, selectedIds, onToggle }: GroupSectionProp
   return (
     <section className="flex flex-col gap-4">
       {label ? (
-        <h3 className="flex items-center gap-1 text-body-s-medium text-grey-500">{label}</h3>
+        <h3 className="flex items-center gap-1 text-label-m-semibold text-grey-500">{label}</h3>
       ) : null}
       <ul className="flex flex-col gap-2">
         {groups.map((group) => (
@@ -33,13 +33,34 @@ function GroupSection({ label, groups, selectedIds, onToggle }: GroupSectionProp
   );
 }
 
+interface SelectAllButtonProps {
+  isSelected: boolean;
+  isDisabled: boolean;
+  onToggle: () => void;
+}
+
+function SelectAllButton({ isSelected, isDisabled, onToggle }: SelectAllButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      disabled={isDisabled}
+      onClick={onToggle}
+      className={`relative flex cursor-pointer items-center gap-1.25 text-body-s-semibold before:absolute before:-inset-2.5 disabled:cursor-default ${isSelected ? 'text-grey-800' : 'text-grey-400'}`}
+    >
+      <CheckIcon className="size-6" />
+      전체 선택
+    </button>
+  );
+}
+
 interface GroupPickerProps {
   sections: GroupSections;
-  /** 고른 그룹 id. 호출부가 소유합니다. */
+  /** 고른 그룹 id. 호출부가 소유하고, 이미 보낸 그룹은 넣지 않습니다. */
   selectedIds: ReadonlySet<string>;
   /** 카드를 누르면 그 그룹 id로 불립니다. */
   onToggle: (groupId: string) => void;
-  /** 전체 선택을 누르면 불립니다. 모두 골랐으면 모두 풀고, 아니면 모두 고르는 일은 호출부가 합니다. */
+  /** 전체 선택을 누르면 불립니다. 보낼 수 있는 그룹을 모두 골랐으면 모두 풀고, 아니면 모두 고르는 일은 호출부가 합니다. */
   onToggleAll: () => void;
 }
 
@@ -53,28 +74,25 @@ interface GroupPickerProps {
 export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: GroupPickerProps) {
   const groupCount = sections.favorites.length + sections.others.length;
   const hasGroups = groupCount > 0;
-  const isAllSelected = hasGroups && selectedIds.size === groupCount;
+  const selection = { selectedIds, onToggle };
+  const sendableCount = sendableIds(sections).length;
+  const canSelect = sendableCount > 0;
+  const isAllSelected = canSelect && selectedIds.size === sendableCount;
 
   return (
     <div className="flex flex-col gap-4 px-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-body-l-semibold font-medium text-grey-600">공유할 그룹 선택</h2>
+        <h2 className="text-title-month text-grey-500">공유할 그룹 선택</h2>
         {hasGroups ? (
-          <button
-            type="button"
-            aria-pressed={isAllSelected}
-            onClick={onToggleAll}
-            className={`flex cursor-pointer items-center p-1 text-body-l-semibold disabled:cursor-default ${isAllSelected ? 'text-grey-800' : 'text-grey-400'}`}
-          >
-            <CheckMarkIcon
-              className={`size-6 ${isAllSelected ? 'text-grey-700' : 'text-grey-300'}`}
-            />
-            전체 선택
-          </button>
+          <SelectAllButton
+            isSelected={isAllSelected}
+            isDisabled={!canSelect}
+            onToggle={onToggleAll}
+          />
         ) : null}
       </div>
       {hasGroups ? (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-9">
           <GroupSection
             label={
               <>
@@ -83,14 +101,12 @@ export function GroupPicker({ sections, selectedIds, onToggle, onToggleAll }: Gr
               </>
             }
             groups={sections.favorites}
-            selectedIds={selectedIds}
-            onToggle={onToggle}
+            {...selection}
           />
           <GroupSection
             label={sections.favorites.length > 0 ? '다른 그룹' : undefined}
             groups={sections.others}
-            selectedIds={selectedIds}
-            onToggle={onToggle}
+            {...selection}
           />
         </div>
       ) : (

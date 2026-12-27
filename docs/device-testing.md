@@ -6,17 +6,18 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 
 ## 먼저 알아야 할 것: 로컬 주소는 `localhost`만 허용된다
 
-백엔드의 허용 origin 목록은 CORS와 소셜 로그인의 `redirect` 검사에 함께 쓰인다. 지금은 `http://localhost:5173`과 웹 배포 주소만 들어 있다.
+백엔드의 허용 origin 목록은 CORS와 소셜 로그인의 `redirect` 검사에 함께 쓰인다. 지금은 `http://localhost:5173`과 main 주소(`usamgi-omica.vercel.app`)만 들어 있고, develop 주소는 추가를 요청해 둔 상태다.
 
-| 앱이 띄우는 웹 주소                         | 화면 | 로그인·API |
-| ------------------------------------------- | ---- | ---------- |
-| `http://localhost:5173`                     | ✅   | ✅         |
-| `http://10.0.2.2:5173` (Android 에뮬레이터) | ✅   | ❌         |
-| `http://<PC의 Wi-Fi IP>:5173` (실기기)      | ✅   | ❌         |
-| Vercel PR 미리보기 주소                     | ✅   | ❌         |
-| `https://usamgi-omica.vercel.app` (배포)    | ✅   | ✅         |
+| 앱이 띄우는 웹 주소                             | 화면 | 로그인·API |
+| ----------------------------------------------- | ---- | ---------- |
+| `http://localhost:5173`                         | ✅   | ✅         |
+| `http://10.0.2.2:5173` (Android 에뮬레이터)     | ✅   | ❌         |
+| `http://<PC의 Wi-Fi IP>:5173` (실기기)          | ✅   | ❌         |
+| Vercel PR 미리보기 주소                         | ✅   | ❌         |
+| `https://usamgi-omica-dev.vercel.app` (develop) | ✅   | 허용 후 ✅ |
+| `https://usamgi-omica.vercel.app` (main)        | ✅   | ✅         |
 
-배포 주소로는 이미 배포된 웹만 볼 수 있다. 개발 중인 변경을 확인하려면 **기기 안의 `localhost:5173`이 PC에 닿게 하는 것**이 핵심이다.
+develop과 main 주소로는 머지된 웹만 볼 수 있다. 개발 중인 변경을 확인하려면 **기기 안의 `localhost:5173`이 PC에 닿게 하는 것**이 핵심이다.
 
 | 기기                       | `localhost:5173`이 PC에 닿는가                    |
 | -------------------------- | ------------------------------------------------- |
@@ -31,7 +32,7 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 ### 처음 한 번
 
 1. Android Studio를 설치하고 Android SDK와 에뮬레이터를 하나 만든다. 실기기는 개발자 옵션에서 USB 디버깅을 켜고 연결한다.
-2. `apps/mobile/.env.example`을 `apps/mobile/.env.local`로 복사하고 `EXPO_PUBLIC_WEB_URL=http://localhost:5173`으로 둔다.
+2. `apps/mobile/.env.example`을 `apps/mobile/.env.local`로 복사하고 `EXPO_PUBLIC_WEB_URL=http://localhost:5173`으로 둔다. `EXPO_PUBLIC_API_BASE_URL`에는 `apps/web/.env.local`의 `VITE_API_BASE_URL`과 같은 값을 넣는다.
 3. 개발 빌드를 기기에 설치한다. 처음에는 `apps/mobile/android/`를 생성하고 Gradle 빌드를 하느라 몇 분 걸린다.
 
    ```bash
@@ -70,7 +71,7 @@ PR 본문의 "🧪 직접 확인한 플랫폼"에서 Android와 iOS를 체크하
 
 `pnpm mobile:ios:device`로 설치할 수 있지만 iPhone의 `localhost`는 PC에 닿지 않는다. 웹 주소를 `http://<PC의 Wi-Fi IP>:5173`으로 두면 화면은 뜨지만 **로그인과 API를 쓰는 화면은 확인할 수 없다.** 개발 중에는 카메라처럼 시뮬레이터에서 안 되는 기능만 확인한다.
 
-이미 배포된 웹은 `EXPO_PUBLIC_WEB_URL`을 `https://usamgi-omica.vercel.app`으로 두면 API까지 확인할 수 있다.
+develop에 머지된 웹은 `EXPO_PUBLIC_WEB_URL`을 `https://usamgi-omica-dev.vercel.app`으로 두거나 TestFlight `staging` 빌드로 확인한다([ios-release.md](./ios-release.md)).
 
 ### Windows
 

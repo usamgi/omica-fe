@@ -17,6 +17,7 @@ pnpm 12 workspace, Node 22, TypeScript 6, Tailwind CSS 4, Vitest.
 ```bash
 pnpm mobile       # Expo 개발 서버
 pnpm web          # http://localhost:5173
+pnpm mobile:testflight  # iOS staging 빌드를 TestFlight에 올린다. 나머지 EAS 명령은 pnpm mobile:eas <명령>
 pnpm typecheck    # 전체 타입체크
 pnpm lint         # 전체 ESLint. 경고도 실패
 pnpm test         # 전체 Vitest
@@ -24,7 +25,7 @@ pnpm format       # Prettier
 pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .pr-body.md만 만든다
 ```
 
-네이티브 라이브러리는 `pnpm --filter mobile exec expo install <패키지>`로 설치한다. 작업을 마치기 전에 `pnpm typecheck`, `pnpm lint`, `pnpm test`를 돌린다.
+네이티브 라이브러리는 `pnpm mobile:install <패키지>`로 설치한다. 작업을 마치기 전에 `pnpm typecheck`, `pnpm lint`, `pnpm test`를 돌린다.
 
 ## 작업 원칙
 
@@ -44,8 +45,10 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 ## 스타일
 
 - Tailwind 4라 설정은 `tailwind.config`가 아니라 엔트리 CSS의 `@theme`에 한다. mobile은 `apps/mobile/src/global.css`, web은 `apps/web/src/index.css`와 그 파일이 불러오는 `apps/web/src/styles/tokens/`
+- 간격은 `margin` 클래스(`mt-`, `mx-auto` 등) 대신 부모의 `gap`, `space-*`, `padding`으로 준다. 가운데 정렬은 `justify-center`로 한다. 배지가 잘리지 않게 바깥으로 넓히는 음수 margin처럼 다른 방법이 없을 때만 쓴다
 - `apps/mobile/src/uniwind-types.d.ts`는 Metro가 생성한다. 손으로 고치지 않는다
 - import는 같은 폴더와 그 아래면 `./`, 위 폴더로 올라가야 하면 `../` 대신 `@/` 별칭을 쓴다. 자세한 것은 `.claude/rules/imports.md`
+- 앱의 상태 표시줄 글자는 기본이 어두운 색이다. 배경이 `grey-800`보다 어둡거나 같은 화면(촬영, 사진 상세 등)은 `useStatusBarStyle('light')`를 불러 흰 글자로 바꾼다. 중간 회색이면 흰 글자와 검은 글자 중 대비가 큰 쪽을 고른다
 
 ## 디자인
 

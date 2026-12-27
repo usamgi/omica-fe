@@ -1,15 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { SearchIcon } from '@/shared/icons';
+import { recentEmojiStorage } from '@/shared/stores/recent-emoji-storage';
 
-import { EMOJI_TABS, EMOJIS_BY_TAB, searchEmojis, type EmojiTab } from './emoji-catalog';
+import {
+  EMOJI_TABS,
+  EMOJIS_BY_TAB,
+  fillRecentTab,
+  searchEmojis,
+  type EmojiTab,
+} from './emoji-catalog';
 import { EmojiDragGhost } from './EmojiDragGhost';
 import { PhotoSheet } from './PhotoSheet';
 import type { PhotoPoint } from './sticker-placement';
 import { useEmojiDrag, type CanStartDrag } from './use-emoji-drag';
 
-/** 시안의 시트 높이(px) */
-const SHEET_HEIGHT = 486;
+/** 시트 높이(px). 3번째 줄이 아래 이모티콘 줄과 붙어 보이지 않도록 시안(486)보다 12px 높입니다. */
+const SHEET_HEIGHT = 498;
 /** 끄는 손가락이 시트 위 끝보다 이만큼 위로 가면 시트를 내리고, 돌아오면 다시 올립니다. */
 const LOWER_MARGIN = 6;
 /** 터치 화면은 이만큼(ms) 누르고 있어야 집힙니다. 그 전에 움직이면 목록 스크롤입니다. */
@@ -43,7 +50,15 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
   const [tab, setTab] = useState<EmojiTab>('최근');
   const [query, setQuery] = useState('');
   const [isLowered, setIsLowered] = useState(false);
+  // 열 때마다 최근 기록을 새로 읽고, 열려 있거나 닫히는 동안은 순서를 그대로 둔다
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [recentTab, setRecentTab] = useState(() => fillRecentTab(recentEmojiStorage.read()));
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setRecentTab(fillRecentTab(recentEmojiStorage.read()));
+  }
   const gridRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
   const { drag, startDrag, consumeClick } = useEmojiDrag({
     onPick: () => {
       setIsLowered(false);
@@ -88,7 +103,19 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
 
   const keyword = query.trim();
   const isSearching = keyword.length > 0;
-  const emojis = isSearching ? searchEmojis(keyword) : EMOJIS_BY_TAB[tab];
+  const emojis = isSearching
+    ? searchEmojis(keyword)
+    : tab === '최근'
+      ? recentTab
+      : EMOJIS_BY_TAB[tab];
+
+  const measureMoreBelow = () => {
+    const grid = gridRef.current;
+    if (grid) setHasMoreBelow(grid.scrollHeight - grid.scrollTop - grid.clientHeight > 1);
+  };
+
+  // 탭이나 검색어가 바뀌면 목록 길이가 달라지므로 아래에 더 있는지 다시 잰다
+  useLayoutEffect(measureMoreBelow, [tab, keyword]);
 
   const chooseTab = (next: EmojiTab) => {
     setTab(next);
@@ -108,62 +135,73 @@ export function EmojiPickerSheet({ isOpen, onClose, onPick, onDrop }: EmojiPicke
       title="이모티콘 더보기"
       isLowered={isSheetLowered}
     >
-      <div className="flex h-104.5 flex-col">
-        <label className="mx-4 flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white-opacity-100 pr-4 pl-3 text-grey-400 inset-ring inset-ring-white-opacity-100">
-          <SearchIcon />
-          <input
-            type="text"
-            enterKeyHint="search"
-            aria-label="이모티콘 검색"
-            placeholder="이모티콘 검색"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-grey-400"
-          />
-        </label>
-        {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 margin으로 둔다 */}
-        <div className="mx-4 mt-3 flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
-          {EMOJI_TABS.map((name) => {
-            // 검색하는 동안은 고른 탭 표시를 끈다
-            const isSelected = !isSearching && name === tab;
-            return (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => chooseTab(name)}
-                className={`h-8 shrink-0 rounded-full px-3.5 text-body-s-semibold transition-colors duration-200 ${isSelected ? 'bg-white text-grey-900' : 'bg-white-opacity-100 text-grey-300'}`}
-              >
-                {name}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          ref={gridRef}
-          data-sheet-scroll
-          className="mt-2 h-37.5 shrink-0 [scrollbar-width:none] overflow-y-auto"
-        >
-          {emojis.length > 0 ? (
-            <div className="grid grid-cols-7 px-4">
-              {emojis.map((emoji) => (
+      <div className="flex h-107.5 flex-col">
+        {/* 탭이 화면 끝이 아니라 양옆 16px 여백 안에서 잘리도록 여백은 탭 줄이 아니라 이 묶음에 둔다 */}
+        <div className="flex shrink-0 flex-col gap-3 px-4">
+          <label className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white-opacity-100 pr-4 pl-3 text-grey-400 inset-ring inset-ring-white-opacity-100">
+            <SearchIcon />
+            <input
+              type="text"
+              enterKeyHint="search"
+              aria-label="이모티콘 검색"
+              placeholder="이모티콘 검색"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-grey-400"
+            />
+          </label>
+          <div className="flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto">
+            {EMOJI_TABS.map((name) => {
+              // 검색하는 동안은 고른 탭 표시를 끈다
+              const isSelected = !isSearching && name === tab;
+              return (
                 <button
-                  key={emoji}
+                  key={name}
                   type="button"
-                  aria-label={`${emoji} 붙이기`}
-                  onPointerDown={(event) => startDrag(emoji, event, canStartDrag)}
-                  onClick={() => pick(emoji)}
-                  className={`flex h-12.5 touch-pan-y items-center justify-center text-[30px] leading-none transition-transform duration-120 select-none ${drag?.emoji === emoji ? 'scale-118' : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() => chooseTab(name)}
+                  className={`h-8 shrink-0 rounded-full px-3.5 text-body-s-semibold transition-colors duration-200 ${isSelected ? 'bg-white text-grey-900' : 'bg-white-opacity-100 text-grey-300'}`}
                 >
-                  {emoji}
+                  {name}
                 </button>
-              ))}
-            </div>
-          ) : (
-            <p className="pt-11 text-center text-body-s-medium text-grey-400">
-              &apos;{keyword}&apos;에 맞는 이모티콘이 없어요
-            </p>
-          )}
+              );
+            })}
+          </div>
+        </div>
+        {/* 시트 위에 뜬 이모티콘 줄이 그리드 아래를 덮지 않도록 탭 줄 바로 밑에 붙인다 */}
+        <div className="relative shrink-0">
+          <div
+            ref={gridRef}
+            data-sheet-scroll
+            onScroll={measureMoreBelow}
+            className="h-37.5 [scrollbar-width:none] overflow-y-auto"
+          >
+            {emojis.length > 0 ? (
+              <div className="grid grid-cols-7 px-4">
+                {emojis.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={`${emoji} 붙이기`}
+                    onPointerDown={(event) => startDrag(emoji, event, canStartDrag)}
+                    onClick={() => pick(emoji)}
+                    className={`flex h-12.5 touch-pan-y items-center justify-center text-[30px] leading-none transition-transform duration-120 select-none ${drag?.emoji === emoji ? 'scale-118' : ''}`}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="pt-11 text-center text-body-s-medium text-grey-400">
+                &apos;{keyword}&apos;에 맞는 이모티콘이 없어요
+              </p>
+            )}
+          </div>
+          <div
+            aria-hidden
+            data-more-below={hasMoreBelow}
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-grey-800 to-transparent transition-opacity duration-200 ${hasMoreBelow ? '' : 'opacity-0'}`}
+          />
         </div>
       </div>
       <EmojiDragGhost drag={drag} />

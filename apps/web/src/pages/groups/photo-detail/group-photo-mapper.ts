@@ -1,5 +1,4 @@
 import type {
-  CommentResponse,
   MemberSummaryResponse,
   ReactionResponse,
   RoomPhotoResponse,
@@ -7,7 +6,7 @@ import type {
 import type { RoomDayPhotos } from '@/services/photos/use-room-day-photos';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/shared/lib/date';
 
-import type { GroupPhoto, PhotoComment, PhotoSticker, StickerAuthor } from './group-photo';
+import type { GroupPhoto, PhotoSticker, StickerAuthor } from './group-photo';
 
 /**
  * @description 서버 시각을 "방금", "N분 전", "N시간 전", "N일 전"으로 바꿉니다.
@@ -24,7 +23,11 @@ export function timeAgo(iso: string, now: number) {
 
 /** 프로필 사진이 없으면 빈 주소를 넘겨, 대체 이미지 없이 비워 둡니다. */
 function toAuthor(member: MemberSummaryResponse): StickerAuthor {
-  return { name: member.nickname, avatarUrl: member.profileImageUrl ?? '' };
+  return {
+    memberId: member.memberId,
+    name: member.nickname,
+    avatarUrl: member.profileImageUrl ?? '',
+  };
 }
 
 function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
@@ -39,16 +42,6 @@ function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
   };
 }
 
-export function toComment(comment: CommentResponse, now: number): PhotoComment {
-  return {
-    id: String(comment.commentId),
-    author: toAuthor(comment.member),
-    text: comment.content,
-    timeText: timeAgo(comment.createdAt, now),
-    isMine: comment.isMine,
-  };
-}
-
 /** 잠긴 사진은 원본이 없어 흐리게 그릴 썸네일을 씁니다. */
 function toGroupPhoto(
   photo: RoomPhotoResponse,
@@ -57,6 +50,8 @@ function toGroupPhoto(
 ): GroupPhoto {
   return {
     id: photo.photoId,
+    roomPhotoId: photo.roomPhotoId,
+    authorId: photo.author.memberId,
     authorName: photo.author.nickname,
     authorAvatarUrl: photo.author.profileImageUrl ?? '',
     timeText: timeAgo(photo.uploadedAt, now),
@@ -73,11 +68,7 @@ function toGroupPhoto(
 export interface GroupPhotoData {
   groupName: string;
   photos: GroupPhoto[];
-  /** 사진 id마다 오래된 순 댓글 */
-  comments: Record<string, PhotoComment[]>;
-  /** 사진 id마다 아직 읽지 않은 이전 댓글 수 */
-  previousCommentCounts: Record<string, number>;
-  /** 새로 붙이는 이모티콘과 남기는 댓글의 주인 */
+  /** 새로 붙이는 이모티콘의 주인 */
   me: StickerAuthor;
 }
 
@@ -87,23 +78,16 @@ export interface GroupPhotoData {
  * @remarks
  * 내 이름은 이 그룹에서 쓰는 닉네임이고, 내 프로필 사진은 내 정보(`GET /api/v1/members/me`)에서 받습니다.
  * @param now 지금 시각(ms). "N분 전"을 만듭니다.
- * @param myAvatarUrl 내 프로필 사진. 없거나 아직 읽지 못했으면 빈 주소입니다.
+ * @param my 내 회원 id와 프로필 사진. 아직 읽지 못했으면 빈 값입니다.
  */
 export function toGroupPhotoData(
   day: RoomDayPhotos,
   now: number,
-  myAvatarUrl: string,
+  my: { memberId: string; avatarUrl: string },
 ): GroupPhotoData {
   return {
     groupName: day.room.name,
     photos: day.photos.map((photo) => toGroupPhoto(photo, day.reactions[photo.photoId] ?? [], now)),
-    comments: Object.fromEntries(
-      Object.entries(day.comments).map(([photoId, list]) => [
-        photoId,
-        list.map((comment) => toComment(comment, now)),
-      ]),
-    ),
-    previousCommentCounts: day.previousCommentCounts,
-    me: { name: day.room.myNickname, avatarUrl: myAvatarUrl },
+    me: { memberId: my.memberId, name: day.room.myNickname, avatarUrl: my.avatarUrl },
   };
 }

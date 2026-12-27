@@ -25,3 +25,7 @@ npm-debug.*
 .vscode/
 
 .pr-body.md
+
+# Firebase 앱 설정. EAS 빌드는 EAS 파일 환경변수로 받는다
+google-services.json
+GoogleService-Info.plist

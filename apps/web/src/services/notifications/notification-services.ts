@@ -1,3 +1,5 @@
+import type { PushDeviceType } from '@mission/shared';
+
 import { apiFetch } from '@/shared/api/api-fetch';
 
 import type {
@@ -29,4 +31,17 @@ export function servFetchNotifications(size: number, signal?: AbortSignal) {
  */
 export function servReadAllNotifications() {
   return apiFetch<ReadAllResponse>('/api/v1/notifications/read-all', { method: 'PATCH' });
+}
+
+/**
+ * @description 이 기기의 푸시 토큰을 내 계정에 등록합니다.
+ *
+ * @remarks 같은 토큰을 다시 보내도 되고, 다른 계정에 있던 토큰이면 서버가 내 계정으로 옮깁니다. 지우기는 앱이 로그아웃 요청에 토큰을 실어 합니다.
+ * @public
+ */
+export function servRegisterPushDevice(fcmToken: string, deviceType: PushDeviceType) {
+  return apiFetch<void>('/api/v1/notifications/devices', {
+    method: 'POST',
+    body: { fcmToken, deviceType },
+  });
 }

@@ -33,6 +33,45 @@ export function clampToPhoto({ x, y }: PhotoPoint): PhotoPoint {
   };
 }
 
+/** 이모티콘을 붙이지 않는 사각형(시안 px). 사진 위 한마디 칩의 자리입니다. */
+export interface PhotoRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** 이모티콘 글자(34px)가 막힌 자리에 걸치지 않도록 둘레를 이만큼 넓혀 막습니다. */
+const BLOCKED_MARGIN = 17;
+
+function isBlocked({ x, y }: PhotoPoint, blocked: PhotoRect | null) {
+  if (!blocked) return false;
+  return (
+    x > blocked.left - BLOCKED_MARGIN &&
+    x < blocked.right + BLOCKED_MARGIN &&
+    y > blocked.top - BLOCKED_MARGIN &&
+    y < blocked.bottom + BLOCKED_MARGIN
+  );
+}
+
+/**
+ * @description 막힌 자리 안이면 위, 왼쪽, 오른쪽 중 가장 가까운 바깥으로 밀어냅니다. 밀어낸 곳이 사진 밖이라 다시 막히는 쪽은 고르지 않습니다.
+ * @returns 막힌 자리 밖이면 그대로 돌려줍니다.
+ */
+export function moveOutOf(point: PhotoPoint, blocked: PhotoRect | null): PhotoPoint {
+  if (!blocked || !isBlocked(point, blocked)) return point;
+  const exits = [
+    { x: point.x, y: blocked.top - BLOCKED_MARGIN },
+    { x: blocked.left - BLOCKED_MARGIN, y: point.y },
+    { x: blocked.right + BLOCKED_MARGIN, y: point.y },
+  ]
+    .map(clampToPhoto)
+    .filter((exit) => !isBlocked(exit, blocked));
+  if (exits.length === 0) return point;
+  const distance = (exit: PhotoPoint) => Math.hypot(exit.x - point.x, exit.y - point.y);
+  return exits.reduce((nearest, exit) => (distance(exit) < distance(nearest) ? exit : nearest));
+}
+
 function isOccupied(point: PhotoPoint, others: readonly PhotoPoint[]) {
   return others.some(
     (other) => Math.hypot(other.x - point.x, other.y - point.y) < OCCUPIED_DISTANCE,
@@ -45,10 +84,16 @@ function isOccupied(point: PhotoPoint, others: readonly PhotoPoint[]) {
  * @remarks
  * 놓은 자리가 비었으면 그대로 붙습니다. 찼으면 반지름 26, 36, 48, 62, 80px 고리를 차례로 돌며 맨 위부터 시계 방향 8방향 중 처음 빈 곳에 붙습니다.
  * 모든 자리가 찼으면 놓은 자리에 겹쳐 붙습니다. 이미 붙은 것을 옮길 때는 쓰지 않습니다.
+ * 막힌 자리(한마디 칩)에 놓았으면 가장 가까운 바깥으로 밀어낸 자리를 놓은 자리로 보고, 빈 곳을 찾을 때도 막힌 자리는 건너뜁니다.
  * @param others 이미 붙은 이모티콘의 가운데 (px)
+ * @param blocked 붙이지 않는 자리. 없으면 `null`
  */
-export function findFreeSpot(dropped: PhotoPoint, others: readonly PhotoPoint[]): PhotoPoint {
-  const origin = clampToPhoto(dropped);
+export function findFreeSpot(
+  dropped: PhotoPoint,
+  others: readonly PhotoPoint[],
+  blocked: PhotoRect | null = null,
+): PhotoPoint {
+  const origin = moveOutOf(clampToPhoto(dropped), blocked);
   if (!isOccupied(origin, others)) return origin;
 
   for (const radius of SEARCH_RADII) {
@@ -58,7 +103,7 @@ export function findFreeSpot(dropped: PhotoPoint, others: readonly PhotoPoint[])
         x: origin.x + radius * Math.sin(angle),
         y: origin.y - radius * Math.cos(angle),
       });
-      if (!isOccupied(candidate, others)) return candidate;
+      if (!isOccupied(candidate, others) && !isBlocked(candidate, blocked)) return candidate;
     }
   }
   return origin;

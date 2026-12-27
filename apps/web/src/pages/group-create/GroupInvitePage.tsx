@@ -18,19 +18,21 @@ import { QrModal } from './QrModal';
  * @description 그룹 만들기의 마지막 화면. 만든 그룹을 보여 주고 친구를 초대합니다.
  *
  * @remarks 그룹 이름, 이모지, 최대 인원, 초대 코드와 링크, 개설일은 그룹 만들기 응답(`createdRoom`)을 씁니다. QR은 초대 링크로 그립니다.
- * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다. 완료를 누르면 홈으로 바꿔 끼웁니다.
+ * 새로고침 등으로 응답이 사라졌으면 그룹 만들기 처음으로 돌려보냅니다. 완료를 누르면 홈으로 바꿔 끼웁니다. 다음 그룹을 빈 채로 만들도록, 들어오면 앞 화면들의 입력을 비웁니다.
  * @name GroupInvitePage
  */
 export function GroupInvitePage() {
   const navigate = useNavigate();
   const showToast = useToast();
   const room = useGroupCreateStore((state) => state.createdRoom);
+  const clearInputs = useGroupCreateStore((state) => state.clearInputs);
   const [isQrOpen, setIsQrOpen] = useState(false);
 
   /** QrModal이 Esc 리스너를 다시 붙이지 않도록 같은 함수를 넘깁니다. */
   const closeQr = useCallback(() => setIsQrOpen(false), []);
 
   useEffect(preloadKakaoSdk, []);
+  useEffect(clearInputs, [clearInputs]);
 
   if (!room) return <Navigate to="/groups/new" replace />;
 

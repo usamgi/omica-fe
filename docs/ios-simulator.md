@@ -6,14 +6,14 @@
 
 레포 루트에서 실행한다. 앱이 한 번 설치된 뒤로는 네이티브 쪽이 바뀌지 않는 한 `pnpm mobile`만 켜고 개발한다.
 
-| 스크립트                     | 하는 일                                                                                   | 쓰는 때                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `pnpm mobile`                | Metro만 켠다(`expo start`). 빌드하지 않고, 이미 설치된 앱을 연다. 터미널에서 `i`를 누른다 | 평소 개발. 앱이 이미 설치되어 있을 때                        |
-| `pnpm mobile:ios`            | 내 Mac에서 앱을 빌드해 시뮬레이터에 설치하고 Metro까지 켠다(`expo run:ios`)               | 처음 세팅, 아래 "다시 빌드해야 할 때"                        |
-| `pnpm mobile:ios:device`     | `mobile:ios`와 같지만 USB로 연결한 실제 iPhone에 설치한다(`expo run:ios --device`)        | 카메라처럼 시뮬레이터에서 안 되는 기능 확인. Apple 서명 필요 |
-| `pnpm mobile:android`        | Android 에뮬레이터에 빌드·설치·실행한다(`expo run:android`)                               | Android 확인                                                 |
-| `pnpm web`                   | 앱이 WebView로 띄우는 웹 개발 서버(`http://localhost:5173`)                               | 앱을 실행할 때 항상 함께 켠다                                |
-| `pnpm --filter mobile clean` | `ios/`, `android/`를 지우고 `app.json` 기준으로 다시 생성한다(`expo prebuild --clean`)    | 네이티브 설정이 꼬였을 때. 그 뒤 `pnpm mobile:ios`           |
+| 스크립트                 | 하는 일                                                                                                                         | 쓰는 때                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `pnpm mobile`            | Metro만 켠다(`expo start`). 빌드하지 않고, 이미 설치된 앱을 연다. 터미널에서 `i`를 누른다                                       | 평소 개발. 앱이 이미 설치되어 있을 때                        |
+| `pnpm mobile:ios`        | 내 Mac에서 앱을 빌드해 시뮬레이터에 설치하고 Metro까지 켠다(`expo run:ios`)                                                     | 처음 세팅, 아래 "다시 빌드해야 할 때"                        |
+| `pnpm mobile:ios:device` | `mobile:ios`와 같지만 USB로 연결한 실제 iPhone에 설치한다(`expo run:ios --device`)                                              | 카메라처럼 시뮬레이터에서 안 되는 기능 확인. Apple 서명 필요 |
+| `pnpm mobile:android`    | Android 에뮬레이터에 빌드·설치·실행한다(`expo run:android`)                                                                     | Android 확인                                                 |
+| `pnpm web`               | 앱이 WebView로 띄우는 웹 개발 서버(`http://localhost:5173`)                                                                     | 앱을 실행할 때 항상 함께 켠다                                |
+| `pnpm mobile:reset:ios`  | `ios/`를 지우고 `app.json` 기준으로 다시 생성한 뒤 빌드·설치·실행한다. Android는 `mobile:reset:android`, 둘 다는 `mobile:reset` | 네이티브 설정이 바뀌거나 꼬였을 때                           |
 
 ## 처음 한 번
 
@@ -35,8 +35,8 @@ EAS 빌드를 받거나 올릴 때만 필요하다. `pnpm mobile:ios`로 내 Mac
 3. 로그인한다
 
 ```bash
-npx eas-cli@latest login
-npx eas-cli@latest whoami   # Accounts에 usamgis-team이 보이면 된다
+pnpm mobile:eas login
+pnpm mobile:eas whoami   # Accounts에 usamgis-team이 보이면 된다
 ```
 
 ### 3. 환경변수
@@ -46,6 +46,8 @@ cp apps/mobile/.env.example apps/mobile/.env.local
 ```
 
 `EXPO_PUBLIC_WEB_URL=http://localhost:5173` 그대로 두면 된다. 앱이 WebView로 이 주소의 웹을 띄운다.
+
+`EXPO_PUBLIC_API_BASE_URL`에는 `apps/web/.env.local`의 `VITE_API_BASE_URL`과 같은 값을 넣는다. 앱이 토큰 재발급과 로그아웃을 백엔드에 직접 요청할 때 쓴다.
 
 ### 4. 개발 빌드 설치
 
@@ -64,15 +66,13 @@ USB로 연결한 실제 iPhone에 설치하려면 `pnpm mobile:ios:device`를 �
 팀이 EAS에 올려 둔 최신 시뮬레이터 빌드를 받아 설치한다. 위 "2. Expo 팀 합류"가 되어 있어야 한다. 받는 것은 빌드 한도를 쓰지 않는다.
 
 ```bash
-cd apps/mobile
-npx eas-cli@latest build:run -p ios --profile development-simulator --latest
+pnpm mobile:eas build:run -p ios --profile development-simulator --latest
 ```
 
 EAS에 새 빌드를 올리는 명령은 아래와 같다. 무료 플랜은 iOS 빌드가 월 15회라 네이티브 쪽이 바뀌었을 때만 올린다.
 
 ```bash
-cd apps/mobile
-npx eas-cli@latest build -p ios --profile development-simulator
+pnpm mobile:eas build -p ios --profile development-simulator
 ```
 
 ## 매일 개발할 때
@@ -94,18 +94,18 @@ pnpm mobile
 
 ## 다시 빌드해야 할 때
 
-아래가 바뀌었을 때만 `pnpm mobile:ios`를 다시 실행한다. 네이티브 설정이 꼬였으면 `pnpm --filter mobile clean`으로 `ios/`, `android/`를 지우고 다시 생성한 뒤 실행한다. EAS 빌드를 받아 쓰는 팀원이 있으면 바꾼 사람이 EAS에 새 빌드를 올리고 알린다.
+아래가 바뀌었을 때만 `pnpm mobile:reset:ios`를 실행한다. `pnpm mobile:ios`는 이미 있는 `ios/`를 그대로 써서 `app.json`에서 바꾼 권한이나 plugins가 들어가지 않는다. EAS 빌드를 받아 쓰는 팀원이 있으면 바꾼 사람이 EAS에 새 빌드를 올리고 알린다.
 
-- 네이티브 코드가 있는 패키지 추가·업데이트 (`expo install`로 설치한 것)
+- 네이티브 코드가 있는 패키지 추가·업데이트 (`pnpm mobile:install`로 설치한 것)
 - `apps/mobile/app.json`의 네이티브 설정 (번들 ID, 권한, plugins, 아이콘·스플래시)
 - Expo SDK 업그레이드
 
 ## 막힐 때
 
 - **WebView가 빈 화면이거나 접속 오류:** `pnpm web`이 켜져 있는지, `apps/mobile/.env.local`이 있는지 본다. `.env.local`을 바꿨으면 `pnpm mobile`을 다시 켠다
-- **`EXPO_PUBLIC_WEB_URL이 없다` 에러:** 위 "3. 환경변수"를 안 했다
+- **`EXPO_PUBLIC_WEB_URL이 없다`, `EXPO_PUBLIC_API_BASE_URL이 없다` 에러:** 위 "3. 환경변수"를 안 했다
 - **런처에 개발 서버가 안 보임:** `pnpm mobile`이 켜져 있는지 본다. 그래도 없으면 `http://localhost:8081`을 직접 넣는다
 - **`build:run`이 빌드를 못 찾음:** `whoami`의 Accounts에 `usamgis-team`이 있는지 본다. 없으면 초대를 아직 수락하지 않았다
 - **`'오늘의 미션 카메라'에서 열겠습니까?` 창:** 열기를 누른다
 - **`pod install` 실패, `Unicode Normalization not appropriate for ASCII-8BIT`:** 터미널 언어 설정이 UTF-8이 아니다. `~/.zshrc`에 `export LANG=en_US.UTF-8`을 넣고 터미널을 다시 연 뒤 `pnpm mobile:ios`를 다시 실행한다
-- **고친 코드가 반영되지 않거나 모듈을 못 찾는다는 에러:** Metro 캐시를 지우고 다시 켠다. `pnpm --filter mobile start --clear`. Watchman을 설치해 썼다면 `watchman watch-del-all`도 한다
+- **고친 코드가 반영되지 않거나 모듈을 못 찾는다는 에러:** Metro 캐시를 지우고 다시 켠다. `pnpm mobile --clear`. Watchman을 설치해 썼다면 `watchman watch-del-all`도 한다
