@@ -12,6 +12,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -47,5 +48,23 @@ describe('PhotoPreview 아이폰에서 입력창이 투명한 동안', () => {
 
     expect(screen.getByText('노을이 예뻐요')).toHaveClass('peer-data-concealed:visible');
     expect(screen.queryByText(PLACEHOLDER)).toBeNull();
+  });
+});
+
+describe('PhotoPreview 사진을 키보드 위로 올릴 때', () => {
+  const photoFrame = () => screen.getByAltText('방금 찍은 사진').parentElement;
+
+  it('Android에서는 움직임 없이 바로 올린다', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; wv)');
+    renderPreview('');
+
+    expect(photoFrame()).not.toHaveClass('transition-[translate]');
+  });
+
+  it('아이폰에서는 서서히 올린다', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS)');
+    renderPreview('');
+
+    expect(photoFrame()).toHaveClass('transition-[translate]');
   });
 });
