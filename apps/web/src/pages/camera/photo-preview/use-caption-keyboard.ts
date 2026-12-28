@@ -66,7 +66,7 @@ function blockPageDrag(event: TouchEvent) {
  * @description 키보드가 자리 잡을 때까지 입력창의 글자를 투명하게 둡니다.
  *
  * @remarks
- * iOS는 투명한 입력창을 따라 페이지를 밀지 않습니다. 밀린 뒤에 되돌리면 화면 전체가 아래로 내려갔다 올라와 보입니다.
+ * iOS는 투명한 입력창을 따라 페이지를 밀지 않습니다. 밀린 뒤에 되돌리면 화면 전체가 아래로 내려갔다 올라와 보입니다. 투명한 동안 붙는 `data-concealed`를 보고 `CaptionInput`이 같은 글자를 대신 보입니다.
  * @returns 부르면 입력창을 바로 다시 보이는 함수
  */
 function hideUntilKeyboardSettles(input: HTMLInputElement, waitMs: number) {
@@ -75,6 +75,7 @@ function hideUntilKeyboardSettles(input: HTMLInputElement, waitMs: number) {
     clearTimeout(timer);
     viewport?.removeEventListener('resize', revealSoon);
     input.style.opacity = '';
+    input.removeAttribute('data-concealed');
   };
   const revealSoon = () => {
     clearTimeout(timer);
@@ -83,6 +84,7 @@ function hideUntilKeyboardSettles(input: HTMLInputElement, waitMs: number) {
   let timer = setTimeout(reveal, waitMs);
 
   input.style.opacity = '0';
+  input.setAttribute('data-concealed', '');
   viewport?.addEventListener('resize', revealSoon);
 
   return reveal;
