@@ -28,7 +28,6 @@
   --animate-card-land: card-land 450ms var(--ease-pop) 180ms both;
   /* 홈의 내 사진 테두리가 은은하게 밝아졌다 돌아온다 */
   --animate-my-card: my-card 3.6s ease-in-out infinite;
-  --animate-shot-flash: shot-flash 450ms ease-out;
   --animate-invite-pop: invite-pop 420ms var(--ease-pop);
   /* 홈 벌집에 새 고리가 열릴 때의 칸과 격자선. 칸이 밀려 나오는 자리(--ring-cell-from)와 지연은 칸마다 달라 화면에서 준다 */
   --animate-ring-cell: ring-cell 360ms cubic-bezier(0.2, 0.85, 0.3, 1.15) backwards;
@@ -213,18 +212,6 @@
     to {
       transform: scale(1);
       opacity: 1;
-    }
-  }
-
-  @keyframes shot-flash {
-    0% {
-      opacity: 0;
-    }
-    15% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
     }
   }
 
