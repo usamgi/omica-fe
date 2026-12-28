@@ -1,3 +1,4 @@
+import { APP_SPLASH_USER_AGENT } from '@mission/shared';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,7 +58,17 @@ describe('SplashPage', () => {
     expect(screen.getByText('홈 화면')).toBeInTheDocument();
   });
 
-  it('앱 안에서는 스플래시 없이 조회가 끝나는 대로 넘어간다', async () => {
+  it('첫 화면이 배경뿐인 앱에서는 모션을 보여 준 뒤 넘어간다', async () => {
+    vi.stubGlobal('navigator', { userAgent: `Mozilla/5.0 OmicaApp ${APP_SPLASH_USER_AGENT}` });
+
+    renderSplash();
+
+    expect(screen.getByRole('img', { name: 'Omica' })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(SPLASH_DURATION_MS - SPLASH_FADE_MS));
+    expect(screen.getByText('로그인 화면')).toBeInTheDocument();
+  });
+
+  it('로고를 이미 보여 준 이전 앱에서는 스플래시 없이 조회가 끝나는 대로 넘어간다', async () => {
     vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 OmicaApp' });
     vi.mocked(resolveStartPath).mockResolvedValue('/home');
 

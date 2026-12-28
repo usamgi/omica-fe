@@ -1,3 +1,4 @@
+import { APP_SPLASH_USER_AGENT } from '@mission/shared';
 import { useEffect, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -26,8 +27,13 @@ const PETALS = [
 /** 마크 가운데가 놓이는 높이. 시안의 마지막 프레임과 같고, 셔터도 이 점을 중심으로 열리고 닫힌다 */
 const MARK_CENTER_Y = '44.2%';
 
+/** 로고가 있는 첫 화면을 띄우는 이전 앱인지. 모션까지 보이면 로고가 두 번 나옵니다. */
+function hasLogoSplash(userAgent: string) {
+  return isInApp(userAgent) && !userAgent.includes(APP_SPLASH_USER_AGENT);
+}
+
 /**
- * @description 브라우저로 처음 들어오면 보이는 스플래시. 그동안 내 정보를 조회해 로그인 상태에 맞는 화면(`resolveStartPath`)으로 보냅니다. 앱 안에서는 네이티브 스플래시가 대신하므로 조회가 끝나는 대로 보냅니다.
+ * @description 앱을 켜거나 브라우저로 처음 들어오면 보이는 스플래시. 그동안 내 정보를 조회해 로그인 상태에 맞는 화면(`resolveStartPath`)으로 보냅니다. 로고를 이미 보여 준 이전 앱에서는 조회가 끝나는 대로 보냅니다.
  *
  * @remarks
  * 앱 실행 = 셔터 한 번. 흐린 보케가 초점을 잡고, 셔터가 닫혔다 열리며 마크와 글자가 나타납니다. 값은 `styles/tokens/effects.css`의 `splash-*` 키프레임에 있습니다.
@@ -36,20 +42,20 @@ const MARK_CENTER_Y = '44.2%';
  */
 export function SplashPage() {
   const navigate = useNavigate();
-  const inApp = isInApp(navigator.userAgent);
+  const skipsMotion = hasLogoSplash(navigator.userAgent);
 
   useEffect(() => {
     let isCancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // 마지막 화면을 잠시 보여 준 뒤 흐려지기 시작해, 3.4초에 다음 화면만 남게 한다
     const motionEnd = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, inApp ? 0 : SPLASH_DURATION_MS - SPLASH_FADE_MS);
+      timer = setTimeout(resolve, skipsMotion ? 0 : SPLASH_DURATION_MS - SPLASH_FADE_MS);
     });
 
     void Promise.all([resolveStartPath(), motionEnd]).then(([path]) => {
       if (isCancelled) return;
       const go = () => void navigate(path, { replace: true });
-      if (inApp) go();
+      if (skipsMotion) go();
       else startScreenTransition('fade', go);
     });
 
@@ -57,9 +63,9 @@ export function SplashPage() {
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [inApp, navigate]);
+  }, [skipsMotion, navigate]);
 
-  if (inApp) return null;
+  if (skipsMotion) return null;
 
   return (
     <main className="relative h-full overflow-hidden bg-[#f5f5f4]">
