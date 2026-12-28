@@ -76,7 +76,7 @@ export function MyPhotoCard({ photo, onOpen, isLanding }: MyPhotoCardProps) {
       onClick={() => onOpen(photo)}
       className={`${CARD} ${PRESSABLE} ${MY_BORDER} shadow-400 ${isLanding ? 'motion-safe:animate-card-land' : ''}`}
     >
-      <img src={photo.photoUrl} alt="" decoding="async" className="size-full object-cover" />
+      <img src={photo.photoUrl} alt="" decoding="sync" className="size-full object-cover" />
       <NameChip name={photo.authorName} />
     </button>
   );
@@ -118,7 +118,7 @@ export function FriendPhotoCard({
       <img
         src={photo.photoUrl}
         alt=""
-        decoding="async"
+        decoding="sync"
         className="absolute inset-0 size-full object-cover"
       />
       <span

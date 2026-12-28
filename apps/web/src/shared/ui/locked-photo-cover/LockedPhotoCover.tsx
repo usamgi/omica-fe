@@ -21,14 +21,14 @@ export function LockedPhotoCover({ src, window }: LockedPhotoCoverProps) {
       <img
         src={src}
         alt=""
-        decoding="async"
+        decoding="sync"
         className="absolute -top-3.5 -left-3.5 size-[calc(100%+1.75rem)] max-w-none object-cover blur-200"
       />
       <span
         className="absolute inset-0"
         style={{ maskImage: CLOVER_MASK, maskRepeat: 'no-repeat', ...window }}
       >
-        <img src={src} alt="" decoding="async" className="size-full object-cover" />
+        <img src={src} alt="" decoding="sync" className="size-full object-cover" />
         <span className="absolute inset-0 bg-grey-50 opacity-20" />
       </span>
     </>

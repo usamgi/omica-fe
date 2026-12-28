@@ -111,13 +111,6 @@ function BoardArea({
   );
 }
 
-/** 마운트될 때 한 번 하얗게 번쩍입니다. 찍을 때마다 번쩍이려면 호출부가 `key`를 바꿔야 합니다. */
-function ShotFlash() {
-  return (
-    <div className="pointer-events-none absolute inset-0 z-30 bg-white opacity-0 motion-safe:animate-shot-flash" />
-  );
-}
-
 /** 개발 패널이 바꾼 보드. 서버에는 보내지 않습니다. */
 function useDevBoard(board: HomeBoard) {
   const [devBoard, setDevBoard] = useState<HomeBoard | null>(null);
@@ -233,7 +226,6 @@ export function HomeScreen({ board, mission, hasNewNotification, keyword }: Home
         onLeave={overlay.leave}
         onClosed={selecting.stop}
       />
-      {landing.landingCount > 0 ? <ShotFlash key={landing.landingCount} /> : null}
       <HomeAddRoomSheet addRoom={addRoom} />
       <HomeDevTools
         board={shownBoard}
