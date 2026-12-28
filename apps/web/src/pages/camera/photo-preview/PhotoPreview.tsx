@@ -6,6 +6,13 @@ import { CaptionInput } from './CaptionInput';
 import { photoRaise } from './photo-offset';
 import { useCaptionKeyboard } from './use-caption-keyboard';
 
+const RAISE_MOTION = 'transition-[translate] duration-300 ease-out motion-reduce:transition-none';
+
+/** Android 앱의 WebView는 키보드가 뜬 순간 입력창이 가려져 있으면 화면 전체를 밉니다. 사진을 서서히 올리면 그사이에 밀려 화면이 튀었다 내려오므로 바로 올립니다. */
+function raiseMotion(userAgent: string) {
+  return userAgent.includes('Android') ? '' : RAISE_MOTION;
+}
+
 interface PhotoPreviewProps {
   /** 방금 찍은 사진의 object URL. 만들고 해제하는 것은 호출부가 맡습니다. */
   photoUrl: string;
@@ -53,7 +60,7 @@ export function PhotoPreview({ photoUrl, caption, onCaptionChange, onDone }: Pho
       >
         <div
           ref={photoRef}
-          className={`${VIEWFINDER} w-[min(100cqw,75cqh)] transition-[translate] duration-300 ease-out motion-reduce:transition-none`}
+          className={`${VIEWFINDER} w-[min(100cqw,75cqh)] ${raiseMotion(navigator.userAgent)}`}
         >
           <img src={photoUrl} alt="방금 찍은 사진" className="size-full object-cover" />
           <div className="absolute inset-x-4 bottom-4 flex justify-center">
