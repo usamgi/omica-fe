@@ -4,6 +4,8 @@ import { CheckIcon } from '@/shared/icons';
 import { MAX_CAPTION_LENGTH } from '@/shared/lib/input-limits';
 import { limitCharacters } from '@/shared/lib/text-length';
 
+const PLACEHOLDER = '텍스트를 입력하세요..';
+
 interface CaptionInputProps {
   /** 지금 한마디. 호출부가 소유합니다. */
   value: string;
@@ -38,18 +40,26 @@ export function CaptionInput({ value, onChange, onDone }: CaptionInputProps) {
       onSubmit={handleSubmit}
       className={`flex max-w-full items-center rounded-full bg-grey-opacity-300 py-2 pr-2 pl-6 backdrop-blur-400 ${isEmpty ? 'gap-2.5' : 'gap-2'}`}
     >
-      <input
-        name="caption"
-        type="text"
-        value={value}
-        onChange={(event) => onChange(limitCharacters(event.target.value, MAX_CAPTION_LENGTH))}
-        placeholder="텍스트를 입력하세요.."
-        aria-label="한마디"
-        enterKeyHint="done"
-        autoComplete="off"
-        autoFocus
-        className="field-sizing-content min-w-0 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-white/50"
-      />
+      <div className="relative flex min-w-0">
+        <input
+          name="caption"
+          type="text"
+          value={value}
+          onChange={(event) => onChange(limitCharacters(event.target.value, MAX_CAPTION_LENGTH))}
+          placeholder={PLACEHOLDER}
+          aria-label="한마디"
+          enterKeyHint="done"
+          autoComplete="off"
+          autoFocus
+          className="peer field-sizing-content min-w-0 bg-transparent text-body-l-semibold text-white outline-none placeholder:text-white/50"
+        />
+        <span
+          aria-hidden
+          className={`pointer-events-none invisible absolute inset-0 overflow-hidden text-body-l-semibold whitespace-pre peer-data-concealed:visible ${isEmpty ? 'text-white/50' : 'text-white'}`}
+        >
+          {value || PLACEHOLDER}
+        </span>
+      </div>
       <button
         type="submit"
         aria-label="한마디 완료"
