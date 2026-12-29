@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -51,6 +51,17 @@ async function settleSending(result: keyof SendCallbacks) {
   await vi.waitFor(() => expect(sendState.mutate).toHaveBeenCalled());
   const callbacks = sendState.mutate.mock.lastCall?.[1] as SendCallbacks;
   callbacks[result]();
+}
+
+interface SendInput {
+  signal: AbortSignal;
+  onRegister: () => void;
+}
+
+/** 뮤테이션이 불릴 때까지 기다렸다가 넘겨받은 값을 돌려줍니다. */
+async function sentInput() {
+  await vi.waitFor(() => expect(sendState.mutate).toHaveBeenCalled());
+  return sendState.mutate.mock.lastCall?.[0] as SendInput;
 }
 
 const finishSending = () => settleSending('onSuccess');
@@ -238,11 +249,13 @@ describe('ShareStep', () => {
     expect(sendButton()).toBeDisabled();
   });
 
-  it('보내는 중에는 뒤로 가기와 다시 찍기가 막히고, 끝나면 고른 그룹으로 알린다', async () => {
+  it('등록하는 중에는 뒤로 가기와 다시 찍기가 막히고, 끝나면 고른 그룹으로 알린다', async () => {
     const { onBack, onRetake, onSent } = renderStep();
 
     await userEvent.click(card('동아리 팀'));
     await userEvent.click(sendButton());
+    const { onRegister } = await sentInput();
+    act(() => onRegister());
 
     expect(sendButton()).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
@@ -255,6 +268,45 @@ describe('ShareStep', () => {
     await vi.waitFor(() =>
       expect(onSent).toHaveBeenCalledWith(['home', 'club'], expect.any(Number)),
     );
+  });
+
+  it('올리는 중에 뒤로 가면 전송을 끊고 뒤로 간다', async () => {
+    const { onBack } = renderStep();
+
+    await userEvent.click(sendButton());
+    const { signal } = await sentInput();
+    expect(sendButton()).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+
+    expect(signal.aborted).toBe(true);
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('올리는 중에 브라우저 뒤로 가기로 화면이 사라져도 전송을 끊는다', async () => {
+    const { unmount } = renderStep();
+
+    await userEvent.click(sendButton());
+    const { signal } = await sentInput();
+    expect(signal.aborted).toBe(false);
+    unmount();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  it('썸네일을 만드는 중에 뒤로 가면 서버로 보내지 않는다', async () => {
+    renderStep();
+    let finishThumbnail: (thumbnail: Blob) => void = () => {};
+    sendState.makeThumbnail.mockReturnValue(
+      new Promise((resolve) => {
+        finishThumbnail = resolve;
+      }),
+    );
+
+    await userEvent.click(sendButton());
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    await act(async () => finishThumbnail(new Blob(['thumb'])));
+
+    expect(sendState.mutate).not.toHaveBeenCalled();
   });
 
   it('보내는 중에는 그룹 선택이 바뀌지 않고, 누른 순간의 그룹으로 알린다', async () => {
@@ -307,13 +359,13 @@ describe('ShareStep', () => {
 
     await vi.waitFor(() =>
       expect(sendState.mutate).toHaveBeenCalledWith(
-        {
+        expect.objectContaining({
           photo: shot.photo,
           thumbnail: expect.any(Blob),
           dailyMissionId: 2,
           roomIds: ['home'],
           caption: '집 가고 싶다',
-        },
+        }),
         expect.anything(),
       ),
     );

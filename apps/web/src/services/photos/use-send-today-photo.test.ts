@@ -19,7 +19,15 @@ vi.mock('./photo-storage', () => ({ uploadToStorage: vi.fn() }));
 const photo = new Blob(['original'], { type: 'image/jpeg' });
 const thumbnail = new Blob(['thumb'], { type: 'image/jpeg' });
 
-const input = { photo, thumbnail, dailyMissionId: 2, roomIds: ['room-1'], caption: '컵' };
+const input = {
+  photo,
+  thumbnail,
+  dailyMissionId: 2,
+  roomIds: ['room-1'],
+  caption: '컵',
+  signal: new AbortController().signal,
+  onRegister: () => {},
+};
 
 function renderSend() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -54,14 +62,17 @@ describe('useSendTodayPhoto', () => {
 
     await act(() => result.current.mutateAsync(input));
 
-    expect(servCreateUploadUrl).toHaveBeenCalledWith({
-      fileName: 'photo.jpg',
-      contentType: 'image/jpeg',
-      fileSizeBytes: photo.size,
-      thumbnailSizeBytes: thumbnail.size,
-    });
-    expect(uploadToStorage).toHaveBeenCalledWith('https://storage.test/o', photo);
-    expect(uploadToStorage).toHaveBeenCalledWith('https://storage.test/t', thumbnail);
+    expect(servCreateUploadUrl).toHaveBeenCalledWith(
+      {
+        fileName: 'photo.jpg',
+        contentType: 'image/jpeg',
+        fileSizeBytes: photo.size,
+        thumbnailSizeBytes: thumbnail.size,
+      },
+      input.signal,
+    );
+    expect(uploadToStorage).toHaveBeenCalledWith('https://storage.test/o', photo, input.signal);
+    expect(uploadToStorage).toHaveBeenCalledWith('https://storage.test/t', thumbnail, input.signal);
     expect(servCreatePhoto).toHaveBeenCalledWith({
       dailyMissionId: 2,
       originalObjectKey: 'photos/a.jpg',
@@ -81,6 +92,41 @@ describe('useSendTodayPhoto', () => {
 
     expect(servCreatePhoto).not.toHaveBeenCalled();
     expect(invalidatedKeys()).toEqual([]);
+  });
+
+  it('다 올린 뒤 등록 직전에 onRegister를 부른다', async () => {
+    givenUploadTargets();
+    vi.mocked(uploadToStorage).mockResolvedValue();
+    vi.mocked(servCreatePhoto).mockResolvedValue({ photoId: 'p1' });
+    const onRegister = vi.fn(() => {
+      expect(uploadToStorage).toHaveBeenCalledTimes(2);
+      expect(servCreatePhoto).not.toHaveBeenCalled();
+    });
+    const { result } = renderSend();
+
+    await act(() => result.current.mutateAsync({ ...input, onRegister }));
+
+    expect(onRegister).toHaveBeenCalledOnce();
+  });
+
+  it('올리는 동안 취소하면 등록하지 않는다', async () => {
+    givenUploadTargets();
+    const controller = new AbortController();
+    const onRegister = vi.fn();
+    vi.mocked(uploadToStorage).mockImplementation(() => {
+      controller.abort();
+      return Promise.resolve();
+    });
+    const { result } = renderSend();
+
+    await act(() =>
+      result.current
+        .mutateAsync({ ...input, signal: controller.signal, onRegister })
+        .catch(() => {}),
+    );
+
+    expect(onRegister).not.toHaveBeenCalled();
+    expect(servCreatePhoto).not.toHaveBeenCalled();
   });
 
   it('자정이 지나 실패하면 오늘 미션을 다시 읽는다', async () => {

@@ -71,7 +71,7 @@ function apiUrl(path: string, query: ApiFetchOptions['query']) {
 }
 
 /** 호출부의 취소와 시간 상한 중 먼저 오는 쪽으로 끊습니다. iOS 17.4 이전 WebView에는 `AbortSignal.any`가 없어 직접 잇습니다. */
-function withTimeout(signal: AbortSignal | undefined, timeoutMs: number) {
+export function withTimeout(signal: AbortSignal | undefined, timeoutMs: number) {
   const timeout = AbortSignal.timeout(timeoutMs);
   if (!signal) return timeout;
   if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout]);
@@ -86,7 +86,7 @@ function withTimeout(signal: AbortSignal | undefined, timeoutMs: number) {
 }
 
 /** 호출부가 취소했으면 원래 에러를, 그 밖(연결 실패, 시간 상한)이면 `NETWORK_ERROR`를 돌려줍니다. */
-function toNetworkError(error: unknown, signal: AbortSignal | undefined) {
+export function toNetworkError(error: unknown, signal: AbortSignal | undefined) {
   return signal?.aborted ? error : new ApiError(0, '', { code: 'NETWORK_ERROR' });
 }
 

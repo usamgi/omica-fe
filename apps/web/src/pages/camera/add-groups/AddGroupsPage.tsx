@@ -69,6 +69,7 @@ export function AddGroupsPage() {
     <main className="relative flex h-full flex-col bg-grey-50 pt-[env(safe-area-inset-top)]">
       <ShareFrame
         isSending={isSending}
+        isBackLocked={isSending}
         canSend={board.data !== undefined && selectedIds.size > 0}
         onBack={goBack}
         onSend={() => send([...selectedIds])}
