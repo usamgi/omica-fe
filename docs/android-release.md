@@ -60,6 +60,20 @@ pnpm mobile:apk
 5. 두 번째부터는 `eas submit`으로 올릴 수 있다. Google Cloud의 서비스 계정 키(JSON)를 만들어 Play Console에 권한을 주고, `eas.json`의 `submit.production.android`에 경로를 적는다. 키 파일은 커밋하지 않는다.
 6. Play는 업로드할 때 앱 서명 키를 Google 것으로 바꾼다. Play Console → **앱 무결성**의 **앱 서명 키 인증서** SHA-1을 카카오와 구글 로그인 설정에도 추가한다(아래 "막힐 때").
 
+## 배포 기록 남기기
+
+빌드가 끝나면 무엇을 배포했는지 기록한다.
+
+```bash
+pnpm mobile:record -p android -m "스플래시 셔터 모션 추가"
+```
+
+- 가장 최근에 끝난 Android 빌드를 [GitHub Release](https://github.com/usamgi/omica-fe/releases)로 남긴다. 프로필, 띄우는 웹, 커밋이 함께 적히고, 같은 프로필의 앞 기록이 있으면 그 뒤로 머지된 PR 목록도 붙는다. 올라가면 Discord에도 알린다.
+- 빌드할 때 `-m "설명"`을 붙였으면 그 설명을 쓰므로 여기서는 생략해도 된다.
+- 끝에 `--dry-run`을 붙이면 만들지 않고 내용만 보여 준다.
+- 레포가 공개라 Release도 누구나 본다. APK 설치 링크는 적지 않고 팀 채널에 따로 보낸다.
+- Discord 알림은 빌드한 커밋에 있는 워크플로로 동작한다. 알림이 생기기 전 커밋의 빌드는 기록만 남고 알림은 가지 않는다.
+
 ## 새 버전 낼 때
 
 - 사용자에게 보이는 버전(`1.0.0`)을 바꾸려면 `apps/mobile/app.json`의 `version`을 올린다

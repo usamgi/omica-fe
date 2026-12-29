@@ -14,6 +14,7 @@
     "mobile:testflight": "pnpm --filter mobile testflight",
     "mobile:apk": "pnpm --filter mobile apk",
     "mobile:eas": "pnpm --filter mobile eas",
+    "mobile:record": "node scripts/record-release.mjs",
     "web": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
     "typecheck": "pnpm -r typecheck",

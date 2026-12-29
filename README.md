@@ -31,6 +31,7 @@ pnpm mobile:reset:android  # Android만 새로 만들어 실행
 pnpm mobile:install        # 앱에 네이티브 라이브러리 설치. 뒤에 패키지 이름을 붙인다
 pnpm mobile:testflight     # iOS staging 빌드를 TestFlight에 올리기 (docs/ios-release.md)
 pnpm mobile:apk            # 팀 테스트용 Android APK 빌드 (docs/android-release.md)
+pnpm mobile:record         # 최근 앱 빌드를 GitHub Release로 기록하고 Discord로 알리기
 pnpm mobile:eas            # 그 밖의 EAS 명령. 뒤에 명령을 붙인다 (예: build:list -p ios)
 pnpm web                   # 웹 개발 서버 (http://localhost:5173)
 pnpm web:build             # 웹 배포용 빌드

@@ -82,6 +82,20 @@ pnpm mobile:eas build -p ios --profile production --auto-submit
 
 `eas submit`은 빌드를 올리기만 하고 심사 제출은 하지 않는다. 심사는 App Store Connect에서 직접 낸다.
 
+## 배포 기록 남기기
+
+TestFlight 업로드까지 끝나면 무엇을 배포했는지 기록한다.
+
+```bash
+pnpm mobile:record -p ios -m "스플래시 셔터 모션 추가"
+```
+
+- 가장 최근에 끝난 iOS 빌드를 [GitHub Release](https://github.com/usamgi/omica-fe/releases)로 남긴다. 프로필, 띄우는 웹, 커밋이 함께 적히고, 같은 프로필의 앞 기록이 있으면 그 뒤로 머지된 PR 목록도 붙는다. 올라가면 Discord에도 알린다.
+- 빌드할 때 `-m "설명"`을 붙였으면 그 설명을 쓰므로 여기서는 생략해도 된다.
+- 끝에 `--dry-run`을 붙이면 만들지 않고 내용만 보여 준다.
+- 레포가 공개라 Release도 누구나 본다. 비밀 값이나 테스터 정보를 적지 않는다.
+- Discord 알림은 빌드한 커밋에 있는 워크플로로 동작한다. 알림이 생기기 전 커밋의 빌드는 기록만 남고 알림은 가지 않는다.
+
 ## 새 버전 낼 때
 
 - 빌드 번호(`buildNumber`)는 자동으로 올라가니 건드리지 않는다
