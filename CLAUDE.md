@@ -18,6 +18,7 @@ pnpm 12 workspace, Node 22, TypeScript 6, Tailwind CSS 4, Vitest.
 pnpm mobile       # Expo 개발 서버
 pnpm web          # http://localhost:5173
 pnpm mobile:testflight  # iOS staging 빌드를 TestFlight에 올린다. 나머지 EAS 명령은 pnpm mobile:eas <명령>
+pnpm mobile:record -m "설명"  # 최근 앱 빌드를 GitHub Release로 기록하고 Discord로 알린다. -p ios|android로 고른다
 pnpm typecheck    # 전체 타입체크
 pnpm lint         # 전체 ESLint. 경고도 실패
 pnpm test         # 전체 Vitest
@@ -58,6 +59,12 @@ pnpm pr           # push 하고 develop 대상 PR 열기/갱신. --dry-run은 .p
 ## 환경변수
 
 `.env.example`을 커밋하고, 실제 값은 `.env.local`에 둔다. `.env.local`은 커밋하지 않는다.
+
+## 배포
+
+- 앱을 배포하면(TestFlight, APK, 스토어) 작업 내용을 남겨 팀원에게 Discord로 알린다. 빌드와 업로드가 끝난 뒤 `pnpm mobile:record -p <ios|android> -m "무엇이 바뀌었는지"`를 실행하면 GitHub Release에 기록되고 Discord로 알림이 간다
+- 설명은 팀원이 무엇을 확인할지 알 수 있게 쓴다. 레포가 공개라 비밀 값, 테스터 정보, APK 설치 링크는 적지 않는다
+- 배포와 기록은 사용자가 지시할 때만 한다. 세부는 `docs/ios-release.md`와 `docs/android-release.md`
 
 ## Git
 
