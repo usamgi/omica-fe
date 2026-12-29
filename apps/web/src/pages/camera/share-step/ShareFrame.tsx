@@ -4,7 +4,7 @@ import { BottomCta } from '@/shared/ui/bottom-cta';
 import { TopBar } from '@/shared/ui/top-bar';
 
 interface ShareFrameProps {
-  /** 보내는 중이면 `true`. 뒤로 가기와 전송 버튼을 막습니다. */
+  /** 보내는 중이면 `true`. 뒤로 가기와 전송 버튼을 막고 스피너를 보입니다. */
   isSending: boolean;
   /** 고른 그룹이 없는 때처럼 아직 보낼 수 없으면 `false`입니다. */
   canSend: boolean;
@@ -33,7 +33,7 @@ export function ShareFrame({ isSending, canSend, onBack, onSend, children }: Sha
         <div className="flex flex-col gap-6 pt-6 pb-40">{children}</div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 [&_button]:pointer-events-auto">
-        <BottomCta label="다음" disabled={!canSend || isSending} onClick={onSend} />
+        <BottomCta label="다음" disabled={!canSend} isLoading={isSending} onClick={onSend} />
       </div>
     </>
   );
