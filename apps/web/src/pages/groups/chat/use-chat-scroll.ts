@@ -13,22 +13,29 @@ interface ChatScrollOptions {
   hasNext: boolean;
   /** 들어올 때 맨 위에 보일 메시지. 없으면 읽던 곳부터 시작합니다. */
   startId: number | undefined;
+  /** 떠날 때의 스크롤 자리. 있으면 `startId`보다 앞서 이 자리에서 시작합니다. */
+  restoredTop: number | undefined;
   /** 스크롤 칸 위에 붙어 대화를 가리는 배너와 날짜의 높이(px) */
   pinnedHeight: number;
   /** 맨 위에 가까워질 때와, 이전 대화가 붙은 뒤에도 맨 위에 가까울 때 불립니다. */
   onReachTop: () => void;
   /** 맨 아래에 닿으면 불립니다. 여러 번 불릴 수 있습니다. */
   onReachBottom: () => void;
-  /** 화면에 보인 가장 최근 메시지 id로 불립니다. */
+  /** 끝까지 보인 가장 최근 메시지 id로 불립니다. */
   onSeen: (messageId: number) => void;
+  /** 화면을 떠날 때 그 순간의 스크롤 자리로 불립니다. */
+  onLeave: (scrollTop: number) => void;
 }
 
-/** 보이는 영역 안에 머리가 들어온 마지막 메시지 */
-function lastVisibleId(scroller: HTMLElement) {
+/** 소수점 좌표가 반올림되며 생기는 차이(px) */
+const SUBPIXEL_TOLERANCE = 1;
+
+/** 끝까지 보인 마지막 메시지. 화면보다 긴 메시지도 읽을 수 있게 아래 끝만 봅니다. */
+function lastSeenId(scroller: HTMLElement) {
   const { bottom } = scroller.getBoundingClientRect();
   const rows = scroller.querySelectorAll<HTMLElement>('[data-message-id]');
   for (let index = rows.length - 1; index >= 0; index -= 1) {
-    if (rows[index].getBoundingClientRect().top <= bottom) {
+    if (rows[index].getBoundingClientRect().bottom <= bottom + SUBPIXEL_TOLERANCE) {
       return Number(rows[index].dataset.messageId);
     }
   }
@@ -39,7 +46,7 @@ function lastVisibleId(scroller: HTMLElement) {
  * @description 대화 목록의 스크롤 자리를 맡습니다.
  *
  * @remarks
- * 들어오면 `startId`의 메시지가, 없으면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
+ * 돌아왔으면 `restoredTop`에서 시작합니다. 새로 들어왔으면 `startId`의 메시지가, 없으면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
  * `scrollerRef`는 스크롤되는 칸에, `contentRef`는 그 안의 대화 전체에 답니다. 스크롤 칸에는 `overflow-anchor: none`이 있어야 브라우저가 자리를 한 번 더 옮기지 않습니다.
  */
 export function useChatScroll({
@@ -47,10 +54,12 @@ export function useChatScroll({
   lastId,
   hasNext,
   startId,
+  restoredTop,
   pinnedHeight,
   onReachTop,
   onReachBottom,
   onSeen,
+  onLeave,
 }: ChatScrollOptions) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -74,12 +83,16 @@ export function useChatScroll({
     if (isNearTop && !isNearTopRef.current) onReachTop();
     isNearTopRef.current = isNearTop;
 
-    const seenId = lastVisibleId(scroller);
+    const seenId = lastSeenId(scroller);
     if (seenId !== undefined) onSeen(seenId);
   };
   const reportFromEffect = useEffectEvent(report);
 
   const placeOnEnter = useEffectEvent((scroller: HTMLElement) => {
+    if (restoredTop !== undefined) {
+      scroller.scrollTop = restoredTop;
+      return;
+    }
     const start =
       scroller.querySelector(`[data-message-id="${startId}"]`) ??
       scroller.querySelector('[data-read-line]');
@@ -107,6 +120,15 @@ export function useChatScroll({
     shownRef.current = { firstId, height };
     reportFromEffect();
   }, [firstId, lastId]);
+
+  const leave = useEffectEvent(onLeave);
+  // 일반 effect의 정리는 스크롤 칸이 화면에서 빠진 뒤라 자리가 0으로 읽힌다
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    return () => {
+      if (scroller) leave(scroller.scrollTop);
+    };
+  }, []);
 
   useEffect(() => {
     const scroller = scrollerRef.current;

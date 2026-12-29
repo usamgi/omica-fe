@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ChatMessageResponse, ChatPageResponse } from './chat-types';
-import { appendNewer, prependOlder, withoutMember } from './merge-chat-page';
+import { appendNewer, prependOlder, replaceFrom, withoutMember } from './merge-chat-page';
 
 function message(
   messageId: number,
@@ -98,5 +98,17 @@ describe('withoutMember', () => {
     ];
 
     expect(idsOf(withoutMember(page([], { messages }), 'sangeun'))).toEqual([1]);
+  });
+});
+
+describe('replaceFrom', () => {
+  it('다시 읽은 범위에서 빠진 메시지는 지우고 그 앞의 이전 대화는 남긴다', () => {
+    expect(idsOf(replaceFrom(page([1, 2, 3, 4]), page([3, 5]), 3))).toEqual([1, 2, 3, 5]);
+  });
+
+  it('같은 메시지는 다시 읽은 내용으로 바꾼다', () => {
+    const fresh = page([], { messages: [message(3, { deleted: true, content: null })] });
+
+    expect(replaceFrom(page([3]), fresh, 3).messages[0].deleted).toBe(true);
   });
 });

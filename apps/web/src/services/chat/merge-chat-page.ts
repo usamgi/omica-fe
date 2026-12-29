@@ -41,6 +41,20 @@ export function prependOlder(current: ChatPageResponse, older: ChatPageResponse)
 }
 
 /**
+ * @description 되살린 대화를 `firstId`부터 다시 읽은 내용으로 바꿉니다. 그 앞에 붙은 이전 대화는 남깁니다.
+ * @remarks 읽은 위치와 안 읽은 수는 `appendNewer`처럼 지킵니다.
+ * @public
+ */
+export function replaceFrom(
+  current: ChatPageResponse,
+  fresh: ChatPageResponse,
+  firstId: number,
+): ChatPageResponse {
+  const older = current.messages.filter(({ messageId }) => messageId < firstId);
+  return appendNewer({ ...current, messages: older }, fresh);
+}
+
+/**
  * @description 차단한 사람이 보냈거나 그 사람 사진에 걸린 메시지를 뺍니다. 서버가 빼는 범위와 같습니다.
  * @public
  */
