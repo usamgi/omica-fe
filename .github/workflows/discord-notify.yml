@@ -1,4 +1,4 @@
-# PR의 리뷰 요청, 리뷰 완료, 머지를 디스코드 web 채널로 알린다
+# PR의 리뷰 요청, 리뷰 완료, 머지와 앱 배포 기록(Release)을 디스코드 web 채널로 알린다
 # 웹훅 주소는 Secret DISCORD_WEBHOOK_URL, 멘션할 디스코드 아이디는 Variable DISCORD_USER_IDS에 둔다
 name: discord-notify
 
@@ -7,6 +7,8 @@ on:
     types: [review_requested, closed]
   pull_request_review:
     types: [submitted]
+  release:
+    types: [published]
 
 permissions:
   pull-requests: read
@@ -106,4 +108,29 @@ jobs:
           # flags 4는 링크 미리보기를 끈다
           jq -n --arg content "$text" --arg ping "$ping" \
             '{content: $content, flags: 4, allowed_mentions: {parse: [], users: ($ping | split("\n") | map(select(. != "")) | unique)}}' |
+            curl -fsS -H 'Content-Type: application/json' --data @- "$WEBHOOK_URL"
+
+  release:
+    name: 앱 배포 알림
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 메시지 보내기
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TITLE: ${{ github.event.release.name }}
+          URL: ${{ github.event.release.html_url }}
+          BODY: ${{ github.event.release.body }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 건너뛴다"
+            exit 0
+          fi
+
+          # GitHub가 붙인 PR 목록은 빼고 우리가 적은 설명만 보낸다. 디스코드 메시지는 2000자까지다
+          jq -n --arg title "$TITLE" --arg url "$URL" --arg body "$BODY" --arg sender "$SENDER" \
+            '($body | gsub("\r"; "") | split("\n## ")[0] | .[:1500]) as $summary
+            | {content: "🚀 **앱 배포**\n\($sender)님이 [\($title)](\($url))을 배포했어요\n\n\($summary)", flags: 4, allowed_mentions: {parse: []}}' |
             curl -fsS -H 'Content-Type: application/json' --data @- "$WEBHOOK_URL"
