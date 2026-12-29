@@ -91,6 +91,17 @@ function CurrentPath() {
   return <p>현재 경로: {useLocation().pathname}</p>;
 }
 
+/** `[data-message-id]` 줄이 화면(0~800px)의 어디에 있는지 정합니다. */
+function placeRows(rows: Record<number, { top: number; bottom: number }>) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const { top, bottom } = rows[Number(this.getAttribute('data-message-id'))] ?? {
+      top: 0,
+      bottom: 800,
+    };
+    return new DOMRect(0, top, 402, bottom - top);
+  });
+}
+
 function renderChat(path = '/groups/r-1/chat') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -120,6 +131,7 @@ describe('GroupChatPage', () => {
     vi.mocked(servReadChat).mockResolvedValue(undefined);
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     useToastStore.setState({ isOpen: false, message: '' });
   });
@@ -145,6 +157,23 @@ describe('GroupChatPage', () => {
     renderChat();
 
     await waitFor(() => expect(servReadChat).toHaveBeenCalledWith('r-1', 2));
+  });
+
+  it('윗부분만 보인 메시지는 읽은 것으로 알리지 않는다', async () => {
+    placeRows({ 1: { top: 600, bottom: 700 }, 2: { top: 750, bottom: 850 } });
+    serve([message(1), message(2)]);
+    renderChat();
+
+    await waitFor(() => expect(servReadChat).toHaveBeenCalledWith('r-1', 1));
+    expect(servReadChat).not.toHaveBeenCalledWith('r-1', 2);
+  });
+
+  it('화면보다 긴 메시지는 아래 끝까지 보면 읽은 것으로 알린다', async () => {
+    placeRows({ 1: { top: -400, bottom: 780 } });
+    serve([message(1)]);
+    renderChat();
+
+    await waitFor(() => expect(servReadChat).toHaveBeenCalledWith('r-1', 1));
   });
 
   it('화면을 떠나면 서버에 알린다', async () => {

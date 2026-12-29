@@ -19,16 +19,19 @@ interface ChatScrollOptions {
   onReachTop: () => void;
   /** 맨 아래에 닿으면 불립니다. 여러 번 불릴 수 있습니다. */
   onReachBottom: () => void;
-  /** 화면에 보인 가장 최근 메시지 id로 불립니다. */
+  /** 끝까지 보인 가장 최근 메시지 id로 불립니다. */
   onSeen: (messageId: number) => void;
 }
 
-/** 보이는 영역 안에 머리가 들어온 마지막 메시지 */
-function lastVisibleId(scroller: HTMLElement) {
+/** 소수점 좌표가 반올림되며 생기는 차이(px) */
+const SUBPIXEL_TOLERANCE = 1;
+
+/** 끝까지 보인 마지막 메시지. 화면보다 긴 메시지도 읽을 수 있게 아래 끝만 봅니다. */
+function lastSeenId(scroller: HTMLElement) {
   const { bottom } = scroller.getBoundingClientRect();
   const rows = scroller.querySelectorAll<HTMLElement>('[data-message-id]');
   for (let index = rows.length - 1; index >= 0; index -= 1) {
-    if (rows[index].getBoundingClientRect().top <= bottom) {
+    if (rows[index].getBoundingClientRect().bottom <= bottom + SUBPIXEL_TOLERANCE) {
       return Number(rows[index].dataset.messageId);
     }
   }
@@ -74,7 +77,7 @@ export function useChatScroll({
     if (isNearTop && !isNearTopRef.current) onReachTop();
     isNearTopRef.current = isNearTop;
 
-    const seenId = lastVisibleId(scroller);
+    const seenId = lastSeenId(scroller);
     if (seenId !== undefined) onSeen(seenId);
   };
   const reportFromEffect = useEffectEvent(report);
