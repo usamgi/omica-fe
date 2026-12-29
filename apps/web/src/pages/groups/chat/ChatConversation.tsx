@@ -31,10 +31,20 @@ interface ChatConversationProps {
   room: ChatRoom;
   /** 아래에 더 읽을 대화가 있을 때 맨 아래에 닿으면 불립니다. */
   onLoadNewer: () => void;
+  /** 뒤로 가기로 돌아왔을 때 이어서 볼 스크롤 자리. 새로 들어왔으면 `undefined` */
+  restoredTop: number | undefined;
+  /** 화면을 떠날 때 그 순간의 스크롤 자리로 불립니다. */
+  onLeave: (scrollTop: number) => void;
 }
 
 /** 읽어 온 대화와 입력창. 메시지를 보내고, 꾹 눌러 신고하거나 차단합니다. */
-export function ChatConversation({ roomId, room, onLoadNewer }: ChatConversationProps) {
+export function ChatConversation({
+  roomId,
+  room,
+  onLoadNewer,
+  restoredTop,
+  onLeave,
+}: ChatConversationProps) {
   const transitionNavigate = useTransitionNavigate();
   useToastBottomOffset(TOAST_BOTTOM_OFFSET.chatComposer);
   const keyboardHeight = useKeyboardHeight();
@@ -55,6 +65,7 @@ export function ChatConversation({ roomId, room, onLoadNewer }: ChatConversation
     lastId,
     hasNext: room.hasNext,
     startId: room.photoStartId,
+    restoredTop,
     pinnedHeight: DATE_DIVIDER_HEIGHT + (isTodayLocked ? LOCK_BANNER_HEIGHT : 0),
     onReachTop: () => {
       if (room.hasPrevious && firstId !== undefined && !loadPrevious.isPending) {
@@ -65,6 +76,7 @@ export function ChatConversation({ roomId, room, onLoadNewer }: ChatConversation
       if (room.hasNext) onLoadNewer();
     },
     onSeen: reportSeen,
+    onLeave,
   });
 
   const shoot = () => transitionNavigate('/camera');

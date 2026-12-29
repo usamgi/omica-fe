@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { servCreateBlock } from '@/services/blocks/block-services';
@@ -88,7 +88,16 @@ function serve(messages: ChatMessageResponse[], overrides: Partial<ChatPageRespo
 }
 
 function CurrentPath() {
-  return <p>현재 경로: {useLocation().pathname}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>현재 경로: {useLocation().pathname}</p>
+      <button type="button" onClick={() => void navigate(-1)}>
+        돌아가기
+      </button>
+      <Link to="/groups/r-1/chat">새로 들어가기</Link>
+    </>
+  );
 }
 
 /** `[data-message-id]` 줄이 화면(0~800px)의 어디에 있는지 정합니다. */
@@ -100,6 +109,10 @@ function placeRows(rows: Record<number, { top: number; bottom: number }>) {
     };
     return new DOMRect(0, top, 402, bottom - top);
   });
+}
+
+function scrollerOf(text: string) {
+  return screen.getByText(text).closest('.overflow-y-auto')!;
 }
 
 function renderChat(path = '/groups/r-1/chat') {
@@ -174,6 +187,54 @@ describe('GroupChatPage', () => {
     renderChat();
 
     await waitFor(() => expect(servReadChat).toHaveBeenCalledWith('r-1', 1));
+  });
+
+  describe('사진 상세에 다녀올 때', () => {
+    const photoMessage = message(1, { type: 'PHOTO', content: null, photo: photoOf(TODAY) });
+
+    async function openPhotoAt(scrollTop: number) {
+      const user = userEvent.setup();
+      renderChat();
+      const photo = await screen.findByRole('button', { name: /사진/ });
+      scrollerOf('메시지 2').scrollTop = scrollTop;
+      await user.click(photo);
+      return user;
+    }
+
+    it('뒤로 오면 보던 자리에서 열고, 그사이 바뀐 대화를 반영한다', async () => {
+      const base = serve([photoMessage, message(2), message(3)]);
+      const user = await openPhotoAt(120);
+      let answer: (page: ChatPageResponse) => void = () => undefined;
+      vi.mocked(servFetchChatMessages).mockImplementation(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+
+      await user.click(screen.getByRole('button', { name: '돌아가기' }));
+
+      expect(screen.getByText('메시지 3')).toBeInTheDocument();
+      expect(scrollerOf('메시지 2').scrollTop).toBe(120);
+      expect(servFetchChatMessages).toHaveBeenLastCalledWith(
+        'r-1',
+        { afterId: 0 },
+        expect.anything(),
+      );
+
+      answer({ ...base, messages: [photoMessage, message(2), message(4)] });
+      expect(await screen.findByText('메시지 4')).toBeInTheDocument();
+      expect(screen.queryByText('메시지 3')).not.toBeInTheDocument();
+    });
+
+    it('새로 들어오면 처음부터 다시 읽는다', async () => {
+      serve([photoMessage, message(2)]);
+      const user = await openPhotoAt(120);
+      vi.mocked(servFetchChatMessages).mockClear();
+
+      await user.click(screen.getByRole('link', { name: '새로 들어가기' }));
+
+      await screen.findByText('메시지 2');
+      expect(servFetchChatMessages).toHaveBeenCalledWith('r-1', {}, expect.anything());
+      expect(scrollerOf('메시지 2').scrollTop).not.toBe(120);
+    });
   });
 
   it('화면을 떠나면 서버에 알린다', async () => {
