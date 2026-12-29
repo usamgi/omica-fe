@@ -47,4 +47,15 @@ describe('BottomCta', () => {
 
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it('isLoading이면 이름은 그대로이고 눌러도 onClick이 불리지 않는다', async () => {
+    const onClick = vi.fn();
+    render(<BottomCta label="다음" onClick={onClick} isLoading />);
+    const button = screen.getByRole('button', { name: '다음' });
+
+    await userEvent.click(button);
+
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });

@@ -91,6 +91,14 @@ describe('createMutationCache', () => {
     expect(mutation.state.status).toBe('error');
   });
 
+  it('사용자가 취소한 것은 토스트를 띄우지 않는다', async () => {
+    const show = vi.spyOn(useToastStore.getState(), 'show');
+
+    await runFailingMutation({ error: new DOMException('', 'AbortError') });
+
+    expect(show).not.toHaveBeenCalled();
+  });
+
   it('재발급까지 거절된 401은 로그인으로 보내는 쪽이 안내하므로 토스트를 띄우지 않는다', async () => {
     const show = vi.spyOn(useToastStore.getState(), 'show');
 

@@ -22,8 +22,8 @@ import type {
  * @throws {ApiError} 형식이 맞지 않으면 `UNSUPPORTED_MEDIA_TYPE`, 크기를 넘으면 `PAYLOAD_TOO_LARGE`
  * @public
  */
-export function servCreateUploadUrl(body: UploadUrlRequest) {
-  return apiFetch<UploadUrlResponse>('/api/v1/photos/upload-url', { method: 'POST', body });
+export function servCreateUploadUrl(body: UploadUrlRequest, signal?: AbortSignal) {
+  return apiFetch<UploadUrlResponse>('/api/v1/photos/upload-url', { method: 'POST', body, signal });
 }
 
 /**

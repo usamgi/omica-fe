@@ -18,6 +18,10 @@ export interface SendTodayPhotoInput {
   dailyMissionId: number;
   roomIds: string[];
   caption: string;
+  /** 저장소에 다 올리기 전까지 보내기를 끊는 신호. 등록 요청은 서버에 이미 닿았을 수 있어 끊지 않습니다. */
+  signal: AbortSignal;
+  /** 등록 요청을 보내기 직전에 불립니다. 이때부터는 `signal`로 취소할 수 없습니다. */
+  onRegister: () => void;
 }
 
 async function sendTodayPhoto({
@@ -26,18 +30,26 @@ async function sendTodayPhoto({
   dailyMissionId,
   roomIds,
   caption,
+  signal,
+  onRegister,
 }: SendTodayPhotoInput) {
-  const targets = await servCreateUploadUrl({
-    fileName: PHOTO_FILE_NAME,
-    contentType: PHOTO_CONTENT_TYPE,
-    fileSizeBytes: photo.size,
-    thumbnailSizeBytes: thumbnail.size,
-  });
+  const targets = await servCreateUploadUrl(
+    {
+      fileName: PHOTO_FILE_NAME,
+      contentType: PHOTO_CONTENT_TYPE,
+      fileSizeBytes: photo.size,
+      thumbnailSizeBytes: thumbnail.size,
+    },
+    signal,
+  );
 
   await Promise.all([
-    uploadToStorage(targets.original.uploadUrl, photo),
-    uploadToStorage(targets.thumbnail.uploadUrl, thumbnail),
+    uploadToStorage(targets.original.uploadUrl, photo, signal),
+    uploadToStorage(targets.thumbnail.uploadUrl, thumbnail, signal),
   ]);
+
+  signal.throwIfAborted();
+  onRegister();
 
   return servCreatePhoto({
     dailyMissionId,

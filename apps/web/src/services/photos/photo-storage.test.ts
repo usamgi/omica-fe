@@ -43,4 +43,18 @@ describe('uploadToStorage', () => {
       code: 'NETWORK_ERROR',
     });
   });
+
+  it('호출부가 취소하면 NETWORK_ERROR가 아니라 취소 에러를 던진다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init: RequestInit) => {
+        init.signal?.throwIfAborted();
+        return Promise.resolve(new Response(null));
+      }),
+    );
+
+    await expect(
+      uploadToStorage('https://storage.test/put', photo, AbortSignal.abort()),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+  });
 });

@@ -16,7 +16,7 @@ interface ShareStepProps {
   caption: string;
   /** 오늘 미션 id. 아직 못 읽었으면 `null`이고 전송 버튼이 꺼집니다. */
   dailyMissionId: number | null;
-  /** 헤더의 뒤로 가기. 보내는 중에는 불리지 않습니다. */
+  /** 헤더의 뒤로 가기. 사진을 올리는 중이면 전송을 취소한 뒤 불리고, 등록하는 중에는 불리지 않습니다. */
   onBack: () => void;
   /** 다시 찍기. 보내는 중에는 불리지 않습니다. */
   onRetake: () => void;
@@ -28,7 +28,7 @@ interface ShareStepProps {
  * @description 보낼 사진을 확인하고 공유할 그룹을 골라 보내는 공유 단계
  *
  * @remarks
- * 내 그룹을 서버에서 읽고, 받으면 보낼 수 있는 그룹 중 맨 위 하나를 골라 둡니다. 받기 전에는 전송 버튼이 꺼지고, 보내는 중에는 전송 버튼, 뒤로 가기, 다시 찍기, 그룹 선택을 막습니다. `relative`인 부모 안에 두어야 전송 버튼이 화면 아래에 붙습니다.
+ * 내 그룹을 서버에서 읽고, 받으면 보낼 수 있는 그룹 중 맨 위 하나를 골라 둡니다. 받기 전에는 전송 버튼이 꺼지고, 보내는 중에는 전송 버튼, 다시 찍기, 그룹 선택을 막습니다. `relative`인 부모 안에 두어야 전송 버튼이 화면 아래에 붙습니다.
  * @internal
  * @name ShareStep
  */
@@ -43,13 +43,22 @@ export function ShareStep({
   const { data: sections, isPending, error, refetch } = useMyRooms(toGroupSections);
   const ids = sections ? sendableIds(sections) : [];
   const { selectedIds, toggle, toggleAll } = useGroupSelection(ids, ids.slice(0, 1));
-  const { isSending, send } = useSending({ photo: shot.photo, caption, dailyMissionId, onSent });
+  const { isSending, isRegistering, send, cancel } = useSending({
+    photo: shot.photo,
+    caption,
+    dailyMissionId,
+    onSent,
+  });
 
   return (
     <ShareFrame
       isSending={isSending}
+      isBackLocked={isRegistering}
       canSend={selectedIds.size > 0 && dailyMissionId !== null}
-      onBack={onBack}
+      onBack={() => {
+        cancel();
+        onBack();
+      }}
       onSend={() => void send([...selectedIds])}
     >
       <ShotSummary
