@@ -4,7 +4,7 @@
  *
  * 사용: import { ... } from '@mission/shared';
  */
-export { APP_USER_AGENT } from './app-user-agent';
+export { APP_SPLASH_USER_AGENT, APP_USER_AGENT } from './app-user-agent';
 export { APP_BACK_EVENT } from './back-message';
 export type { AppBackMessage } from './back-message';
 export { APP_CAMERA_EVENT, APP_CAMERA_USER_AGENT } from './camera-message';

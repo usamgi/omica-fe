@@ -5,6 +5,7 @@ import {
   APP_PUSH_USER_AGENT,
   APP_SESSION_USER_AGENT,
   APP_SHARE_USER_AGENT,
+  APP_SPLASH_USER_AGENT,
   APP_USER_AGENT,
 } from '@mission/shared';
 import * as SplashScreen from 'expo-splash-screen';
@@ -36,12 +37,13 @@ function readWebUrl() {
 
 const WEB_URL = readWebUrl();
 
-/** 웹이 앱 안인 줄 알고 웹 스플래시를 건너뛰고, 앱이 가진 네이티브 기능을 고르게 합니다. */
+/** 웹이 앱 안인 줄 알고, 앱이 가진 네이티브 기능을 고르게 합니다. */
 const USER_AGENT = [
   `${APP_USER_AGENT}/${Platform.OS}`,
   APP_CAMERA_USER_AGENT,
   APP_SHARE_USER_AGENT,
   APP_SESSION_USER_AGENT,
+  APP_SPLASH_USER_AGENT,
   ...(hasSocialLogin ? [APP_LOGIN_USER_AGENT] : []),
   ...(hasAppleLogin ? [APP_APPLE_LOGIN_USER_AGENT] : []),
   ...(hasPush ? [APP_PUSH_USER_AGENT] : []),
