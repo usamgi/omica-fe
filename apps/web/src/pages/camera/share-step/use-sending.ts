@@ -9,7 +9,7 @@ interface SendingOptions {
   /** 찍은 JPEG 원본 */
   photo: Blob;
   caption: string;
-  /** 오늘 미션 id. 아직 못 읽었으면 `null`이고 보내지 않습니다. */
+  /** 사진을 찍을 때의 미션 id. 아직 못 읽었으면 `null`이고 보내지 않습니다. */
   dailyMissionId: number | null;
   /** 서버에 등록되면 고른 그룹 id와 보내기를 시작한 시각(`Date.now()`)으로 불립니다. */
   onSent: (groupIds: string[], sentAt: number) => void;
