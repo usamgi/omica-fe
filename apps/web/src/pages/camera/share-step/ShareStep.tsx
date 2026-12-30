@@ -14,7 +14,7 @@ interface ShareStepProps {
   /** 보낼 사진과 미리보기 URL. URL을 만들고 해제하는 것은 호출부가 맡습니다. */
   shot: Shot;
   caption: string;
-  /** 오늘 미션 id. 아직 못 읽었으면 `null`이고 전송 버튼이 꺼집니다. */
+  /** 사진을 찍을 때의 미션 id. 아직 못 읽었으면 `null`이고 전송 버튼이 꺼집니다. */
   dailyMissionId: number | null;
   /** 헤더의 뒤로 가기. 사진을 올리는 중이면 전송을 취소한 뒤 불리고, 등록하는 중에는 불리지 않습니다. */
   onBack: () => void;

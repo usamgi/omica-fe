@@ -11,6 +11,7 @@ import { CameraHeader } from './CameraHeader';
 import { CameraView } from './camera-view';
 import { PhotoPreview } from './photo-preview';
 import { ShareStep, toGroupSections } from './share-step';
+import { useMidnightMissionRefresh } from './use-midnight-mission-refresh';
 import { useShotFlow } from './use-shot-flow';
 
 /**
@@ -26,10 +27,11 @@ export function CameraPage() {
   const goBack = useGoBack('/home', { hasTransition: true });
   const sendShot = useTodayShotStore((state) => state.send);
   const { data: mission } = useTodayMission();
-  const flow = useShotFlow();
-  const { shot, caption } = flow;
+  const flow = useShotFlow(mission);
+  const { shot, shotMission, caption } = flow;
   const isShareStep = shot !== null && flow.step === 'share';
 
+  useMidnightMissionRefresh();
   useMyRooms(toGroupSections);
   useStatusBarStyle(isShareStep ? 'dark' : 'light');
 
@@ -46,7 +48,7 @@ export function CameraPage() {
         <ShareStep
           shot={shot}
           caption={caption}
-          dailyMissionId={mission?.dailyMissionId ?? null}
+          dailyMissionId={shotMission?.dailyMissionId ?? null}
           onBack={flow.backToPreview}
           onRetake={flow.retake}
           onSent={finishSending}
@@ -58,7 +60,7 @@ export function CameraPage() {
   return (
     <main className="relative flex h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]">
       <CameraHeader
-        word={mission?.word ?? null}
+        word={(shot ? shotMission : mission)?.word ?? null}
         isOverPhoto={shot !== null}
         onBack={shot ? flow.retake : goBack}
       />

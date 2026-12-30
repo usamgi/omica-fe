@@ -19,7 +19,8 @@ camera/
 ├── CameraPage.tsx            # 화면 조립. 단계에 따라 카메라, 프리뷰, 공유를 고르고 보내면 홈으로 간다
 ├── CameraHeader.tsx          # 뒤로 가기와 두 색 제목 (공통 TopBar는 제목이 문자열뿐이라 따로 둔다)
 ├── use-shot.ts               # 찍은 사진과 미리보기 URL. 바꾸거나 화면을 떠날 때 해제한다
-├── use-shot-flow.ts          # 사진, 한마디, 찍은 뒤의 단계(preview/share)와 다시 찍기
+├── use-midnight-mission-refresh.ts # 켜 둔 채 한국 시간 자정이 지나면 오늘 미션을 다시 읽는다
+├── use-shot-flow.ts          # 사진과 찍을 때의 미션, 한마디, 찍은 뒤의 단계(preview/share)와 다시 찍기
 ├── camera-title.ts           # 받침에 따라 "을/를 찍어보세요"를 고른다 (순수 함수)
 ├── viewfinder.ts             # 카메라와 프리뷰가 함께 쓰는 3:4 틀 클래스
 ├── camera-view/              # 카메라 켜기와 찍기. index.ts로 CameraView만 내보낸다
@@ -132,7 +133,7 @@ PhotoPreview ─ onDone(다듬은 한마디) ─▶ caption, step=share ─▶ S
 ShareStep ─ onSent(groupIds) ─▶ today-shot.send(사진, 한마디, 그룹) ─▶ /home
 ```
 
-- 찍은 사진, 한마디, 단계는 `useShotFlow`가 갖는다. 공유에서 뒤로 가면 프리뷰로 돌아오고 사진과 한마디가 남는다(명세 E-5). 주소는 바꾸지 않는다.
+- 찍은 사진, 찍을 때의 미션, 한마디, 단계는 `useShotFlow`가 갖는다. 보낼 때와 프리뷰 제목은 오늘 미션이 아니라 찍을 때의 미션(`shotMission`)을 쓴다. 오늘 미션을 쓰면 자정 전에 찍은 사진이 다음 날 키워드로 보내진다. 자정이 지난 사진은 서버가 거절하고(`MISSION_NOT_TODAY`), 다시 찍기 전에는 몇 번을 눌러도 같은 안내가 뜬다. 공유에서 뒤로 가면 프리뷰로 돌아오고 사진과 한마디가 남는다(명세 E-5). 주소는 바꾸지 않는다.
 - `CameraView`가 사라지면 카메라가 꺼진다. 프리뷰를 띄운 채 `CameraView`를 숨기는 식으로 바꾸지 않는다.
 - 프리뷰의 뒤로 가기와 공유의 다시 찍기는 사진과 한마디를 버리고 카메라로 돌아간다. 다시 찍기는 명세 D-1의 글("CAM-02로")이 아니라 흐름 화살표(CAM-01)를 따랐다.
 - 한마디는 한글, 영문, 숫자, 이모지를 가리지 않고 빈칸을 포함해 21자다(명세 B-2). 공통 `limitCharacters`(`shared/lib/text-length`)가 눈에 보이는 글자 단위(`Intl.Segmenter`)로 세어 자르므로 이모지도 1자이고, 붙여넣기도 21자까지만 들어간다. 브라우저의 `maxLength`는 이모지를 2자 이상으로 세서 쓰지 않는다. 완료할 때 앞뒤 공백을 지운다. 비어 있어도 체크 버튼과 키보드의 완료가 눌린다.
