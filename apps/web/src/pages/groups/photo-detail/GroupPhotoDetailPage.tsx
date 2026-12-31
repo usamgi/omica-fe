@@ -61,6 +61,7 @@ const LOCKED_MESSAGE = '내 사진을 올리면 반응과 채팅을 남길 수 �
 const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 채팅을 남길 수 없어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
+const CROWDED_MESSAGE = '사진에 이모티콘을 붙일 자리가 없어요';
 
 /** 더보기 시트에서 이모티콘을 탭하면 시트가 닫히고 이만큼(ms) 뒤에 붙습니다 (ROM-04e). */
 const PICK_ATTACH_DELAY = 220;
@@ -251,8 +252,9 @@ function PhotoDetail({
       showToast(lockedMessage);
       return;
     }
-    if (attach(photo.id, emoji, point, { isDropped, blocked: getCaptionRect() }) === 'full') {
-      showToast(LIMIT_MESSAGE);
+    const result = attach(photo.id, emoji, point, { isDropped, blocked: getCaptionRect() });
+    if (result !== 'attached') {
+      showToast(result === 'full' ? LIMIT_MESSAGE : CROWDED_MESSAGE);
       return;
     }
     recentEmojiStorage.record(emoji);
