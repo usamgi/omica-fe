@@ -11,10 +11,12 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { WebView, type WebViewProps } from 'react-native-webview';
 
 import { useBackBridge } from '@/back/use-back-bridge';
+import { useSwipeBack } from '@/back/use-swipe-back';
 import { NativeCamera } from '@/camera/NativeCamera';
 import { useCameraBridge } from '@/camera/use-camera-bridge';
 import { isBrowserUrl } from '@/lib/browser-url';
@@ -70,7 +72,11 @@ export default function WebScreen() {
   const applyLoginMessage = useLoginBridge(webViewRef, WEB_URL);
   const applySessionMessage = useSessionBridge(webViewRef, WEB_URL);
   const { applyPushMessage, resetPushOpen } = usePushBridge(webViewRef, WEB_URL);
-  const { applyBackMessage, trackNavigation, resetBack } = useBackBridge(webViewRef, WEB_URL);
+  const { goBack, applyBackMessage, trackNavigation, resetBack } = useBackBridge(
+    webViewRef,
+    WEB_URL,
+  );
+  const swipeBack = useSwipeBack(goBack);
 
   /** 웹이 화면마다 알려 주는 상태 표시줄 글자색과 카메라, 공유, 로그인, 토큰, 푸시, 뒤로 가기 요청을 따릅니다. 모양이 맞지 않는 메시지는 무시합니다. */
   const applyWebMessage: WebViewProps['onMessage'] = ({ nativeEvent }) => {
@@ -95,42 +101,46 @@ export default function WebScreen() {
   // Uniwind의 className은 RN 기본 컴포넌트에만 붙어서 WebView는 style을 쓴다
   // onLoadEnd는 로드에 실패해도 불리므로 스플래시에 갇히지 않는다
   return (
-    <>
-      <WebView
-        key={webViewKey}
-        ref={webViewRef}
-        source={{ uri: WEB_URL }}
-        style={StyleSheet.absoluteFill}
-        applicationNameForUserAgent={USER_AGENT}
-        allowsInlineMediaPlayback
-        mediaPlaybackRequiresUserAction={false}
-        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
-        // 웹을 끌면 화면만 밀리고 그 위에 겹친 카메라 영상은 제자리에 남아서, 카메라가 켜진 동안은 밀리지 않게 한다
-        scrollEnabled={cameraRequest === null}
-        onLoadStart={({ nativeEvent }) => {
-          // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못한다
-          closeCamera();
-          // Android는 웹 안에서 화면만 옮겨도 onLoadStart를 부르므로, 다른 사이트로 나갈 때만 푼다
-          if (!isSameOrigin(nativeEvent.url, WEB_URL)) resetPushOpen();
-        }}
-        onNavigationStateChange={trackNavigation}
-        onLoadEnd={() => SplashScreen.hide()}
-        onOpenWindow={openInBrowser}
-        onMessage={applyWebMessage}
-        onContentProcessDidTerminate={restartWebView}
-        onRenderProcessGone={restartWebView}
-      />
-      {cameraRequest ? (
-        <NativeCamera
-          // session도 WebView의 key도 0부터 세므로, 접두사가 없으면 두 key가 겹친다
-          key={`camera-${cameraRequest.session}`}
-          ref={cameraRef}
-          session={cameraRequest.session}
-          facing={cameraRequest.facing}
-          frame={cameraRequest.frame}
-          onEvent={sendCameraEvent}
-        />
-      ) : null}
-    </>
+    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+      <GestureDetector gesture={swipeBack}>
+        <View style={StyleSheet.absoluteFill}>
+          <WebView
+            key={webViewKey}
+            ref={webViewRef}
+            source={{ uri: WEB_URL }}
+            style={StyleSheet.absoluteFill}
+            applicationNameForUserAgent={USER_AGENT}
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
+            // 웹을 끌면 화면만 밀리고 그 위에 겹친 카메라 영상은 제자리에 남아서, 카메라가 켜진 동안은 밀리지 않게 한다
+            scrollEnabled={cameraRequest === null}
+            onLoadStart={({ nativeEvent }) => {
+              // 촬영 중에 페이지가 새로 뜨면 웹이 카메라를 닫아 달라고 하지 못한다
+              closeCamera();
+              // Android는 웹 안에서 화면만 옮겨도 onLoadStart를 부르므로, 다른 사이트로 나갈 때만 푼다
+              if (!isSameOrigin(nativeEvent.url, WEB_URL)) resetPushOpen();
+            }}
+            onNavigationStateChange={trackNavigation}
+            onLoadEnd={() => SplashScreen.hide()}
+            onOpenWindow={openInBrowser}
+            onMessage={applyWebMessage}
+            onContentProcessDidTerminate={restartWebView}
+            onRenderProcessGone={restartWebView}
+          />
+          {cameraRequest ? (
+            <NativeCamera
+              // session도 WebView의 key도 0부터 세므로, 접두사가 없으면 두 key가 겹친다
+              key={`camera-${cameraRequest.session}`}
+              ref={cameraRef}
+              session={cameraRequest.session}
+              facing={cameraRequest.facing}
+              frame={cameraRequest.frame}
+              onEvent={sendCameraEvent}
+            />
+          ) : null}
+        </View>
+      </GestureDetector>
+    </GestureHandlerRootView>
   );
 }
