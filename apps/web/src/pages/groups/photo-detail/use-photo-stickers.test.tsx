@@ -171,7 +171,7 @@ describe('usePhotoStickers', () => {
     });
 
     const added = result.current.photos[0].stickers[1];
-    expect(added.y).toBeCloseTo((246.5 - 26) / 493);
+    expect(added.y).toBeCloseTo((246.5 - 44) / 493);
     expect(result.current.lastAttached?.touch).toEqual({ x: 0.5, y: 0.5 });
   });
 
@@ -195,22 +195,58 @@ describe('usePhotoStickers', () => {
     expect(result.current.lastAttached?.touch).toBeUndefined();
   });
 
-  it('옮기면 놓은 자리로 가고 겹쳐도 비키지 않으며, 서버 번호로 새 자리를 보낸다', async () => {
-    const { result } = renderStickers([mine(1), mine(2)]);
+  it('다른 이모티콘 위로 옮기면 가장 가까운 빈 곳으로 비키고, 서버 번호로 그 자리를 보낸다', async () => {
+    const { result } = renderStickers([mine(1), mine(3)]);
 
     act(() => {
-      result.current.move('doyun', '2', { x: 37, y: 49.3 });
+      result.current.move('doyun', '3', { x: 37, y: 49.3 });
     });
 
     const [first, moved] = result.current.photos[0].stickers;
-    expect(moved.x).toBeCloseTo(first.x);
-    expect(moved.y).toBeCloseTo(first.y);
+    expect(first).toMatchObject({ x: 0.1, y: 0.1 });
+    const gap = Math.hypot((moved.x - first.x) * 370, (moved.y - first.y) * 493);
+    expect(gap).toBeGreaterThanOrEqual(44);
+    expect(gap).toBeLessThan(48);
     await waitFor(() =>
-      expect(servMoveReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 2, {
+      expect(servMoveReaction).toHaveBeenCalledWith(ROOM_ID, 'doyun', 3, {
         posX: moved.x,
         posY: moved.y,
       }),
     );
+  });
+
+  it('조금만 옮기면 원래 자기 자리와는 겹쳐도 놓은 자리로 간다', () => {
+    const { result } = renderStickers([mine(1)]);
+
+    act(() => {
+      result.current.move('doyun', '1', { x: 45, y: 55 });
+    });
+
+    const [moved] = result.current.photos[0].stickers;
+    expect(moved.x).toBeCloseTo(45 / 370);
+    expect(moved.y).toBeCloseTo(55 / 493);
+  });
+
+  it('사진에 빈 곳이 없으면 새로 붙이지도 옮기지도 않고 서버에도 보내지 않는다', () => {
+    const everywhere = Array.from({ length: 10 * 14 }, (_, i) => ({
+      ...mine(i + 2),
+      x: ((i % 10) + 0.5) / 10,
+      y: (Math.floor(i / 10) + 0.5) / 14,
+      isMine: false,
+    }));
+    const { result } = renderStickers([mine(1), ...everywhere]);
+
+    let outcome;
+    act(() => {
+      outcome = result.current.attach('doyun', '😍', TAP_POINT);
+      result.current.move('doyun', '1', { x: 200, y: 200 });
+    });
+
+    expect(outcome).toBe('crowded');
+    expect(result.current.photos[0].stickers).toHaveLength(141);
+    expect(result.current.photos[0].stickers[0]).toMatchObject({ x: 0.1, y: 0.1 });
+    expect(servCreateReaction).not.toHaveBeenCalled();
+    expect(servMoveReaction).not.toHaveBeenCalled();
   });
 
   it('옮긴 자리를 서버가 거절하면 원래 자리로 돌아가고 에러를 알린다', async () => {
