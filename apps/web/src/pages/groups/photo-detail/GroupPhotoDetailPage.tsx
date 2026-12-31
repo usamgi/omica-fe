@@ -178,8 +178,12 @@ function PhotoDetail({
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
   // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 채팅이 막혀 있다고 알린다
   const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
+  // StrictMode의 effect 재실행이나 다시 읽은 사진 목록으로 두 번 띄우지 않도록 화면마다 한 번만 알린다
+  const hasToldPastLockedRef = useRef(false);
   useEffect(() => {
-    if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
+    if (!isPastLockedOnEnter || hasToldPastLockedRef.current) return;
+    hasToldPastLockedRef.current = true;
+    showToast(PAST_LOCKED_MESSAGE);
   }, [isPastLockedOnEnter, showToast]);
   const transitionNavigate = useTransitionNavigate();
   const { mutate: sendReply } = useSendPhotoReply(roomId);
