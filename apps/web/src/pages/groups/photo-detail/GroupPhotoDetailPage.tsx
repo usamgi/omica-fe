@@ -15,7 +15,10 @@ import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack, useIsFirstScreen } from '@/shared/hooks/use-go-back';
-import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import {
+  screenTransitionDone,
+  useTransitionNavigate,
+} from '@/shared/hooks/use-transition-navigate';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
@@ -178,12 +181,19 @@ function PhotoDetail({
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
   // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 채팅이 막혀 있다고 알린다
   const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
-  // StrictMode의 effect 재실행이나 다시 읽은 사진 목록으로 두 번 띄우지 않도록 화면마다 한 번만 알린다
+  // 화면 전환 중에 띄우면 iOS에서 토스트가 두 번 나타나므로 전환이 끝난 뒤 화면마다 한 번만 알린다
   const hasToldPastLockedRef = useRef(false);
   useEffect(() => {
     if (!isPastLockedOnEnter || hasToldPastLockedRef.current) return;
-    hasToldPastLockedRef.current = true;
-    showToast(PAST_LOCKED_MESSAGE);
+    let isActive = true;
+    void screenTransitionDone().then(() => {
+      if (!isActive || hasToldPastLockedRef.current) return;
+      hasToldPastLockedRef.current = true;
+      showToast(PAST_LOCKED_MESSAGE);
+    });
+    return () => {
+      isActive = false;
+    };
   }, [isPastLockedOnEnter, showToast]);
   const transitionNavigate = useTransitionNavigate();
   const { mutate: sendReply } = useSendPhotoReply(roomId);
