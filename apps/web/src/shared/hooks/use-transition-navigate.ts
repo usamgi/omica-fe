@@ -8,6 +8,18 @@ import { useNavigate } from 'react-router';
  */
 export type ScreenDirection = 'forward' | 'back' | 'fade' | 'rise';
 
+let activeTransition: Promise<void> | null = null;
+
+/**
+ * @description 진행 중인 화면 전환이 끝나면 풀리는 Promise를 돌려줍니다. 전환 중이 아니면 바로 풀립니다.
+ *
+ * @remarks iOS WebKit은 전환 도중에 시작한 CSS 트랜지션을 전환이 끝날 때 처음부터 다시 그립니다. 새 화면에 들어오자마자 띄우는 토스트처럼 움직이며 나타나는 것은 이것을 기다린 뒤 띄웁니다.
+ * @public
+ */
+export function screenTransitionDone(): Promise<void> {
+  return activeTransition ?? Promise.resolve();
+}
+
 /**
  * @description 화면 전환 효과(View Transitions)로 감싸 화면을 바꿉니다.
  *
@@ -25,7 +37,15 @@ export function startScreenTransition(direction: ScreenDirection, update: () => 
   root.dataset.screenTransition = direction;
 
   const transition = document.startViewTransition(() => flushSync(update));
-  void transition.finished.finally(() => delete root.dataset.screenTransition);
+  const finished = transition.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+  activeTransition = finished;
+  void finished.finally(() => {
+    delete root.dataset.screenTransition;
+    if (activeTransition === finished) activeTransition = null;
+  });
 }
 
 /**
