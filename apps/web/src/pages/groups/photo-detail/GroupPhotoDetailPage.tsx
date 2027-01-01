@@ -15,7 +15,10 @@ import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
 import { useGoBack, useIsFirstScreen } from '@/shared/hooks/use-go-back';
-import { useTransitionNavigate } from '@/shared/hooks/use-transition-navigate';
+import {
+  screenTransitionDone,
+  useTransitionNavigate,
+} from '@/shared/hooks/use-transition-navigate';
 import { EyeClosedIcon, EyeIcon } from '@/shared/icons';
 import { toKstDayKey } from '@/shared/lib/date';
 import { useStatusBarStyle } from '@/shared/lib/use-status-bar-style';
@@ -39,6 +42,7 @@ import { StickerDragGhost } from './StickerDragGhost';
 import {
   clientToPhoto,
   clientToPhotoPoint,
+  findStickerAt,
   TAP_POINT,
   type PhotoPoint,
   type PhotoRect,
@@ -58,6 +62,7 @@ const LOCKED_MESSAGE = '내 사진을 올리면 반응과 채팅을 남길 수 �
 const PAST_LOCKED_MESSAGE = '지난 미션이라 반응과 채팅을 남길 수 없어요';
 /** 내 이모티콘이 5개인 사진에 또 붙이려 할 때 (ROM-04l1) */
 const LIMIT_MESSAGE = '이모티콘은 한 사진에 5개까지 붙일 수 있어요';
+const CROWDED_MESSAGE = '사진에 이모티콘을 붙일 자리가 없어요';
 
 /** 더보기 시트에서 이모티콘을 탭하면 시트가 닫히고 이만큼(ms) 뒤에 붙습니다 (ROM-04e). */
 const PICK_ATTACH_DELAY = 220;
@@ -79,7 +84,7 @@ const REOPEN_DELAY = 350;
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
 
-const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]';
+const SCREEN = 'no-overscroll flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]';
 
 /**
  * @description 그룹 사진 상세 화면 (ROM-04)
@@ -178,8 +183,19 @@ function PhotoDetail({
   const showSyncError = (error: unknown) => showToast(getErrorMessage(error));
   // 지난 미션에 내가 안 올린 날이면 들어오자마자 반응과 채팅이 막혀 있다고 알린다
   const isPastLockedOnEnter = isPastMission && initialPhotos[startIndex].isLocked;
+  // 화면 전환 중에 띄우면 iOS에서 토스트가 두 번 나타나므로 전환이 끝난 뒤 화면마다 한 번만 알린다
+  const hasToldPastLockedRef = useRef(false);
   useEffect(() => {
-    if (isPastLockedOnEnter) showToast(PAST_LOCKED_MESSAGE);
+    if (!isPastLockedOnEnter || hasToldPastLockedRef.current) return;
+    let isActive = true;
+    void screenTransitionDone().then(() => {
+      if (!isActive || hasToldPastLockedRef.current) return;
+      hasToldPastLockedRef.current = true;
+      showToast(PAST_LOCKED_MESSAGE);
+    });
+    return () => {
+      isActive = false;
+    };
   }, [isPastLockedOnEnter, showToast]);
   const transitionNavigate = useTransitionNavigate();
   const { mutate: sendReply } = useSendPhotoReply(roomId);
@@ -237,8 +253,9 @@ function PhotoDetail({
       showToast(lockedMessage);
       return;
     }
-    if (attach(photo.id, emoji, point, { isDropped, blocked: getCaptionRect() }) === 'full') {
-      showToast(LIMIT_MESSAGE);
+    const result = attach(photo.id, emoji, point, { isDropped, blocked: getCaptionRect() });
+    if (result !== 'attached') {
+      showToast(result === 'full' ? LIMIT_MESSAGE : CROWDED_MESSAGE);
       return;
     }
     recentEmojiStorage.record(emoji);
@@ -400,6 +417,11 @@ function PhotoDetail({
   };
 
   const stickerPress = useStickerPress({
+    areaRef: carouselRef,
+    findSticker: (point) => {
+      const card = getCardRect();
+      return card && findStickerAt(point, photo.stickers, card);
+    },
     onDragMove: (point) => setTrash(measureTrash(point)),
     onDrop: dropOwnSticker,
   });
@@ -464,6 +486,7 @@ function PhotoDetail({
                   interaction={{
                     press: stickerPress.press,
                     isPressShown: stickerPress.isPressShown,
+                    isBubbleShown: stickerPress.isBubbleShown,
                     liftedStickerId: lifted?.sticker.id ?? null,
                     onPointerDown: stickerPress.startPress,
                   }}
@@ -511,7 +534,7 @@ function PhotoDetail({
         </div>
         {stickerPress.drag ? <StickerTrash ref={trashRef} nearness={trash} /> : null}
       </div>
-      <StickerBubble press={stickerPress.press} isShown={stickerPress.isPressShown} />
+      <StickerBubble press={stickerPress.press} isShown={stickerPress.isBubbleShown} />
       {lifted ? (
         <StickerDragGhost
           sticker={lifted.sticker}

@@ -16,14 +16,14 @@ const EDGE_INSET = 20;
 /** 이모티콘 줄을 탭하면 붙는 자리 (ROM-04b) */
 export const TAP_POINT: PhotoPoint = { x: 185, y: 240 };
 
-/** 다른 이모티콘 가운데가 이 거리 안에 있으면 찬 자리입니다. */
-const OCCUPIED_DISTANCE = 26;
+/**
+ * 이모티콘 가운데끼리 이만큼은 떨어져야 합니다. 이모티콘 글자는 34px, 누르는 칸은 52px라서,
+ * 이보다 가까우면 나중에 붙은 이모티콘의 칸이 옆 글자를 덮어 누가 붙였는지 눌러 볼 수 없습니다.
+ */
+const MIN_DISTANCE = 44;
 
-/** 빈 곳을 찾을 때 놓은 자리에서 차례로 넓혀 보는 반지름 (ROM-04p) */
-const SEARCH_RADII = [26, 36, 48, 62, 80];
-
-/** 고리마다 맨 위부터 시계 방향으로 45°씩 8방향을 봅니다. */
-const SEARCH_DIRECTIONS = 8;
+/** 빈 곳을 찾을 때 놓은 자리에서 가로세로로 이 간격마다 봅니다. 넓히면 좁은 빈 곳을 놓칩니다. */
+const SEARCH_STEP = 4;
 
 /** 사진 밖으로 나간 자리를 가장자리 안쪽 범위로 당깁니다. */
 export function clampToPhoto({ x, y }: PhotoPoint): PhotoPoint {
@@ -73,40 +73,42 @@ export function moveOutOf(point: PhotoPoint, blocked: PhotoRect | null): PhotoPo
 }
 
 function isOccupied(point: PhotoPoint, others: readonly PhotoPoint[]) {
-  return others.some(
-    (other) => Math.hypot(other.x - point.x, other.y - point.y) < OCCUPIED_DISTANCE,
-  );
+  return others.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < MIN_DISTANCE);
 }
 
 /**
- * @description 새 이모티콘을 붙일 자리를 찾습니다.
+ * @description 다른 이모티콘과 겹치지 않게 붙일 자리를 찾습니다. 새로 붙일 때와 옮길 때 모두 씁니다.
  *
  * @remarks
- * 놓은 자리가 비었으면 그대로 붙습니다. 찼으면 반지름 26, 36, 48, 62, 80px 고리를 차례로 돌며 맨 위부터 시계 방향 8방향 중 처음 빈 곳에 붙습니다.
- * 모든 자리가 찼으면 놓은 자리에 겹쳐 붙습니다. 이미 붙은 것을 옮길 때는 쓰지 않습니다.
+ * 놓은 자리가 비었으면 그대로 붙고, 찼으면 사진 전체에서 놓은 자리와 가장 가까운 빈 곳에 붙습니다. 거리가 같으면 위쪽이 먼저입니다.
  * 막힌 자리(한마디 칩)에 놓았으면 가장 가까운 바깥으로 밀어낸 자리를 놓은 자리로 보고, 빈 곳을 찾을 때도 막힌 자리는 건너뜁니다.
- * @param others 이미 붙은 이모티콘의 가운데 (px)
+ * @param others 이미 붙은 이모티콘의 가운데 (px). 옮길 때는 옮기는 이모티콘을 빼고 넘깁니다.
  * @param blocked 붙이지 않는 자리. 없으면 `null`
+ * @returns 사진에 빈 곳이 하나도 없으면 `null`
  */
 export function findFreeSpot(
   dropped: PhotoPoint,
   others: readonly PhotoPoint[],
   blocked: PhotoRect | null = null,
-): PhotoPoint {
+): PhotoPoint | null {
   const origin = moveOutOf(clampToPhoto(dropped), blocked);
   if (!isOccupied(origin, others)) return origin;
 
-  for (const radius of SEARCH_RADII) {
-    for (let step = 0; step < SEARCH_DIRECTIONS; step += 1) {
-      const angle = (step * 2 * Math.PI) / SEARCH_DIRECTIONS;
-      const candidate = clampToPhoto({
-        x: origin.x + radius * Math.sin(angle),
-        y: origin.y - radius * Math.cos(angle),
-      });
-      if (!isOccupied(candidate, others) && !isBlocked(candidate, blocked)) return candidate;
+  let nearest: PhotoPoint | null = null;
+  let nearestDistance = Infinity;
+  const firstX = EDGE_INSET + ((origin.x - EDGE_INSET) % SEARCH_STEP);
+  const firstY = EDGE_INSET + ((origin.y - EDGE_INSET) % SEARCH_STEP);
+  for (let y = firstY; y <= PHOTO_SIZE.height - EDGE_INSET; y += SEARCH_STEP) {
+    for (let x = firstX; x <= PHOTO_SIZE.width - EDGE_INSET; x += SEARCH_STEP) {
+      const distance = Math.hypot(x - origin.x, y - origin.y);
+      if (distance >= nearestDistance) continue;
+      const candidate = { x, y };
+      if (isOccupied(candidate, others) || isBlocked(candidate, blocked)) continue;
+      nearest = candidate;
+      nearestDistance = distance;
     }
   }
-  return origin;
+  return nearest;
 }
 
 /** 0~1 비율을 시안 사진 px로 바꿉니다. */
@@ -135,6 +137,35 @@ export function clientToPhoto(client: PhotoPoint, card: CardRect): PhotoPoint {
     x: ((client.x - card.left) / card.width) * PHOTO_SIZE.width,
     y: ((client.y - card.top) / card.height) * PHOTO_SIZE.height,
   };
+}
+
+/** 이모티콘을 누르는 칸(52px, `Sticker`의 `size-13`)의 절반. 카드 크기와 상관없이 화면 px 그대로입니다. */
+const TOUCH_HALF = 26;
+
+/**
+ * @description 손가락 밑의 이모티콘과 그 가운데의 화면 좌표를 돌려줍니다. 누르는 칸이 겹치면 가운데가 더 가까운 쪽이고, 없으면 `null`입니다.
+ * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
+ */
+export function findStickerAt<T extends PhotoPoint>(
+  client: PhotoPoint,
+  stickers: readonly T[],
+  card: CardRect,
+): { sticker: T; center: PhotoPoint } | null {
+  let found: { sticker: T; center: PhotoPoint } | null = null;
+  let foundDistance = Infinity;
+  for (const sticker of stickers) {
+    const center = {
+      x: card.left + sticker.x * card.width,
+      y: card.top + sticker.y * card.height,
+    };
+    const dx = Math.abs(client.x - center.x);
+    const dy = Math.abs(client.y - center.y);
+    const distance = Math.hypot(dx, dy);
+    if (dx > TOUCH_HALF || dy > TOUCH_HALF || distance >= foundDistance) continue;
+    found = { sticker, center };
+    foundDistance = distance;
+  }
+  return found;
 }
 
 /**

@@ -5,7 +5,10 @@ import {
   clientToPhoto,
   clientToPhotoPoint,
   findFreeSpot,
+  findStickerAt,
   moveOutOf,
+  TAP_POINT,
+  type PhotoPoint,
   type PhotoRect,
 } from './sticker-placement';
 
@@ -21,39 +24,44 @@ describe('clampToPhoto', () => {
 });
 
 describe('findFreeSpot', () => {
-  it('놓은 자리가 비었으면 그대로 붙는다', () => {
-    expect(findFreeSpot({ x: 185, y: 240 }, [{ x: 185, y: 266 }])).toEqual({ x: 185, y: 240 });
+  it('다른 이모티콘과 44px 떨어진 자리는 비었으므로 그대로 붙는다', () => {
+    expect(findFreeSpot({ x: 185, y: 240 }, [{ x: 185, y: 284 }])).toEqual({ x: 185, y: 240 });
   });
 
-  it('26px 안에 다른 이모티콘이 있으면 반지름 26 고리의 맨 위부터 빈 곳을 찾는다', () => {
-    const spot = findFreeSpot({ x: 185, y: 240 }, [{ x: 185, y: 240 }]);
-
-    expect(spot.x).toBeCloseTo(185);
-    expect(spot.y).toBeCloseTo(214);
+  it('44px보다 가까운 다른 이모티콘이 있으면 겹치지 않는 가장 가까운 자리로 비킨다', () => {
+    expect(findFreeSpot({ x: 185, y: 240 }, [{ x: 185, y: 280 }])).toEqual({ x: 185, y: 236 });
   });
 
-  it('맨 위가 차 있으면 시계 방향으로 다음 방향을 본다', () => {
-    const spot = findFreeSpot({ x: 185, y: 240 }, [
-      { x: 185, y: 240 },
-      // 맨 위 후보(185, 214)만 막고 오른쪽 위 후보는 비워 둔다
-      { x: 180, y: 200 },
-    ]);
+  it('같은 자리에 놓으면 바로 위 44px로 비킨다', () => {
+    expect(findFreeSpot({ x: 185, y: 240 }, [{ x: 185, y: 240 }])).toEqual({ x: 185, y: 196 });
+  });
 
-    expect(spot.x).toBeCloseTo(185 + 26 * Math.SQRT1_2);
-    expect(spot.y).toBeCloseTo(240 - 26 * Math.SQRT1_2);
+  it('10명이 5개씩 같은 자리에 붙여도 모두 44px 넘게 떨어진다', () => {
+    const placed: PhotoPoint[] = [];
+    for (let i = 0; i < 50; i += 1) {
+      const spot = findFreeSpot(TAP_POINT, placed, SHORT_CAPTION);
+      if (!spot) throw new Error(`${i + 1}번째 이모티콘을 붙일 자리가 없다`);
+      placed.push(spot);
+    }
+
+    placed.forEach((a, i) =>
+      placed.slice(i + 1).forEach((b) => {
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(44);
+      }),
+    );
   });
 
   it('사진 밖에 놓으면 안쪽으로 당긴 자리를 기준으로 찾는다', () => {
     expect(findFreeSpot({ x: -30, y: 600 }, [])).toEqual({ x: 20, y: 473 });
   });
 
-  it('찾을 수 있는 자리가 모두 찼으면 놓은 자리에 겹쳐 붙는다', () => {
+  it('사진에 빈 곳이 없으면 null이다', () => {
     const everywhere = Array.from({ length: 38 * 50 }, (_, i) => ({
       x: (i % 38) * 10,
       y: Math.floor(i / 38) * 10,
     }));
 
-    expect(findFreeSpot({ x: 145, y: 210 }, everywhere)).toEqual({ x: 145, y: 210 });
+    expect(findFreeSpot({ x: 145, y: 210 }, everywhere)).toBeNull();
   });
 });
 
@@ -94,19 +102,17 @@ describe('findFreeSpot의 막힌 자리', () => {
   it('밀어낸 자리가 차 있으면 막힌 자리를 건너뛰고 빈 곳을 찾는다', () => {
     expect(findFreeSpot({ x: 185, y: 453 }, [{ x: 185, y: 412 }], SHORT_CAPTION)).toEqual({
       x: 185,
-      y: 386,
+      y: 368,
     });
   });
 
-  it('칩 근처에서 비켜 붙을 때도 칩 쪽 방향은 건너뛴다', () => {
-    // 위, 오른쪽위, 오른쪽이 차 있어 다음 차례인 오른쪽아래, 아래, 왼쪽아래는 칩에 걸린다
-    const others = [
-      { x: 185, y: 405 },
-      { x: 185, y: 379 },
-      { x: 211, y: 405 },
-    ];
+  it('칩 근처에서 비켜 붙을 때 칩 쪽이 더 가까워도 건너뛴다', () => {
+    // 아래로 14px만 비키면 되지만 그 자리(y 419)는 칩에 걸린다
+    const spot = findFreeSpot({ x: 185, y: 405 }, [{ x: 185, y: 375 }], SHORT_CAPTION);
 
-    expect(findFreeSpot({ x: 185, y: 405 }, others, SHORT_CAPTION)).toEqual({ x: 159, y: 405 });
+    if (!spot) throw new Error('붙일 자리가 없다');
+    expect(spot.y).toBeLessThanOrEqual(412);
+    expect(Math.hypot(spot.x - 185, spot.y - 375)).toBeGreaterThanOrEqual(44);
   });
 });
 
@@ -126,6 +132,30 @@ describe('clientToPhotoPoint', () => {
   it('카드 밖에서 떼면 null이다', () => {
     expect(clientToPhotoPoint({ x: 10, y: 300 }, card)).toBeNull();
     expect(clientToPhotoPoint({ x: 200, y: 700 }, card)).toBeNull();
+  });
+});
+
+describe('findStickerAt', () => {
+  const card = { left: 16, top: 100, width: 400, height: 500 };
+  // 화면에서 가운데가 (116, 200), (156, 200)
+  const left = { id: 'left', x: 0.25, y: 0.2 };
+  const right = { id: 'right', x: 0.35, y: 0.2 };
+
+  it('누르는 칸(가운데에서 26px) 안이면 그 이모티콘과 가운데의 화면 좌표를 준다', () => {
+    expect(findStickerAt({ x: 90, y: 226 }, [left, right], card)).toEqual({
+      sticker: left,
+      center: { x: 116, y: 200 },
+    });
+  });
+
+  it('누르는 칸 밖이면 null이다', () => {
+    expect(findStickerAt({ x: 89, y: 200 }, [left, right], card)).toBeNull();
+    expect(findStickerAt({ x: 116, y: 227 }, [left, right], card)).toBeNull();
+  });
+
+  it('두 칸이 겹친 곳이면 가운데가 더 가까운 이모티콘이다', () => {
+    expect(findStickerAt({ x: 134, y: 200 }, [left, right], card)?.sticker).toBe(left);
+    expect(findStickerAt({ x: 138, y: 200 }, [left, right], card)?.sticker).toBe(right);
   });
 });
 

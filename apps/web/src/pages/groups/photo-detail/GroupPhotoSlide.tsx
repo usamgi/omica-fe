@@ -15,6 +15,8 @@ export interface StickerInteraction {
   press: StickerPress | null;
   /** `false`가 되면 덮개가 걷힙니다. */
   isPressShown: boolean;
+  /** 훑다가 이모티콘을 벗어나면 `false`입니다. 덮개는 두고 올려 둔 이모티콘만 내려놓습니다. */
+  isBubbleShown: boolean;
   /** 끌고 있거나 지우는 중이라 제자리를 비워 둘 이모티콘 */
   liftedStickerId: string | null;
   onPointerDown: (photoId: string, sticker: PhotoSticker, event: PointerEvent<HTMLElement>) => void;
@@ -113,7 +115,13 @@ export function GroupPhotoSlide({
       >
         <MoreIcon />
       </button>
-      {press ? <PressOverlay press={press} isShown={interaction.isPressShown} /> : null}
+      {press ? (
+        <PressOverlay
+          press={press}
+          isShown={interaction.isPressShown}
+          isRaised={interaction.isBubbleShown}
+        />
+      ) : null}
     </>
   );
 }
@@ -162,18 +170,20 @@ function Sticker({ sticker, isNew, isLifted = false, onPointerDown }: StickerPro
 interface PressOverlayProps {
   press: StickerPress;
   isShown: boolean;
+  /** 누른 이모티콘을 덮개 위로 올릴지 */
+  isRaised: boolean;
 }
 
 /** 꾹 누르는 동안 사진을 0.18초 동안 어둡게 덮고, 누른 이모티콘만 덮개 위로 올려 흰 링을 두릅니다 (ROM-04o). */
-function PressOverlay({ press, isShown }: PressOverlayProps) {
+function PressOverlay({ press, isShown, isRaised }: PressOverlayProps) {
   const { sticker } = press;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       <div
         className={`absolute inset-0 bg-grey-opacity-400 transition-opacity duration-180 starting:opacity-0 ${isShown ? '' : 'opacity-0'}`}
       />
-      {/* 손을 떼거나 끌기로 넘어가면 바로 내려놓는다. 덮개만 걷히며 사라진다 */}
-      {isShown ? (
+      {/* 손을 떼거나 끌기로 넘어가거나 훑다가 벗어나면 바로 내려놓는다 */}
+      {isRaised ? (
         <>
           <span
             style={positionOf(sticker)}
