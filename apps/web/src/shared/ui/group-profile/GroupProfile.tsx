@@ -40,8 +40,7 @@ export function GroupProfile({ emoji, name, createdDate, variant = 'default' }: 
           aria-hidden
           className="flex size-16 items-center justify-center rounded-full border-2 border-white bg-salmon-200 text-display-word tracking-normal text-salmon-600"
         >
-          {/* 이모지 글꼴이 Pretendard 기준선에 얹혀 1px쯤 위로 뜨는 것을 내려 원 가운데에 맞춘다 */}
-          <span className="translate-y-px">{emoji}</span>
+          {emoji}
         </span>
       )}
       <p className="text-title-name text-grey-900">{name}</p>

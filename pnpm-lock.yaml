@@ -335,6 +335,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/suit':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@microsoft/fetch-event-source':
         specifier: 2.0.1
         version: 2.0.1
@@ -350,9 +353,6 @@ importers:
       '@vercel/speed-insights':
         specifier: ^2.1.1
         version: 2.1.1(react@19.3.0)
-      pretendard:
-        specifier: ^1.3.9
-        version: 1.3.9
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -1446,6 +1446,9 @@ packages:
 
   '@firebase/webchannel-wrapper@1.0.7':
     resolution: {integrity: sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ==}
+
+  '@fontsource-variable/suit@6.0.2':
+    resolution: {integrity: sha512-9eU/3+rqyWAukr+FvCv4ub7kMqbgQZsiPmaLZ0aBhu4mV6SGZ6ZFM4slabm4kZyya0ECRfl7LDZe4l3hPj7/uw==}
 
   '@grpc/grpc-js@1.9.16':
     resolution: {integrity: sha512-wE4Ut/olIzfKqp631XrG+wbF0v1vWFN4YL9FyXC2LJiG33DsV7PLzURjrCvY/6je2ntdRkeLpPDluzSRGaVltQ==}
@@ -5004,9 +5007,6 @@ packages:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
 
-  pretendard@1.3.9:
-    resolution: {integrity: sha512-PaQAADyLY5v4kYFwkpSJHbSSYIkiriY/1xXw75TKoZ9UQQqeU+tvP05yTdZAWibiIYoo8ZKtRv8PM7w0IaywSw==}
-
   prettier-plugin-tailwindcss@0.8.1:
     resolution: {integrity: sha512-iaFMYqDsE4ffdDkn5qup0j5f2aCEBFZrdrZnvu9QKTlWx/iGPeQ4HHu7b7fCPMxeo9nwQBiOAh2nSypdFYWJkw==}
     engines: {node: '>=20.19'}
@@ -7505,6 +7505,8 @@ snapshots:
       tslib: 2.9.1
 
   '@firebase/webchannel-wrapper@1.0.7': {}
+
+  '@fontsource-variable/suit@6.0.2': {}
 
   '@grpc/grpc-js@1.9.16':
     dependencies:
@@ -11315,8 +11317,6 @@ snapshots:
       source-map-js: 1.3.0
 
   prelude-ls@1.2.1: {}
-
-  pretendard@1.3.9: {}
 
   prettier-plugin-tailwindcss@0.8.1(prettier@3.10.2):
     dependencies:
