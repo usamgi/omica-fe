@@ -85,7 +85,7 @@ const REOPEN_DELAY = 350;
 /** 사진 카드는 캐러셀 양옆 16px 안쪽에 3:4로 그려집니다. */
 const CARD_SIDE_INSET = 16;
 
-const SCREEN = 'no-overscroll flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]';
+const SCREEN = 'flex min-h-full flex-col bg-grey-900 pt-[env(safe-area-inset-top)]';
 
 /**
  * @description 그룹 사진 상세 화면 (ROM-04)
