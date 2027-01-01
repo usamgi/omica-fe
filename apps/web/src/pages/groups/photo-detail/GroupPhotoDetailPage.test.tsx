@@ -60,6 +60,7 @@ beforeEach(() => {
       emoji: '🔥',
       posX: 0.5,
       posY: 0.5,
+      rotation: 0,
       member: { memberId: 'me', nickname: '나', profileImageUrl: null },
       createdAt: '2026-11-26T09:00:00Z',
       isMine: true,
