@@ -139,6 +139,35 @@ export function clientToPhoto(client: PhotoPoint, card: CardRect): PhotoPoint {
   };
 }
 
+/** 이모티콘을 누르는 칸(52px, `Sticker`의 `size-13`)의 절반. 카드 크기와 상관없이 화면 px 그대로입니다. */
+const TOUCH_HALF = 26;
+
+/**
+ * @description 손가락 밑의 이모티콘과 그 가운데의 화면 좌표를 돌려줍니다. 누르는 칸이 겹치면 가운데가 더 가까운 쪽이고, 없으면 `null`입니다.
+ * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
+ */
+export function findStickerAt<T extends PhotoPoint>(
+  client: PhotoPoint,
+  stickers: readonly T[],
+  card: CardRect,
+): { sticker: T; center: PhotoPoint } | null {
+  let found: { sticker: T; center: PhotoPoint } | null = null;
+  let foundDistance = Infinity;
+  for (const sticker of stickers) {
+    const center = {
+      x: card.left + sticker.x * card.width,
+      y: card.top + sticker.y * card.height,
+    };
+    const dx = Math.abs(client.x - center.x);
+    const dy = Math.abs(client.y - center.y);
+    const distance = Math.hypot(dx, dy);
+    if (dx > TOUCH_HALF || dy > TOUCH_HALF || distance >= foundDistance) continue;
+    found = { sticker, center };
+    foundDistance = distance;
+  }
+  return found;
+}
+
 /**
  * @description 손가락을 뗀 화면 좌표를 시안 사진 px로 바꿉니다. 사진 카드 밖이면 `null`입니다.
  * @param card 화면에 그려진 사진 카드의 자리 (`getBoundingClientRect`)
