@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 /** 맨 아래에서 이만큼(px) 안이면 새 메시지를 따라 내려갑니다. */
 const BOTTOM_TOLERANCE = 80;
@@ -47,6 +47,7 @@ function lastSeenId(scroller: HTMLElement) {
  *
  * @remarks
  * 돌아왔으면 `restoredTop`에서 시작합니다. 새로 들어왔으면 `startId`의 메시지가, 없으면 `[data-read-line]`(여기까지 읽었어요)이 보이게, 없으면 맨 아래에서 시작합니다. 이전 대화가 위에 붙으면 보던 자리를 지키고, 맨 아래에 있었으면 새 메시지와 키보드를 따라 내려갑니다.
+ * `isAwayFromLatest`는 한 화면 넘게 올라가면 `true`가 되고, 맨 아래에 닿을 때까지 그대로입니다.
  * `scrollerRef`는 스크롤되는 칸에, `contentRef`는 그 안의 대화 전체에 답니다. 스크롤 칸에는 `overflow-anchor: none`이 있어야 브라우저가 자리를 한 번 더 옮기지 않습니다.
  */
 export function useChatScroll({
@@ -61,6 +62,7 @@ export function useChatScroll({
   onSeen,
   onLeave,
 }: ChatScrollOptions) {
+  const [isAwayFromLatest, setIsAwayFromLatest] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const isFollowingRef = useRef(true);
@@ -76,6 +78,10 @@ export function useChatScroll({
     const isAtBottom = remaining <= BOTTOM_TOLERANCE;
     if (!isAtBottom) isCatchingUpRef.current = false;
     isFollowingRef.current = isAtBottom && (!hasNext || isCatchingUpRef.current);
+    const isAtLatest = remaining <= SUBPIXEL_TOLERANCE && !hasNext;
+    setIsAwayFromLatest(
+      (isAway) => !isAtLatest && (isAway || hasNext || remaining > scroller.clientHeight),
+    );
     if (isAtBottom) onReachBottom();
 
     // 읽기에 실패했을 때 스크롤할 때마다 다시 요청하지 않게 가까워지는 순간에만 부른다
@@ -136,6 +142,7 @@ export function useChatScroll({
 
     const observer = new ResizeObserver(() => {
       if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight;
+      reportFromEffect();
     });
     observer.observe(scroller);
     return () => observer.disconnect();
@@ -148,7 +155,9 @@ export function useChatScroll({
     isCatchingUpRef.current = true;
     isFollowingRef.current = true;
     scroller.scrollTop = scroller.scrollHeight;
+    // 이미 맨 아래면 스크롤 이벤트가 오지 않아, 남은 대화를 이어 읽게 직접 부른다
+    report();
   };
 
-  return { scrollerRef, contentRef, onScroll: report, scrollToBottom };
+  return { scrollerRef, contentRef, isAwayFromLatest, onScroll: report, scrollToBottom };
 }

@@ -144,6 +144,16 @@ describe('toChatRoom', () => {
     expect([...split, ...left].every(({ timeText }) => timeText === '오전 9:00')).toBe(true);
   });
 
+  it('아직 안 읽어 온 아래쪽에 안 읽은 메시지가 있는지 가른다', () => {
+    const hasUnreadNext = (overrides: Partial<ChatPageResponse>) =>
+      roomOf([message(5)], overrides).hasUnreadNext;
+
+    expect(hasUnreadNext({ hasNext: true, lastReadMessageId: 5, unreadCount: 0 })).toBe(true);
+    expect(hasUnreadNext({ hasNext: true, lastReadMessageId: 9, unreadCount: 2 })).toBe(true);
+    expect(hasUnreadNext({ hasNext: true, lastReadMessageId: 9, unreadCount: 0 })).toBe(false);
+    expect(hasUnreadNext({ hasNext: false, lastReadMessageId: 5, unreadCount: 2 })).toBe(false);
+  });
+
   it('처음 들어왔거나 다 읽었으면 선을 긋지 않는다', () => {
     const first = messagesOf([message(1)], { lastReadMessageId: null, unreadCount: 1 });
     const allRead = messagesOf([message(1), message(2, { mine: true })], {

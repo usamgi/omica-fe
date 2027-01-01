@@ -137,6 +137,9 @@ export function toChatRoom(page: ChatPageResponse, nowMs: number, roomPhotoId?: 
     hasPrevious: page.hasPrevious,
     hasNext: page.hasNext,
     lastReadId,
+    hasUnreadNext:
+      page.hasNext &&
+      (page.unreadCount > 0 || (page.messages.at(-1)?.messageId ?? 0) >= lastReadId),
     photoStartId:
       roomPhotoId === undefined
         ? undefined

@@ -237,6 +237,85 @@ describe('GroupChatPage', () => {
     });
   });
 
+  describe('최신 메시지로 이동 버튼', () => {
+    const button = () => screen.queryByRole('button', { name: /^최신 메시지로 이동/ });
+
+    /** 맨 아래에서 `distance`(px)만큼 올린 자리로 옮깁니다. */
+    function scrollUpBy(scroller: Element, distance: number) {
+      Object.defineProperties(scroller, {
+        scrollHeight: { configurable: true, value: 2000 },
+        clientHeight: { configurable: true, value: 800 },
+      });
+      scroller.scrollTop = 1200 - distance;
+      fireEvent.scroll(scroller);
+    }
+
+    it('한 화면 넘게 올리면 나타나고, 맨 아래에 닿을 때까지 남는다', async () => {
+      serve([message(1), message(2)]);
+      renderChat();
+      await screen.findByText('메시지 2');
+      const scroller = scrollerOf('메시지 2');
+
+      scrollUpBy(scroller, 800);
+      expect(button()).not.toBeInTheDocument();
+      scrollUpBy(scroller, 801);
+      expect(button()).toHaveAccessibleName('최신 메시지로 이동');
+      scrollUpBy(scroller, 50);
+      expect(button()).toBeInTheDocument();
+      scrollUpBy(scroller, 0);
+      expect(button()).not.toBeInTheDocument();
+    });
+
+    it('누르면 맨 아래로 내려가며 사라진다', async () => {
+      const user = userEvent.setup();
+      serve([message(1), message(2)]);
+      renderChat();
+      await screen.findByText('메시지 2');
+      const scroller = scrollerOf('메시지 2');
+      scrollUpBy(scroller, 900);
+
+      await user.click(button()!);
+      expect(scroller.scrollTop).toBe(2000);
+      expect(button()).not.toBeInTheDocument();
+    });
+
+    it('아래에 안 읽은 메시지가 있으면 조금만 올려도 알리고, 내 메시지뿐이면 알리지 않는다', async () => {
+      placeRows({ 1: { top: 600, bottom: 700 }, 2: { top: 900, bottom: 950 } });
+      serve([message(1), message(2)]);
+      const { unmount } = renderChat();
+      await screen.findByText('메시지 2');
+      scrollUpBy(scrollerOf('메시지 2'), 200);
+      expect(button()).toHaveAccessibleName('최신 메시지로 이동, 안 읽은 메시지 있음');
+      unmount();
+
+      serve([message(1), message(2, { mine: true })]);
+      renderChat();
+      await screen.findByText('메시지 2');
+      scrollUpBy(scrollerOf('메시지 2'), 200);
+      expect(button()).not.toBeInTheDocument();
+      scrollUpBy(scrollerOf('메시지 2'), 900);
+      expect(button()).toHaveAccessibleName('최신 메시지로 이동');
+    });
+
+    it('아래에 더 읽을 대화가 있으면 누를 때 이어 읽는다', async () => {
+      const user = userEvent.setup();
+      const base = serve([message(1)], { hasNext: true });
+      vi.mocked(servFetchChatMessages).mockImplementation((_roomId, { afterId }) =>
+        Promise.resolve(
+          afterId === undefined ? base : { ...base, messages: [message(2)], hasNext: false },
+        ),
+      );
+      renderChat();
+      await screen.findByText('메시지 1');
+      scrollUpBy(scrollerOf('메시지 1'), 900);
+
+      await user.click(button()!);
+
+      expect(await screen.findByText('메시지 2')).toBeInTheDocument();
+      expect(button()).not.toBeInTheDocument();
+    });
+  });
+
   it('화면을 떠나면 서버에 알린다', async () => {
     serve([message(1)]);
     const { unmount } = renderChat();

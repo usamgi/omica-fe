@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useParams, useSearchParams } from 'react-router';
 
 import { isMissingRoom } from '@/pages/groups/room-error';
+import type { ChatLeftView } from '@/services/chat/chat-types';
 import { chatQueries } from '@/services/chat/queries';
 import { useLeaveChat } from '@/services/chat/use-leave-chat';
 import { useGoBack } from '@/shared/hooks/use-go-back';
@@ -35,9 +36,9 @@ export function GroupChatPage() {
   });
   useLeaveChat(groupId);
 
-  const saveLeftView = (scrollTop: number) => {
+  const saveLeftView = (view: Omit<ChatLeftView, 'page'>) => {
     const page = queryClient.getQueryData(messagesQuery.queryKey);
-    if (page) queryClient.setQueryData(leftViewKey, { page, scrollTop });
+    if (page) queryClient.setQueryData(leftViewKey, { page, ...view });
   };
 
   return (
@@ -51,7 +52,7 @@ export function GroupChatPage() {
         <ChatConversation
           roomId={groupId}
           room={chat.data}
-          restoredTop={leftView?.scrollTop}
+          restoredView={leftView}
           onLeave={saveLeftView}
           onLoadNewer={() => {
             if (!chat.isFetching) void chat.refetch();

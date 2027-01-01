@@ -57,6 +57,8 @@ export interface ChatRoom {
   hasNext: boolean;
   /** 들어왔을 때 이미 읽은 마지막 메시지 */
   lastReadId: number;
+  /** 아직 읽어 오지 않은 아래쪽 대화에 안 읽은 메시지가 있습니다. */
+  hasUnreadNext: boolean;
   /** 사진 상세에서 "이 사진의 대화 보기"로 왔을 때 처음 보일 메시지 */
   photoStartId: number | undefined;
 }
