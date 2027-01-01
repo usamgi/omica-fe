@@ -54,7 +54,7 @@ export function App() {
       <AppBackListener />
       <div className="flex justify-center">
         <div className="relative h-dvh w-full max-w-110 transform-gpu overflow-hidden">
-          <div className="h-full [scrollbar-width:none] overflow-y-auto [&::-webkit-scrollbar]:hidden">
+          <div className="h-full [scrollbar-width:none] overflow-y-auto overscroll-y-none [&::-webkit-scrollbar]:hidden">
             <Routes>
               <Route path="/" element={<SplashPage />} />
               <Route path="/login" element={<LoginPage />} />

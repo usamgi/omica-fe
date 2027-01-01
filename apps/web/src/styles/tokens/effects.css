@@ -313,17 +313,6 @@
 }
 
 /*
- * 화면을 위아래 끝에서 더 끌어도 튕기지 않게 해, 화면 바깥의 흰 바탕이 드러나지 않게 한다. 스크롤은 그대로 된다.
- * 라우트의 맨 바깥 요소(main)에 붙인다. 스크롤하는 곳이 그 부모(App.tsx)와 문서라서 :has로 둘을 찾으므로, 더 안쪽에 붙이면 부모에 걸리지 않는다.
- */
-@utility no-overscroll {
-  :root:has(&),
-  :has(> &) {
-    overscroll-behavior-y: none;
-  }
-}
-
-/*
  * 화면 전환(View Transitions). useTransitionNavigate가 <html>에 data-screen-transition을 붙인 동안만 움직인다.
  * @theme 밖에 둔다. Tailwind는 클래스로 쓰지 않은 @theme 키프레임과 곡선 변수를 내보내지 않는다.
  */

@@ -11,6 +11,11 @@
 }
 
 @layer base {
+  /* 앱은 WebView 배경이 흰색이라, 화면을 끝에서 더 끌어 튕기면 흰 바탕이 드러난다. 안쪽 스크롤은 App.tsx가 막는다 */
+  html {
+    overscroll-behavior-y: none;
+  }
+
   body {
     @apply bg-white font-sans text-grey-1000;
   }
