@@ -50,7 +50,7 @@ async function fetchNewPhotosOnce(
  * @description 새 친구 사진을 받아 캐시에 합치는 함수를 만듭니다.
  *
  * @remarks
- * 받는 중에 신호가 또 오면 끝난 뒤 한 번만 더 받아, 같은 사진이 두 방에 올라 신호가 두 번 와도 요청이 묶입니다. 받기에 실패하면 다음 신호나 60초 확인 때 다시 받으므로 알리지 않고 끝냅니다.
+ * 받는 중에 신호가 또 오면 끝난 뒤 한 번만 더 받아, 같은 사진이 두 방에 올라 신호가 두 번 와도 요청이 묶입니다. 연결이 열려 있으면 60초 확인이 돌지 않아, 받기에 실패하면 알리지 않고 보드 전체를 다시 읽습니다. 받아 둔 보드가 없을 때 다시 읽으면 홈의 실패 안내가 빈 화면으로 바뀌므로 읽지 않습니다.
  */
 function createNewPhotoFetcher(
   queryClient: QueryClient,
@@ -73,7 +73,10 @@ function createNewPhotoFetcher(
         await fetchNewPhotosOnce(queryClient, signal, onArrival);
       } while (hasPending && !signal.aborted);
     } catch {
-      return;
+      const hasBoard = queryClient.getQueryData(BOARD_KEY) !== undefined;
+      if (hasBoard && !signal.aborted) {
+        void queryClient.invalidateQueries({ queryKey: BOARD_KEY });
+      }
     } finally {
       isFetching = false;
     }
@@ -84,7 +87,7 @@ function createNewPhotoFetcher(
  * @description 홈에 있는 동안 실시간 연결을 열어, 친구가 올린 사진을 홈 보드 캐시에 바로 합칩니다.
  *
  * @remarks
- * 새 사진이 오면 가장 최근 사진을 올린 친구 이름으로 `onArrival`을 부르고, 친구가 사진을 지우면 보드 전체를 다시 읽어 그 칸을 뺍니다. 화면이 안 보이면 연결을 닫고, 끊긴 동안은 60초마다 새 사진을 확인하며, 연결이 처음 열리거나 다시 열리면 신호를 받지 못한 사이의 새 사진과 삭제가 모두 반영되도록 보드 전체를 다시 읽습니다. 받기에 실패하면 알리지 않고 다음 신호나 확인 때 다시 받습니다.
+ * 새 사진이 오면 가장 최근 사진을 올린 친구 이름으로 `onArrival`을 부르고, 친구가 사진을 지우면 보드 전체를 다시 읽어 그 칸을 뺍니다. 화면이 안 보이면 연결을 닫고, 끊긴 동안은 60초마다 새 사진을 확인하며, 연결이 처음 열리거나 다시 열리면 신호를 받지 못한 사이의 새 사진과 삭제가 모두 반영되도록 보드 전체를 다시 읽습니다. 새 사진 받기에 실패하면 알리지 않고, 받아 둔 보드가 있을 때만 전체를 다시 읽습니다.
  * @param onArrival 새 친구 사진이 들어오면 그 친구 이름으로 불립니다.
  * @public
  */

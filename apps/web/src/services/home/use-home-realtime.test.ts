@@ -222,7 +222,7 @@ describe('useHomeRealtime', () => {
   });
 });
 
-describe('신호를 받지 못한 사이 친구 사진이 바뀌었을 때', () => {
+describe('실시간으로 받지 못한 친구 사진을 다시 맞출 때', () => {
   const NEW = friend('new', 'b', '2026-12-11T09:00:00+09:00');
   const selectPhotoIds = (response: HomeBoardResponse) =>
     response.friendPhotos.map(({ photoId }) => photoId);
@@ -279,5 +279,61 @@ describe('신호를 받지 못한 사이 친구 사진이 바뀌었을 때', () 
     await wait(0);
 
     expect(result.current).toEqual(['new', 'old']);
+  });
+
+  it('연결이 열린 채 새 사진 받기에 실패하면 다음 신호를 기다리지 않고 보드에 보인다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([OLD]));
+    const { result, stream, onArrival } = enterHome(new QueryClient());
+    await wait(0);
+    act(() => stream.onOpenChange(true));
+    await wait(0);
+
+    vi.mocked(servFetchHomeBoard)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue(board([NEW, OLD]));
+    act(() => stream.onNewPhoto());
+    await wait(0);
+
+    expect(result.current).toEqual(['new', 'old']);
+    expect(onArrival).not.toHaveBeenCalled();
+  });
+
+  it('보드를 한 번도 못 받았으면 60초 확인이 실패해도 실패 상태를 그대로 둔다', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.mocked(servFetchHomeBoard).mockRejectedValue(new Error('network'));
+    const { stream } = enterHome(queryClient);
+    await wait(0);
+    act(() => stream.onOpenChange(false));
+
+    vi.mocked(servFetchHomeBoard)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockReturnValue(new Promise(() => {}));
+    await wait(60_000);
+
+    expect(servFetchHomeBoard).toHaveBeenCalledTimes(2);
+    expect(queryClient.getQueryState(BOARD_KEY)?.status).toBe('error');
+  });
+
+  it('새 사진을 받는 중에 홈을 떠나면 보드를 쓰는 다른 화면에서 다시 읽지 않는다', async () => {
+    const queryClient = new QueryClient();
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([OLD]));
+    const { stream, unmount } = enterHome(queryClient);
+    await wait(0);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    renderHook(() => useHomeBoard(selectPhotoIds), { wrapper });
+
+    vi.mocked(servFetchHomeBoard).mockImplementationOnce(
+      (signal) =>
+        new Promise((_, reject) => {
+          signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    act(() => stream.onNewPhoto());
+    await wait(0);
+    unmount();
+    await wait(0);
+
+    expect(servFetchHomeBoard).toHaveBeenCalledTimes(2);
   });
 });
