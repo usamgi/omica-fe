@@ -36,6 +36,7 @@ function makePhoto(stickers: PhotoSticker[]): GroupPhoto {
     timeText: '2시간 전',
     url: '',
     stickers,
+    hiddenStickerCount: 0,
     commentCount: 0,
     isMine: false,
     isLocked: false,

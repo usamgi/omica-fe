@@ -28,6 +28,7 @@ function photo(photoId: string, isOpen: boolean): RoomPhotoResponse {
     originalUrl: isOpen ? 'o.jpg' : null,
     isOpen,
     isMine: false,
+    reactionCount: 0,
     commentCount: 0,
     uploadedAt: '2026-12-12T11:00:00+09:00',
   };

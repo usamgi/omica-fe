@@ -20,6 +20,7 @@ function photo(photoId: string, overrides: Partial<RoomPhotoResponse> = {}): Roo
     originalUrl: `https://cdn.example.com/${photoId}.jpg`,
     isOpen: true,
     isMine: false,
+    reactionCount: 0,
     commentCount: 0,
     uploadedAt: '2026-11-26T03:00:00Z',
     ...overrides,

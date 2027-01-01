@@ -39,6 +39,8 @@ export interface GroupPhoto {
   /** 한마디. 없으면 캡션을 그리지 않습니다. */
   caption?: string;
   stickers: PhotoSticker[];
+  /** 잠겨서 `stickers`에 없고 서버가 수만 알려 준 이모티콘 수. 열린 사진은 0입니다. */
+  hiddenStickerCount: number;
   commentCount: number;
   /** 내가 올린 사진인지. 반응 토스트를 '나에게'로 씁니다. */
   isMine: boolean;

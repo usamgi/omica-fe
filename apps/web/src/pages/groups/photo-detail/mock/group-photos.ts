@@ -126,6 +126,7 @@ export function getMockGroupPhotos(groupId: string, date: string) {
         url: slot.photo,
         isMine: slot.id === MY_ID,
         isLocked: slot.isLocked,
+        hiddenStickerCount: 0,
         commentCount: 0,
         ...PHOTO_EXTRAS[i % PHOTO_EXTRAS.length],
       },

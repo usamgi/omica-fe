@@ -58,6 +58,7 @@ function toGroupPhoto(
     url: photo.originalUrl ?? photo.thumbnailUrl,
     caption: photo.caption ?? undefined,
     stickers: reactions.map((reaction) => toSticker(reaction, now)),
+    hiddenStickerCount: photo.isOpen ? 0 : photo.reactionCount,
     commentCount: photo.commentCount,
     isMine: photo.isMine,
     isLocked: !photo.isOpen,
