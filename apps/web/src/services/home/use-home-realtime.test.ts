@@ -7,6 +7,7 @@ import { servFetchHomeBoard } from './home-services';
 import { connectHomeStream } from './home-stream';
 import type { FriendPhotoResponse, HomeBoardResponse } from './home-types';
 import { homeQueries } from './queries';
+import { useHomeBoard } from './use-home-board';
 import { useHomeRealtime } from './use-home-realtime';
 
 vi.mock('./home-services', () => ({ servFetchHomeBoard: vi.fn() }));
@@ -168,17 +169,16 @@ describe('useHomeRealtime', () => {
     expect(servFetchHomeBoard).toHaveBeenCalledTimes(1);
   });
 
-  it('처음 열릴 때는 다시 읽지 않고, 끊겼다 다시 열리면 보드 전체를 다시 읽는다', () => {
+  it('처음 열릴 때와 끊겼다 다시 열릴 때마다 보드 전체를 다시 읽는다', () => {
     const { queryClient, stream } = renderRealtime(board([OLD]));
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
     act(() => stream.onOpenChange(true));
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: BOARD_KEY });
 
     act(() => stream.onOpenChange(false));
     act(() => stream.onOpenChange(true));
-    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: BOARD_KEY });
-    expect(servFetchHomeBoard).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
   it('받다가 실패해도 알리지 않고 다음 신호에 다시 받는다', async () => {
@@ -219,5 +219,65 @@ describe('useHomeRealtime', () => {
     expect(connectHomeStream).toHaveBeenCalledTimes(2);
 
     spy.mockRestore();
+  });
+});
+
+describe('신호를 받지 못한 사이 친구 사진이 바뀌었을 때', () => {
+  const NEW = friend('new', 'b', '2026-12-11T09:00:00+09:00');
+  const selectPhotoIds = (response: HomeBoardResponse) =>
+    response.friendPhotos.map(({ photoId }) => photoId);
+
+  function enterHome(queryClient: QueryClient) {
+    const onArrival = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result, unmount } = renderHook(
+      () => {
+        useHomeRealtime(onArrival);
+        return useHomeBoard(selectPhotoIds).data;
+      },
+      { wrapper },
+    );
+    const stream = vi.mocked(connectHomeStream).mock.lastCall?.[0] as StreamCallbacks;
+
+    return { result, unmount, stream, onArrival };
+  }
+
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  it.each([
+    { change: '올린 사진이 보인다', after: [NEW, OLD], expected: ['new', 'old'] },
+    { change: '지운 사진이 빠진다', after: [], expected: [] },
+  ])('30초 안에 홈으로 돌아와도 그사이 친구가 $change', async ({ after, expected }) => {
+    const queryClient = new QueryClient();
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([OLD]));
+    const first = enterHome(queryClient);
+    await wait(0);
+    act(() => first.stream.onOpenChange(true));
+    await wait(5_000);
+    first.unmount();
+
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board(after));
+    await wait(10_000);
+    const second = enterHome(queryClient);
+    act(() => second.stream.onOpenChange(true));
+    await wait(0);
+
+    expect(second.result.current).toEqual(expected);
+    expect(second.onArrival).not.toHaveBeenCalled();
+  });
+
+  it('첫 연결이 늦게 열리면 그사이 친구가 올린 사진이 보인다', async () => {
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([OLD]));
+    const { result, stream } = enterHome(new QueryClient());
+    await wait(0);
+    act(() => stream.onOpenChange(false));
+
+    vi.mocked(servFetchHomeBoard).mockResolvedValue(board([NEW, OLD]));
+    await wait(6_000);
+    act(() => stream.onOpenChange(true));
+    await wait(0);
+
+    expect(result.current).toEqual(['new', 'old']);
   });
 });

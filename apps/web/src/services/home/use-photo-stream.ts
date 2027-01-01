@@ -10,6 +10,8 @@ interface PhotoStreamHandlers {
   onNewPhoto: (roomId: string | null) => void;
   /** 같은 그룹 친구가 사진을 지우면 그 그룹 id로 불립니다. id를 읽지 못하면 `null`입니다. */
   onPhotoRemoved: (roomId: string | null) => void;
+  /** 화면에 들어와 처음 열리면 한 번 불립니다. 화면을 떠나 있던 동안과 연결을 기다린 동안의 변화는 신호로 오지 않아, 여기서 맞춰야 합니다. */
+  onFirstOpen?: () => void;
   /** 끊겼다 다시 열리면 불립니다. 끊긴 사이의 추가와 삭제를 맞춥니다. 처음 열릴 때는 불리지 않습니다. */
   onReconnect: () => void;
   /** 끊긴 동안 화면이 보이면 60초마다 불립니다. */
@@ -46,12 +48,13 @@ function createStreamConnection(options: Omit<Parameters<typeof connectHomeStrea
  * @description 화면에 있는 동안 친구 사진 실시간 연결(`GET /api/v1/home/stream`)을 열고, 신호를 받는 쪽에 넘깁니다.
  *
  * @remarks
- * 화면이 안 보이면 연결을 닫고 다시 보이면 엽니다. 끊긴 동안은 60초마다 `onOfflinePoll`을, 끊겼다 다시 열리면 `onReconnect`를 부릅니다. 화면을 떠나면 연결과 확인을 모두 멈춥니다.
+ * 화면이 안 보이면 연결을 닫고 다시 보이면 엽니다. 끊긴 동안은 60초마다 `onOfflinePoll`을, 처음 열리면 `onFirstOpen`을, 끊겼다 다시 열리면 `onReconnect`를 부릅니다. 화면을 떠나면 연결과 확인을 모두 멈춥니다.
  * @public
  */
 export function usePhotoStream(handlers: PhotoStreamHandlers) {
   const handleNewPhoto = useEffectEvent(handlers.onNewPhoto);
   const handlePhotoRemoved = useEffectEvent(handlers.onPhotoRemoved);
+  const handleFirstOpen = useEffectEvent(() => handlers.onFirstOpen?.());
   const handleReconnect = useEffectEvent(handlers.onReconnect);
   const handleOfflinePoll = useEffectEvent(handlers.onOfflinePoll);
 
@@ -64,6 +67,7 @@ export function usePhotoStream(handlers: PhotoStreamHandlers) {
         clearInterval(pollTimer);
         pollTimer = undefined;
         if (hasOpened) handleReconnect();
+        else handleFirstOpen();
         hasOpened = true;
         return;
       }
