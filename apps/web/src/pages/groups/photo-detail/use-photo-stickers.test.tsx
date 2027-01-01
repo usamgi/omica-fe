@@ -62,6 +62,7 @@ function created(reactionId: number): ReactionResponse {
     emoji: '😍',
     posX: 0.5,
     posY: 0.5,
+    rotation: 0,
     member: { memberId: 'me', nickname: '지우', profileImageUrl: 'me.jpg' },
     createdAt: '2026-12-12T09:00:00Z',
     isMine: true,
@@ -88,7 +89,7 @@ describe('usePhotoStickers', () => {
     vi.mocked(servDeleteReaction).mockReset().mockResolvedValue(undefined);
   });
 
-  it('탭으로 붙이면 사진 가운데(185, 240)에 내 이모티콘으로 붙고, 그 자리를 서버에 보낸다', async () => {
+  it('탭으로 붙이면 사진 가운데(185, 240)에 내 이모티콘으로 붙고, 그 자리와 각도를 서버에 보낸다', async () => {
     const { result } = renderStickers([]);
 
     let outcome;
@@ -101,6 +102,7 @@ describe('usePhotoStickers', () => {
     expect(sticker).toMatchObject({ emoji: '😍', isMine: true, author: ME, timeText: '방금' });
     expect(sticker.x).toBeCloseTo(185 / 370);
     expect(sticker.y).toBeCloseTo(240 / 493);
+    expect(sticker.rotation).toEqual(expect.any(Number));
     expect(Math.abs(sticker.rotation ?? 0)).toBeLessThanOrEqual(10);
     expect(result.current.lastAttached).toEqual({
       photoId: 'doyun',
@@ -112,6 +114,7 @@ describe('usePhotoStickers', () => {
         emoji: '😍',
         posX: sticker.x,
         posY: sticker.y,
+        rotation: sticker.rotation,
       }),
     );
   });

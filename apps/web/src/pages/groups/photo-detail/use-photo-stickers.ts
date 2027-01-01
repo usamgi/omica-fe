@@ -124,6 +124,7 @@ export function usePhotoStickers(
     const spot = findFreeSpot(dropped, stickers.map(ratioToPoint), blocked);
     if (!spot) return 'crowded';
     const isMoved = spot.x !== origin.x || spot.y !== origin.y;
+    const rotation = (Math.random() * 2 - 1) * MAX_ROTATION;
     nextIdRef.current += 1;
     const sticker: PhotoSticker = {
       id: `mine-${nextIdRef.current}`,
@@ -132,7 +133,7 @@ export function usePhotoStickers(
       isMine: true,
       author: me,
       timeText: '방금',
-      rotation: (Math.random() * 2 - 1) * MAX_ROTATION,
+      rotation,
     };
 
     updateMine(photoId, (list) => [...list, sticker]);
@@ -142,7 +143,12 @@ export function usePhotoStickers(
       touch: isDropped && isMoved ? pointToRatio(origin) : undefined,
     });
 
-    const created = servCreateReaction(roomId, photoId, { emoji, posX: sticker.x, posY: sticker.y })
+    const created = servCreateReaction(roomId, photoId, {
+      emoji,
+      posX: sticker.x,
+      posY: sticker.y,
+      rotation,
+    })
       .then((reaction) => {
         saveToCache(photoId, (reactions) => [
           ...reactions.filter(({ reactionId }) => reactionId !== reaction.reactionId),

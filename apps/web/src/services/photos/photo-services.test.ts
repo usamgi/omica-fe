@@ -17,7 +17,7 @@ const REACTIONS = '/api/v1/rooms/room-1/photos/photo-1/reactions';
 
 describe('이모티콘', () => {
   it('붙일 때는 이모티콘과 0~1 비율 자리를 POST로 보낸다', async () => {
-    const body = { emoji: '🔥', posX: 0.5, posY: 0.25 };
+    const body = { emoji: '🔥', posX: 0.5, posY: 0.25, rotation: -5 };
 
     await servCreateReaction('room-1', 'photo-1', body);
 

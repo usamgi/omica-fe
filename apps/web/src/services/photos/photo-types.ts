@@ -63,6 +63,8 @@ export interface ReactionResponse {
   posX: number;
   /** 이모티콘 가운데의 세로 위치. 사진 높이에 대한 0~1 비율 */
   posY: number;
+  /** 시계 방향 각도(°). 0 이상 360 미만이라 -5도로 보낸 것은 355로 옵니다. */
+  rotation: number;
   member: MemberSummaryResponse;
   createdAt: string;
   isMine: boolean;
@@ -73,9 +75,11 @@ export interface ReactionCreateRequest {
   emoji: string;
   posX: number;
   posY: number;
+  /** 시계 방향 각도(°). -360 ~ 360이고, 보내지 않으면 0으로 저장됩니다. */
+  rotation: number;
 }
 
-/** 이모티콘 옮기기 요청. 자리는 사진에 대한 0~1 비율입니다. */
+/** 이모티콘 옮기기 요청. 자리는 사진에 대한 0~1 비율입니다. 각도는 보내지 않으면 그대로 남습니다. */
 export interface ReactionMoveRequest {
   posX: number;
   posY: number;

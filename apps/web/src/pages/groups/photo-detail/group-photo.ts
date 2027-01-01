@@ -19,7 +19,7 @@ export interface PhotoSticker {
   y: number;
   /** 내가 붙였는지. '내 이모티콘 n / 5'를 셉니다. */
   isMine: boolean;
-  /** 붙일 때 살짝 돌아간 각도(°). -10 ~ 10입니다. */
+  /** 붙일 때 살짝 돌아간 시계 방향 각도(°) */
   rotation?: number;
 }
 

@@ -50,6 +50,7 @@ function day(overrides: Partial<RoomDayPhotos> = {}): RoomDayPhotos {
           emoji: '🔥',
           posX: 0.3,
           posY: 0.6,
+          rotation: 355,
           member: member('경섭'),
           createdAt: '2026-12-12T11:50:00+09:00',
           isMine: false,
@@ -93,6 +94,7 @@ describe('toGroupPhotoData', () => {
         x: 0.3,
         y: 0.6,
         isMine: false,
+        rotation: 355,
       },
     ]);
   });

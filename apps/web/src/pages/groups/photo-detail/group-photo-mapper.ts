@@ -39,6 +39,7 @@ function toSticker(reaction: ReactionResponse, now: number): PhotoSticker {
     x: reaction.posX,
     y: reaction.posY,
     isMine: reaction.isMine,
+    rotation: reaction.rotation,
   };
 }
 
