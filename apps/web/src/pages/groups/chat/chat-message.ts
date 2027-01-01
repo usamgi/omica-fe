@@ -30,7 +30,8 @@ export interface ChatMessage {
   avatarUrl: string | null;
   /** 말풍선 글, 이모지 줄이면 이모지. 없으면 `null` */
   text: string | null;
-  timeText: string;
+  /** 같은 사람이 같은 분에 이어 보냈으면 마지막 메시지에만 있고, 나머지는 `null` */
+  timeText: string | null;
   photo: ChatPhoto | null;
   lock: ChatLock | null;
   /** 같은 사람이 이어 보낸 글이라 프로필과 이름을 그리지 않습니다. */

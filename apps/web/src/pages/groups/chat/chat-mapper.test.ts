@@ -118,6 +118,32 @@ describe('toChatRoom', () => {
     expect(messages[1].isContinued).toBe(false);
   });
 
+  it('같은 사람이 같은 분에 이어 보내면 마지막에만 시간을 보인다', () => {
+    const at = (time: string) => ({ createdAt: `2026-12-17T${time}+09:00` });
+    const messages = messagesOf([
+      message(1, at('15:12:01')),
+      message(2, { ...at('15:12:40'), type: 'PHOTO', photo: photoOf('2026-12-17') }),
+      message(3, at('15:12:59')),
+      message(4, at('15:13:00')),
+      message(5, { ...at('15:13:10'), sender: SANGEUN }),
+    ]);
+
+    expect(messages.map(({ timeText }) => timeText)).toEqual([
+      null,
+      null,
+      '오후 3:12',
+      '오후 3:13',
+      '오후 3:13',
+    ]);
+  });
+
+  it('읽음 선이 사이에 끼거나 나간 사람이면 같은 분이어도 시간을 따로 보인다', () => {
+    const split = messagesOf([message(1), message(2)], { lastReadMessageId: 1, unreadCount: 1 });
+    const left = messagesOf([message(1, { sender: null }), message(2, { sender: null })]);
+
+    expect([...split, ...left].every(({ timeText }) => timeText === '오전 9:00')).toBe(true);
+  });
+
   it('처음 들어왔거나 다 읽었으면 선을 긋지 않는다', () => {
     const first = messagesOf([message(1)], { lastReadMessageId: null, unreadCount: 1 });
     const allRead = messagesOf([message(1), message(2, { mine: true })], {
