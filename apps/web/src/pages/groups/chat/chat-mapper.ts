@@ -10,6 +10,7 @@ import {
   type ChatRoom,
 } from './chat-message';
 
+const MINUTE_MS = 60_000;
 const LEFT_MEMBER_NAME = '알 수 없음';
 const DELETED_MESSAGE_TEXT = '삭제된 메시지예요';
 
@@ -82,10 +83,17 @@ function toMessage(
   };
 }
 
+function isSameMinute(a: ChatMessageResponse, b: ChatMessageResponse) {
+  const [minuteA, minuteB] = [a, b].map(({ createdAt }) =>
+    Math.floor(Date.parse(createdAt) / MINUTE_MS),
+  );
+  return minuteA === minuteB;
+}
+
 /**
  * @description 서버의 채팅 한 묶음을 날짜별 대화로 바꿉니다.
  *
- * @remarks 날짜는 한국 시간으로 나눕니다. 날짜나 읽음 선이 바뀌면 같은 사람이 이어 보내도 프로필을 다시 보입니다.
+ * @remarks 날짜는 한국 시간으로 나눕니다. 날짜나 읽음 선이 바뀌면 같은 사람이 이어 보내도 프로필과 시간을 다시 보입니다.
  * @param nowMs 잠긴 사진이 오늘 것인지 가를 지금 시각
  * @param roomPhotoId 이 사진의 대화를 보러 왔으면 그 사진 번호
  * @public
@@ -103,7 +111,7 @@ export function toChatRoom(page: ChatPageResponse, nowMs: number, roomPhotoId?: 
       : page.messages[firstUnreadIndex]?.messageId;
 
   const days: ChatDay[] = [];
-  for (const message of page.messages) {
+  for (const [index, message] of page.messages.entries()) {
     const date = toKstDayKey(Date.parse(message.createdAt));
     if (days.at(-1)?.date !== date) {
       days.push({ date, title: dayTitle(date, keywords.get(date)), messages: [] });
@@ -111,6 +119,13 @@ export function toChatRoom(page: ChatPageResponse, nowMs: number, roomPhotoId?: 
     const { messages } = days[days.length - 1];
     const isFirstUnread = message.messageId === firstUnreadId;
     const previous = isFirstUnread ? undefined : messages.at(-1);
+    if (
+      previous?.senderId &&
+      previous.senderId === message.sender?.memberId &&
+      isSameMinute(page.messages[index - 1], message)
+    ) {
+      previous.timeText = null;
+    }
     messages.push({ ...toMessage(message, previous, today), isFirstUnread });
   }
 
@@ -122,6 +137,9 @@ export function toChatRoom(page: ChatPageResponse, nowMs: number, roomPhotoId?: 
     hasPrevious: page.hasPrevious,
     hasNext: page.hasNext,
     lastReadId,
+    hasUnreadNext:
+      page.hasNext &&
+      (page.unreadCount > 0 || (page.messages.at(-1)?.messageId ?? 0) >= lastReadId),
     photoStartId:
       roomPhotoId === undefined
         ? undefined

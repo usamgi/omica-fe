@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
+import type { ChatLeftView } from '@/services/chat/chat-types';
 import { useLoadPreviousChat } from '@/services/chat/use-load-previous-chat';
 import { useSendChatMessage } from '@/services/chat/use-send-chat-message';
 import { roomsQueries } from '@/services/rooms/queries';
@@ -19,6 +20,7 @@ import { ChatEmpty } from './ChatEmpty';
 import { ChatLockBanner } from './ChatLockBanner';
 import { ChatMessageMenu } from './ChatMessageMenu';
 import { ChatMessageRow } from './ChatMessageRow';
+import { ChatScrollToLatestButton } from './ChatScrollToLatestButton';
 import { useChatModeration } from './use-chat-moderation';
 import { useChatScroll } from './use-chat-scroll';
 import { useReportSeen } from './use-report-seen';
@@ -31,10 +33,10 @@ interface ChatConversationProps {
   room: ChatRoom;
   /** 아래에 더 읽을 대화가 있을 때 맨 아래에 닿으면 불립니다. */
   onLoadNewer: () => void;
-  /** 뒤로 가기로 돌아왔을 때 이어서 볼 스크롤 자리. 새로 들어왔으면 `undefined` */
-  restoredTop: number | undefined;
-  /** 화면을 떠날 때 그 순간의 스크롤 자리로 불립니다. */
-  onLeave: (scrollTop: number) => void;
+  /** 뒤로 가기로 돌아왔을 때 이어서 볼 자리. 새로 들어왔으면 `undefined` */
+  restoredView: Omit<ChatLeftView, 'page'> | undefined;
+  /** 화면을 떠날 때 그 순간의 자리로 불립니다. */
+  onLeave: (view: Omit<ChatLeftView, 'page'>) => void;
 }
 
 /** 읽어 온 대화와 입력창. 메시지를 보내고, 꾹 눌러 신고하거나 차단합니다. */
@@ -42,7 +44,7 @@ export function ChatConversation({
   roomId,
   room,
   onLoadNewer,
-  restoredTop,
+  restoredView,
   onLeave,
 }: ChatConversationProps) {
   const transitionNavigate = useTransitionNavigate();
@@ -52,6 +54,7 @@ export function ChatConversation({
   const { mutate: sendMessage } = useSendChatMessage(roomId);
   const loadPrevious = useLoadPreviousChat(roomId);
   const reportSeen = useReportSeen(roomId, room.lastReadId);
+  const [seenId, setSeenId] = useState(restoredView?.seenId ?? 0);
   const { menu, openMenu, closeMenu, selectMenu, dialogProps } = useChatModeration(roomId);
 
   const { days, isTodayLocked } = room;
@@ -60,12 +63,17 @@ export function ChatConversation({
   const today = toKstDayKey(new Date().getTime());
   const isTodayQuiet = !room.hasNext && days.length > 0 && days.at(-1)?.date !== today;
 
-  const { scrollerRef, contentRef, onScroll, scrollToBottom } = useChatScroll({
+  const readId = Math.max(seenId, room.lastReadId);
+  const hasUnreadBelow =
+    room.hasUnreadNext ||
+    days.some(({ messages }) => messages.some(({ id, isMine }) => !isMine && id > readId));
+
+  const { scrollerRef, contentRef, isAwayFromLatest, onScroll, scrollToBottom } = useChatScroll({
     firstId,
     lastId,
     hasNext: room.hasNext,
     startId: room.photoStartId,
-    restoredTop,
+    restoredTop: restoredView?.scrollTop,
     pinnedHeight: DATE_DIVIDER_HEIGHT + (isTodayLocked ? LOCK_BANNER_HEIGHT : 0),
     onReachTop: () => {
       if (room.hasPrevious && firstId !== undefined && !loadPrevious.isPending) {
@@ -75,8 +83,11 @@ export function ChatConversation({
     onReachBottom: () => {
       if (room.hasNext) onLoadNewer();
     },
-    onSeen: reportSeen,
-    onLeave,
+    onSeen: (messageId) => {
+      reportSeen(messageId);
+      setSeenId((current) => Math.max(current, messageId));
+    },
+    onLeave: (scrollTop) => onLeave({ scrollTop, seenId }),
   });
 
   const shoot = () => transitionNavigate('/camera');
@@ -122,9 +133,12 @@ export function ChatConversation({
         <div className="h-4 shrink-0" />
       </div>
       <div
-        className="shrink-0 bg-white"
+        className="relative shrink-0 bg-white"
         style={{ paddingBottom: `max(env(safe-area-inset-bottom), ${keyboardHeight}px)` }}
       >
+        {isAwayFromLatest || hasUnreadBelow ? (
+          <ChatScrollToLatestButton hasUnread={hasUnreadBelow} onClick={scrollToBottom} />
+        ) : null}
         <ChatComposer onSend={send} />
       </div>
       {menu ? (

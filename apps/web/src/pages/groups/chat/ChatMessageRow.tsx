@@ -175,7 +175,9 @@ function WithTime({ message, children }: { message: ChatMessage; children: React
   return (
     <div className={`flex items-end ${gap} ${message.isMine ? 'flex-row-reverse' : ''}`}>
       {children}
-      <span className="shrink-0 text-caption-s-medium text-grey-400">{message.timeText}</span>
+      {message.timeText ? (
+        <span className="shrink-0 text-caption-s-medium text-grey-400">{message.timeText}</span>
+      ) : null}
     </div>
   );
 }

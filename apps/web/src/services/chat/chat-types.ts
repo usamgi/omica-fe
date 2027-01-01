@@ -57,10 +57,11 @@ export interface ChatPageResponse {
   hasNext: boolean;
 }
 
-/** 채팅 화면을 떠날 때 보던 대화와 스크롤 자리 */
+/** 채팅 화면을 떠날 때 보던 대화와 스크롤 자리, 끝까지 본 가장 최근 메시지 */
 export interface ChatLeftView {
   page: ChatPageResponse;
   scrollTop: number;
+  seenId: number;
 }
 
 /** 셋 중 하나만 보냅니다. 비우면 안 읽은 첫 메시지 근처부터, 다 읽었으면 최근 것부터 옵니다. */
