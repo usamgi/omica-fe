@@ -5,6 +5,7 @@ import {
   clientToPhoto,
   clientToPhotoPoint,
   findFreeSpot,
+  findStickerAt,
   moveOutOf,
   TAP_POINT,
   type PhotoPoint,
@@ -131,6 +132,30 @@ describe('clientToPhotoPoint', () => {
   it('카드 밖에서 떼면 null이다', () => {
     expect(clientToPhotoPoint({ x: 10, y: 300 }, card)).toBeNull();
     expect(clientToPhotoPoint({ x: 200, y: 700 }, card)).toBeNull();
+  });
+});
+
+describe('findStickerAt', () => {
+  const card = { left: 16, top: 100, width: 400, height: 500 };
+  // 화면에서 가운데가 (116, 200), (156, 200)
+  const left = { id: 'left', x: 0.25, y: 0.2 };
+  const right = { id: 'right', x: 0.35, y: 0.2 };
+
+  it('누르는 칸(가운데에서 26px) 안이면 그 이모티콘과 가운데의 화면 좌표를 준다', () => {
+    expect(findStickerAt({ x: 90, y: 226 }, [left, right], card)).toEqual({
+      sticker: left,
+      center: { x: 116, y: 200 },
+    });
+  });
+
+  it('누르는 칸 밖이면 null이다', () => {
+    expect(findStickerAt({ x: 89, y: 200 }, [left, right], card)).toBeNull();
+    expect(findStickerAt({ x: 116, y: 227 }, [left, right], card)).toBeNull();
+  });
+
+  it('두 칸이 겹친 곳이면 가운데가 더 가까운 이모티콘이다', () => {
+    expect(findStickerAt({ x: 134, y: 200 }, [left, right], card)?.sticker).toBe(left);
+    expect(findStickerAt({ x: 138, y: 200 }, [left, right], card)?.sticker).toBe(right);
   });
 });
 

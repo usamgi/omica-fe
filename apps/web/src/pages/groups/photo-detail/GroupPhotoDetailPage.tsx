@@ -42,6 +42,7 @@ import { StickerDragGhost } from './StickerDragGhost';
 import {
   clientToPhoto,
   clientToPhotoPoint,
+  findStickerAt,
   TAP_POINT,
   type PhotoPoint,
   type PhotoRect,
@@ -416,6 +417,11 @@ function PhotoDetail({
   };
 
   const stickerPress = useStickerPress({
+    areaRef: carouselRef,
+    findSticker: (point) => {
+      const card = getCardRect();
+      return card && findStickerAt(point, photo.stickers, card);
+    },
     onDragMove: (point) => setTrash(measureTrash(point)),
     onDrop: dropOwnSticker,
   });
@@ -480,6 +486,7 @@ function PhotoDetail({
                   interaction={{
                     press: stickerPress.press,
                     isPressShown: stickerPress.isPressShown,
+                    isBubbleShown: stickerPress.isBubbleShown,
                     liftedStickerId: lifted?.sticker.id ?? null,
                     onPointerDown: stickerPress.startPress,
                   }}
@@ -527,7 +534,7 @@ function PhotoDetail({
         </div>
         {stickerPress.drag ? <StickerTrash ref={trashRef} nearness={trash} /> : null}
       </div>
-      <StickerBubble press={stickerPress.press} isShown={stickerPress.isPressShown} />
+      <StickerBubble press={stickerPress.press} isShown={stickerPress.isBubbleShown} />
       {lifted ? (
         <StickerDragGhost
           sticker={lifted.sticker}

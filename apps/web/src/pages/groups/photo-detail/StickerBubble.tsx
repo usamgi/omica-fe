@@ -16,7 +16,7 @@ const TAIL_HALF = 7;
 
 interface StickerBubbleProps {
   press: StickerPress | null;
-  /** `false`가 되면 0.16초 동안 사라집니다. */
+  /** `false`가 되면 0.16초 동안 사라집니다. 훑다가 이모티콘을 벗어나면 `press`는 남은 채 `false`가 됩니다. */
   isShown: boolean;
 }
 
@@ -48,6 +48,7 @@ export function StickerBubble({ press, isShown }: StickerBubbleProps) {
     <div
       ref={bubbleRef}
       role="tooltip"
+      aria-hidden={!isShown}
       style={{ left: bubbleLeft, top: center.y - BUBBLE_OFFSET }}
       className={`pointer-events-none fixed z-50 flex h-9 items-center gap-2 rounded-full bg-grey-800 py-2 pl-2 whitespace-nowrap shadow-400 transition duration-160 starting:translate-y-1 starting:scale-96 starting:opacity-0 ${
         sticker.isMine ? 'pr-3.5' : 'pr-4'
