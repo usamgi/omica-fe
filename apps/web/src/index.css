@@ -7,8 +7,7 @@
 @source '../../../packages/shared/src';
 
 @theme {
-  --font-sans:
-    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: 'SUIT Variable', SUIT, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 @layer base {
