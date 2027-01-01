@@ -17,11 +17,21 @@ class StreamStopped extends Error {}
 /** 서버가 닫았거나 연결을 받지 않았을 때 던져 다시 연결로 보냅니다. */
 class StreamRetry extends Error {}
 
+/** 친구가 사진에 남긴 것이 바뀌었다는 신호. 바뀐 값은 들어 있지 않아 다시 읽어야 합니다. */
+export interface PhotoInteraction {
+  roomId: string;
+  photoId: string;
+  /** `REACTION` 이모티콘을 붙이거나 옮기거나 뗌, `REPLY` 채팅 답글을 쓰거나 지움 */
+  kind: 'REACTION' | 'REPLY';
+}
+
 interface HomeStreamOptions {
   /** 같은 그룹 친구가 사진을 올렸다는 신호마다 그 그룹 id로 불립니다. id를 읽지 못하면 `null`입니다. */
   onNewPhoto: (roomId: string | null) => void;
   /** 같은 그룹 친구가 사진을 지웠다는 신호마다 그 그룹 id로 불립니다. 다시 올려 바뀐 것에는 불리지 않습니다. */
   onPhotoRemoved: (roomId: string | null) => void;
+  /** 같은 그룹 친구가 사진에 이모티콘이나 답글을 남기거나 지웠다는 신호마다 불립니다. 내가 한 것에는 불리지 않습니다. */
+  onPhotoInteraction: (interaction: PhotoInteraction) => void;
   /** 연결이 열리면 `true`, 끊기면 `false`로 불립니다. */
   onOpenChange: (isOpen: boolean) => void;
   /** 끊으면 연결을 닫고 다시 연결하지 않습니다. */
@@ -30,6 +40,8 @@ interface HomeStreamOptions {
 
 interface PhotoSignal {
   roomId?: unknown;
+  photoId?: unknown;
+  kind?: unknown;
   reason?: unknown;
 }
 
@@ -53,6 +65,14 @@ function isDeletion(signal: PhotoSignal | null) {
   return signal === null || signal.reason === DELETED_REASON;
 }
 
+/** 어느 사진인지 알 수 없으면 `null`입니다. */
+function toInteraction(signal: PhotoSignal | null): PhotoInteraction | null {
+  if (typeof signal?.roomId !== 'string' || typeof signal.photoId !== 'string') return null;
+  if (signal.kind !== 'REACTION' && signal.kind !== 'REPLY') return null;
+
+  return { roomId: signal.roomId, photoId: signal.photoId, kind: signal.kind };
+}
+
 /** 라이브러리는 헤더를 처음 한 번만 만들어, 다시 연결할 때마다 그때의 토큰을 여기서 붙입니다. */
 function fetchWithAccessToken(input: RequestInfo | URL, init?: RequestInit) {
   const headers = new Headers(init?.headers);
@@ -73,6 +93,7 @@ function fetchWithAccessToken(input: RequestInfo | URL, init?: RequestInit) {
 export async function connectHomeStream({
   onNewPhoto,
   onPhotoRemoved,
+  onPhotoInteraction,
   onOpenChange,
   signal,
 }: HomeStreamOptions) {
@@ -100,6 +121,10 @@ export async function connectHomeStream({
         if (message.event === 'photo-removed') {
           const signal = parseSignal(message.data);
           if (isDeletion(signal)) onPhotoRemoved(roomIdOf(signal));
+        }
+        if (message.event === 'photo-interaction') {
+          const interaction = toInteraction(parseSignal(message.data));
+          if (interaction) onPhotoInteraction(interaction);
         }
       },
       onclose() {

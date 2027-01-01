@@ -41,6 +41,7 @@ function board(friendPhotos: FriendPhotoResponse[]): HomeBoardResponse {
 interface StreamCallbacks {
   onNewPhoto: () => void;
   onPhotoRemoved: () => void;
+  onPhotoInteraction: () => void;
   onOpenChange: (isOpen: boolean) => void;
   signal: AbortSignal;
 }
