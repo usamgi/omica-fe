@@ -1,15 +1,17 @@
 import { useEffect, useEffectEvent } from 'react';
 
-import { connectHomeStream } from './home-stream';
+import { connectHomeStream, type PhotoInteraction } from './home-stream';
 
 /** 실시간 연결이 끊긴 동안 새 사진을 확인하는 간격. 백엔드가 안내한 값입니다. */
 const OFFLINE_POLL_MS = 60_000;
 
 interface PhotoStreamHandlers {
   /** 같은 그룹 친구가 사진을 올리면 그 그룹 id로 불립니다. id를 읽지 못하면 `null`입니다. */
-  onNewPhoto: (roomId: string | null) => void;
+  onNewPhoto?: (roomId: string | null) => void;
   /** 같은 그룹 친구가 사진을 지우면 그 그룹 id로 불립니다. id를 읽지 못하면 `null`입니다. */
-  onPhotoRemoved: (roomId: string | null) => void;
+  onPhotoRemoved?: (roomId: string | null) => void;
+  /** 같은 그룹 친구가 사진에 이모티콘이나 답글을 남기거나 지우면 불립니다. */
+  onPhotoInteraction?: (interaction: PhotoInteraction) => void;
   /** 화면에 들어와 처음 열리면 한 번 불립니다. 화면을 떠나 있던 동안과 연결을 기다린 동안의 변화는 신호로 오지 않아, 여기서 맞춰야 합니다. */
   onFirstOpen?: () => void;
   /** 끊겼다 다시 열리면 불립니다. 끊긴 사이의 추가와 삭제를 맞춥니다. 처음 열릴 때는 불리지 않습니다. */
@@ -52,8 +54,13 @@ function createStreamConnection(options: Omit<Parameters<typeof connectHomeStrea
  * @public
  */
 export function usePhotoStream(handlers: PhotoStreamHandlers) {
-  const handleNewPhoto = useEffectEvent(handlers.onNewPhoto);
-  const handlePhotoRemoved = useEffectEvent(handlers.onPhotoRemoved);
+  const handleNewPhoto = useEffectEvent((roomId: string | null) => handlers.onNewPhoto?.(roomId));
+  const handlePhotoRemoved = useEffectEvent((roomId: string | null) =>
+    handlers.onPhotoRemoved?.(roomId),
+  );
+  const handlePhotoInteraction = useEffectEvent((interaction: PhotoInteraction) =>
+    handlers.onPhotoInteraction?.(interaction),
+  );
   const handleFirstOpen = useEffectEvent(() => handlers.onFirstOpen?.());
   const handleReconnect = useEffectEvent(handlers.onReconnect);
   const handleOfflinePoll = useEffectEvent(handlers.onOfflinePoll);
@@ -80,6 +87,7 @@ export function usePhotoStream(handlers: PhotoStreamHandlers) {
     const connection = createStreamConnection({
       onNewPhoto: (roomId) => handleNewPhoto(roomId),
       onPhotoRemoved: (roomId) => handlePhotoRemoved(roomId),
+      onPhotoInteraction: (interaction) => handlePhotoInteraction(interaction),
       onOpenChange: handleOpenChange,
     });
 

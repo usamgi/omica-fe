@@ -44,7 +44,9 @@ export interface RoomPhotoResponse {
   originalUrl: string | null;
   isOpen: boolean;
   isMine: boolean;
-  /** 예전 댓글만 셉니다. 채팅 답글은 들어 있지 않습니다. */
+  /** 잠겨 있어도 옵니다. */
+  reactionCount: number;
+  /** 이 사진에 단 채팅 답글 수. 잠겨 있어도 옵니다. */
   commentCount: number;
   uploadedAt: string;
 }

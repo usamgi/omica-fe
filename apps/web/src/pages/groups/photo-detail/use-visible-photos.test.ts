@@ -26,6 +26,7 @@ const photo = (id: string, authorId: string, extra: Partial<GroupPhoto> = {}): G
   timeText: '1시간 전',
   url: `${id}.jpg`,
   stickers: [],
+  hiddenStickerCount: 0,
   commentCount: 0,
   isMine: false,
   isLocked: false,

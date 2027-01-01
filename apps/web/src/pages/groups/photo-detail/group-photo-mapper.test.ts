@@ -22,6 +22,7 @@ function photo(overrides: Partial<RoomPhotoResponse>): RoomPhotoResponse {
     originalUrl: 'https://img.test/original.jpg',
     isOpen: true,
     isMine: false,
+    reactionCount: 0,
     commentCount: 1,
     uploadedAt: '2026-12-12T11:00:00+09:00',
     ...overrides,
@@ -110,6 +111,21 @@ describe('toGroupPhotoData', () => {
       stickers: [],
     });
     expect(shown.caption).toBeUndefined();
+  });
+
+  it('잠긴 사진은 서버가 준 이모티콘 수를 쓰고, 열린 사진은 붙은 이모티콘으로 세도록 0을 둔다', () => {
+    const photos = [
+      photo({ photoId: 'locked', isOpen: false, reactionCount: 6 }),
+      photo({ photoId: 'open', reactionCount: 6 }),
+    ];
+
+    const [locked, open] = toGroupPhotoData(day({ photos, reactions: {} }), NOW, {
+      memberId: 'm-유녕',
+      avatarUrl: '',
+    }).photos;
+
+    expect(locked.hiddenStickerCount).toBe(6);
+    expect(open.hiddenStickerCount).toBe(0);
   });
 
   it('그룹 이름과 이 그룹의 내 닉네임, 내 프로필 사진을 쓴다', () => {

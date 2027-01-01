@@ -24,7 +24,7 @@ function byPhotoId<Item>(photoIds: readonly string[], lists: readonly (Item[] | 
  * @description 그룹의 그날 사진을 넘겨 보는 데 필요한 것을 한꺼번에 읽습니다.
  *
  * @remarks
- * 열린 사진마다 상세(이모티콘)를 함께 읽고, 잠긴 사진은 서버가 주지 않아 읽지 않습니다. 처음에는 `photoId`가 든 목록을 모두 읽을 때까지 기다리고, 그때 하나라도 실패하면 빈 칸으로 그리지 않고 `error`만 돌려줍니다. 한 번 모두 읽은 뒤에는 다시 읽는 중이거나 실패해도 받아 둔 것으로 `data`를 계속 돌려줘, 보던 화면이 사라지지 않습니다.
+ * 열린 사진마다 상세(이모티콘)를 함께 읽고, 잠긴 사진은 서버가 주지 않아 읽지 않습니다. 이모티콘은 실시간 신호가 이 화면을 보는 동안만 와서, 들어올 때마다 다시 읽습니다. 처음에는 `photoId`가 든 목록을 모두 읽을 때까지 기다리고, 그때 하나라도 실패하면 빈 칸으로 그리지 않고 `error`만 돌려줍니다. 한 번 모두 읽은 뒤에는 다시 읽는 중이거나 실패해도 받아 둔 것으로 `data`를 계속 돌려줘, 보던 화면이 사라지지 않습니다.
  * @param photoId 처음 보여 줄 사진. 캐시의 목록에 없으면 다시 읽은 목록을 기다리고, 다시 읽어도 없으면 `data`와 `error` 없이 읽기를 마칩니다.
  * @returns 보여 줄 수 있으면 `data`, 처음 읽는 중인지 `isPending`, 처음 읽다 실패한 에러 `error`
  * @public
@@ -36,7 +36,12 @@ export function useRoomDayPhotos(roomId: string, date: string, photoId: string) 
   const openIds = (day.data?.content ?? [])
     .filter((photo) => photo.isOpen)
     .map((photo) => photo.photoId);
-  const details = useQueries({ queries: openIds.map((id) => photoQueries.detail(roomId, id)) });
+  const details = useQueries({
+    queries: openIds.map((id) => ({
+      ...photoQueries.detail(roomId, id),
+      refetchOnMount: 'always' as const,
+    })),
+  });
 
   const all = [room, day, ...details];
   const firstError = all.find((query) => query.error)?.error ?? null;

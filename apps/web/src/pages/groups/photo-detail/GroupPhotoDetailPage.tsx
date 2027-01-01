@@ -11,6 +11,7 @@ import {
 import { useBlockMember } from '@/services/blocks/use-block-member';
 import { useSendPhotoReply } from '@/services/chat/use-send-photo-reply';
 import { useDeleteRoomPhoto } from '@/services/photos/use-delete-room-photo';
+import { usePhotoInteractionRealtime } from '@/services/photos/use-photo-interaction-realtime';
 import { useReport } from '@/services/reports/use-report';
 import { ApiError } from '@/shared/api/api-fetch';
 import { getErrorMessage } from '@/shared/api/error-message';
@@ -91,7 +92,7 @@ const SCREEN = 'no-overscroll flex min-h-full flex-col bg-grey-900 pt-[env(safe-
  *
  * @remarks
  * 주소(`/groups/:groupId/photos/:date/:photoId`)의 그룹과 날짜로 그날 올린 사진을 찾아 좌우로 넘겨 봅니다. 사진을 찾지 못하면 에러 안내(ROM-04s)를 보입니다.
- * 그룹의 그날 사진과 이모티콘은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 이모티콘을 붙이고 옮기고 떼면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 한마디는 그룹 채팅에 이 사진의 답글로 보내고, 말풍선을 누르면 채팅에서 이 사진의 대화를 엽니다. 신고, 차단, 내 사진 지우기는 서버에 보내고, 성공하면 이 화면에서 바로 뺍니다. 실패하면 사진 위 토스트로 알립니다.
+ * 그룹의 그날 사진과 이모티콘은 서버에서 읽습니다(`useGroupPhotoData`). 읽는 동안은 빈 화면이고, 실패하면 에러 코드를 보입니다. 보는 동안 친구가 남긴 이모티콘과 답글 수는 실시간으로 반영합니다. 이모티콘을 붙이고 옮기고 떼면 서버에 저장하고, 저장하지 못하면 되돌린 뒤 사진 위 토스트로 알립니다. 한마디는 그룹 채팅에 이 사진의 답글로 보내고, 말풍선을 누르면 채팅에서 이 사진의 대화를 엽니다. 신고, 차단, 내 사진 지우기는 서버에 보내고, 성공하면 이 화면에서 바로 뺍니다. 실패하면 사진 위 토스트로 알립니다.
  * @name GroupPhotoDetailPage
  */
 export function GroupPhotoDetailPage() {
@@ -128,6 +129,7 @@ export function GroupPhotoDetailPage() {
   return (
     <PhotoDetail
       roomId={groupId}
+      date={date}
       groupName={data.groupName}
       photos={data.photos}
       me={data.me}
@@ -142,6 +144,7 @@ export function GroupPhotoDetailPage() {
 
 interface PhotoDetailProps {
   roomId: string;
+  date: string;
   groupName: string;
   photos: GroupPhoto[];
   /** 내가 붙이는 이모티콘의 주인 */
@@ -155,6 +158,7 @@ interface PhotoDetailProps {
 
 function PhotoDetail({
   roomId,
+  date,
   groupName,
   photos: initialPhotos,
   me,
@@ -238,6 +242,7 @@ function PhotoDetail({
   // 보던 사진이 서버에서 빠져 목록이 짧아지면 남은 마지막(앞) 사진을 보인다
   const currentIndex = Math.min(index, photos.length - 1);
   const photo = photos[currentIndex];
+  usePhotoInteractionRealtime(roomId, date, photo.isLocked);
 
   const toggleHidden = () => {
     if (photo.isLocked) {

@@ -235,7 +235,7 @@ function LockedOverlay({ photo, onShoot }: LockedOverlayProps) {
           <span className="flex items-center gap-1">
             <EmojiIcon />
             <span className="sr-only">이모티콘</span>
-            {photo.stickers.length}
+            {photo.stickers.length + photo.hiddenStickerCount}
           </span>
           <span className="flex items-center gap-1">
             <CommentIcon className="size-4" />

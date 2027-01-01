@@ -24,15 +24,17 @@ function connect() {
   const controller = new AbortController();
   const onNewPhoto = vi.fn();
   const onPhotoRemoved = vi.fn();
+  const onPhotoInteraction = vi.fn();
   const onOpenChange = vi.fn();
   const done = connectHomeStream({
     onNewPhoto,
     onPhotoRemoved,
+    onPhotoInteraction,
     onOpenChange,
     signal: controller.signal,
   });
 
-  return { controller, onNewPhoto, onPhotoRemoved, onOpenChange, done };
+  return { controller, onNewPhoto, onPhotoRemoved, onPhotoInteraction, onOpenChange, done };
 }
 
 beforeEach(() => {
@@ -106,6 +108,25 @@ describe('connectHomeStream', () => {
     controller.abort();
 
     expect(onPhotoRemoved).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  it('친구가 이모티콘이나 답글을 남기면 어느 사진인지 넘기고, 사진을 알 수 없으면 넘기지 않는다', async () => {
+    fetchMock.mockResolvedValue(
+      streamResponse(
+        'event: photo-interaction\ndata: {"roomId":"r-1","roomPhotoId":3,"photoId":"p1","kind":"REACTION"}\n\n' +
+          'event: photo-interaction\ndata: {"roomId":"r-1","roomPhotoId":3,"photoId":"p1","kind":"REPLY"}\n\n' +
+          'event: photo-interaction\ndata: not-json\n\n',
+      ),
+    );
+    const { controller, onPhotoInteraction } = connect();
+
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+
+    expect(onPhotoInteraction.mock.calls).toEqual([
+      [{ roomId: 'r-1', photoId: 'p1', kind: 'REACTION' }],
+      [{ roomId: 'r-1', photoId: 'p1', kind: 'REPLY' }],
+    ]);
   });
 
   it('서버가 닫으면 다시 연결하고, 그때의 토큰을 붙인다', async () => {

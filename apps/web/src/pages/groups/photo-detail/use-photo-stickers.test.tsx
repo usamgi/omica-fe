@@ -36,6 +36,7 @@ function makePhoto(stickers: PhotoSticker[]): GroupPhoto {
     timeText: '2시간 전',
     url: '',
     stickers,
+    hiddenStickerCount: 0,
     commentCount: 0,
     isMine: false,
     isLocked: false,
@@ -244,7 +245,10 @@ describe('usePhotoStickers', () => {
 
     expect(outcome).toBe('crowded');
     expect(result.current.photos[0].stickers).toHaveLength(141);
-    expect(result.current.photos[0].stickers[0]).toMatchObject({ x: 0.1, y: 0.1 });
+    expect(result.current.photos[0].stickers.find(({ id }) => id === '1')).toMatchObject({
+      x: 0.1,
+      y: 0.1,
+    });
     expect(servCreateReaction).not.toHaveBeenCalled();
     expect(servMoveReaction).not.toHaveBeenCalled();
   });
@@ -366,6 +370,57 @@ describe('usePhotoStickers', () => {
 
     await waitFor(() => expect(onSyncError).toHaveBeenCalledWith(error));
     expect(result.current.photos[0].stickers.map(({ id }) => id)).toEqual(['1', '2', '3']);
+  });
+
+  describe('보는 동안 서버에서 다시 읽으면', () => {
+    const friend = (reactionId: number): PhotoSticker => ({
+      ...mine(reactionId),
+      isMine: false,
+      author: MINJI,
+    });
+
+    function renderServerPhoto(initial: GroupPhoto) {
+      const queryClient = new QueryClient();
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+      return renderHook(
+        ({ photo }: { photo: GroupPhoto }) => usePhotoStickers(ROOM_ID, [photo], ME, vi.fn()),
+        { wrapper, initialProps: { photo: initial } },
+      );
+    }
+
+    it('친구가 붙이고 옮기고 뗀 것을 따른다', () => {
+      const { result, rerender } = renderServerPhoto(makePhoto([friend(1), friend(2)]));
+
+      rerender({ photo: makePhoto([{ ...friend(2), x: 0.7 }, friend(3)]) });
+
+      expect(result.current.photos[0].stickers).toMatchObject([{ id: '2', x: 0.7 }, { id: '3' }]);
+    });
+
+    it('내가 붙이는 중인 것과 뗀 것은 옛 목록이 와도 그대로 두고, 저장된 뒤에도 두 번 보이지 않는다', async () => {
+      const { result, rerender } = renderServerPhoto(makePhoto([mine(1)]));
+      act(() => {
+        result.current.remove('doyun', '1');
+        result.current.attach('doyun', '😍', TAP_POINT);
+      });
+
+      rerender({ photo: makePhoto([mine(1), friend(2)]) });
+      expect(result.current.photos[0].stickers.map(({ emoji }) => emoji)).toEqual(['🔥', '😍']);
+      expect(result.current.photos[0].stickers[0].id).toBe('2');
+
+      await waitFor(() => expect(servCreateReaction).toHaveBeenCalled());
+      rerender({ photo: makePhoto([friend(2), { ...mine(99), emoji: '😍' }]) });
+      expect(result.current.photos[0].stickers.map(({ emoji }) => emoji)).toEqual(['🔥', '😍']);
+    });
+
+    it('잠긴 사진이 되면 서버가 준 수에 내 이모티콘을 더하지 않는다', () => {
+      const { result, rerender } = renderServerPhoto(makePhoto([mine(1)]));
+
+      rerender({ photo: { ...makePhoto([]), isLocked: true, hiddenStickerCount: 1 } });
+
+      expect(result.current.photos[0]).toMatchObject({ stickers: [], hiddenStickerCount: 1 });
+    });
   });
 
   describe('사진 상세 캐시', () => {

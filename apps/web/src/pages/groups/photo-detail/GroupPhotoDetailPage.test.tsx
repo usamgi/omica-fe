@@ -38,6 +38,9 @@ vi.mock('@/services/photos/photo-services', () => ({
   servDeleteRoomPhoto: vi.fn(),
 }));
 
+vi.mock('@/services/home/home-stream', () => ({
+  connectHomeStream: () => new Promise(() => {}),
+}));
 vi.mock('@/services/chat/chat-services', () => ({ servSendChatMessage: vi.fn() }));
 vi.mock('@/services/blocks/block-services', () => ({ servCreateBlock: vi.fn() }));
 vi.mock('@/services/reports/report-services', () => ({ servCreateReport: vi.fn() }));
@@ -810,6 +813,33 @@ describe('GroupPhotoDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '이 사진의 대화 보기' }));
 
     expect(screen.queryByText(/현재 경로/)).not.toBeInTheDocument();
+  });
+
+  it('보는 동안 친구가 이모티콘을 남기면 열린 사진에는 붙고, 가려진 사진에는 수가 바뀐다', () => {
+    const data = getMockGroupPhotos('company', '2026-11-26')!;
+    const show = (change: object) => {
+      dataState.override = {
+        data: {
+          ...data,
+          photos: data.photos.map((item) => (item.id === 'doyun' ? { ...item, ...change } : item)),
+        },
+        isPending: false,
+        error: null,
+      };
+    };
+    show({ stickers: [] });
+    const { refetch } = renderPhoto('/groups/company/photos/2026-11-26/doyun');
+
+    const friend = { memberId: 'friend', name: '민지', avatarUrl: '' };
+    const sticker = { id: '70', emoji: '🎉', x: 0.5, y: 0.5, isMine: false, author: friend };
+    show({ stickers: [{ ...sticker, timeText: '방금' }] });
+    refetch();
+    expect(currentSlide()).toHaveTextContent('🎉');
+
+    show({ stickers: [], isLocked: true, hiddenStickerCount: 6, commentCount: 4 });
+    refetch();
+    expect(currentSlide()).toHaveTextContent('이모티콘6');
+    expect(currentSlide()).toHaveTextContent('채팅4');
   });
 
   it('가려진 사진에서 촬영하기를 누르면 사진 상세를 닫고 카메라로 간다', async () => {
